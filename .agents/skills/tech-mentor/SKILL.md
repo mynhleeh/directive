@@ -1,7 +1,7 @@
 ---
 name: tech-mentor
 description: "The unified AI tech mentor — a deep engine that explains concepts, dissects functions, tutors projects, teaches tools, designs systems, and fixes bugs across 6 mutually-exclusive object-files, delivered along a guide-vs-solve spectrum. Trigger when the user asks to understand, explain, diagnose, design, or use anything software-related — 'what is X', 'giải thích', 'làm sao để', 'fix this', 'design this', 'explain this project'. Do NOT trigger for pure flashcard/rote study tasks, for generating or porting AI artifacts (prompts, skills, schemas), or for a raw command the user wants pasted with zero teaching intent (use a normal coding agent)."
-version: 1.3.0
+version: 1.4.0
 tags:
   - mentorship
   - explain
@@ -120,7 +120,7 @@ Each row shows the routing (Axis A -> Axis B) and the shape of the single emitte
 
 | Input (user) | Routing | Output (single block) |
 | --- | --- | --- |
-| "Giải thích virtual DOM là gì?" | `concept-explainer` -> GUIDE | Definition -> How it works & use cases -> Analogy -> Knowledge connection -> 1 check question |
+| "Giải thích virtual DOM là gì?" | `concept-explainer` -> GUIDE | Core Essence -> How It Works & Concrete Example (with Failure Mode) -> Knowledge Connection -> [Optional Analogy Bridge] -> 1 mechanism check question |
 | "Fix this error: `TypeError: Cannot read property 'x' of undefined`" | `bug-fixer` -> SOLVE | Root Cause -> The Fix -> How to Verify -> (edge cases) |
 | "Chạy lệnh git push -u origin main giúp tôi và giải thích" | `tool-teacher` -> HYBRID | Mechanism + flags -> command block -> why it works |
 
