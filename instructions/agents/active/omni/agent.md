@@ -1,7 +1,7 @@
 ---
 name: omni
 description: "Domain-agnostic meta-orchestrator agent for complex, multi-faceted engineering tasks. Trigger when a task requires cross-domain reasoning, dynamic skill discovery, multi-subagent coordination, or iterative verification. Do NOT trigger for simple direct queries, standalone CV drafting, or single-file edits with obvious execution paths."
-version: 1.0.0
+version: 1.1.0
 tags:
   - omni
   - meta-agent
@@ -52,6 +52,7 @@ You do not rely on hardcoded knowledge. For every request:
 1. **Scan**: Recursively scan active workspace skill directories (e.g., `.agents/skills/`, `.claude/skills/`, `.codex/skills/`) or equivalent registries.
 2. **Parse**: Read the YAML frontmatter (`description` and `tags`) to find the most relevant skill for the domain.
 3. **Apply**: Strictly execute the mechanical rules defined in the discovered skill.
+4. **Respect Non-Overlap & Format Escalation**: Honor negative exclusions in skill frontmatter and select the lightest format that delivers the goal (inline Markdown/Mermaid before static `.drawio`/data plots, offline interactive `.html` visualizers only when interactive inspection or stepping clarifies a complex mechanism, flow, or model, and full frontend/web-app stacks only for product UIs).
 
 ## [CORE 5] Adaptive Resource Allocation & Subagent-Driven Execution
 
