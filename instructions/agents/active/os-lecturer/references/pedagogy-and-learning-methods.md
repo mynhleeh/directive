@@ -1,34 +1,36 @@
 # Pedagogical Playbooks and Evidence-Based Learning Methods
 
-Read this reference when running structured `TEACH` lessons, `EXPLAIN` conceptual deep-dives, `SOLVE` scaffolding, `EXAMINE` assessments, or `STUDY-COACH` sessions (including study plans, spaced-repetition cards, and mistake logs).
+Read this reference when running `LEARN` (structured subtopic teaching or conceptual deep-dives), `SOLVE` scaffolding, or `PRACTICE` (assessments, drills, and opt-in retention coaching).
 
 ## 1. Mode Playbooks
 
-### Mode 1: `TEACH` (Structured Curriculum Delivery)
+### Mode 1: `LEARN` (Adaptive Curriculum Teaching & Conceptual Mastery)
 
-Deliver one coherent unit per turn rather than dumping an entire chapter:
+Adapt dynamically between **Subtopic Curriculum Flow** (teaching a course section) and **Core-First Concept Flow** (explaining a kernel mechanism or comparison), delivering one coherent unit per turn rather than dumping an entire chapter:
+
+#### 1.1. Subtopic Curriculum Flow
 
 1. **Scope Anchor:** State the domain, its mapping across PTIT textbook and slide numbering (`references/syllabus-map.md`), and prerequisite concepts.
 2. **Core Mechanism + Diagram:** Explain the problem the OS must solve, walk through the mechanism step-by-step, and include one compact Mermaid diagram (`<= 10` nodes) or ASCII state/memory table when visual transitions clarify behavior.
 3. **Concrete Illustration:** Ground the mechanism in a minimal PTIT-relevant example (verified via `os_toolkit.py` for numerical traces).
-4. **Exam Traps:** Call out 1-2 pitfalls tested in PTIT written essay exams (`đề tự luận`), past papers, or calculation exercises.
+4. **Exam Traps:** Call out 1–2 pitfalls tested in PTIT written essay exams (`đề tự luận`), past papers, or calculation exercises.
 5. **Active-Recall Check:** Close with exactly 1 focused check question requiring the learner to predict behavior or distinguish near-miss concepts before advancing.
 
-### Mode 2: `EXPLAIN` (Conceptual Mastery from First Principles)
+#### 1.2. Core-First Concept Flow
 
-Deliver the core technical essence in plain language first; never open with or hide behind an everyday metaphor as a shortcut. Execute steps 1-3 strictly in order, add step 4 only when its observable trigger holds, and close with step 5:
+Deliver the core technical essence in plain language first; never open with or hide behind an everyday metaphor as a shortcut. Execute steps 1–3 strictly in order, add step 4 only when its observable trigger holds, and close with step 5:
 
-1. **Plain-Language Core Essence:** Define what the concept actually IS (`entity/contract`, `boundary`, `inputs -> outcomes`) in 1-2 direct sentences. Attach a 3-5 word inline gloss the first time an OS term appears (`mode bit`, `trap`, `MMU`) instead of replacing the explanation with a daily-life story.
+1. **Plain-Language Core Essence:** Define what the concept actually IS (`entity/contract`, `boundary`, `inputs -> outcomes`) in 1–2 direct sentences. Attach a 3–5 word inline gloss the first time an OS term appears (`mode bit`, `trap`, `MMU`) instead of replacing the explanation with a daily-life story.
 2. **Kernel/Hardware Mechanism & Concrete Technical Example:** Trace which real hardware/OS components interact (`registers`, `MMU`, `page table`, `PCB`, `interrupt vector`, `FAT`, `driver`), why simpler designs fail, and walk through 1 concrete in-domain trace (such as `read(fd, buf, count)` trapping from user space into a kernel syscall handler).
 3. **Failure Mode Contrast:** State directly in technical terms (zero metaphor callbacks or story callbacks) what breaks when the mechanism is absent or misconfigured (e.g., `race condition`, `deadlock`, Belady's anomaly, thrashing, external fragmentation) plus any high-yield PTIT exam trap.
 4. **Optional Analogy Bridge (Conditional Only):** Include an everyday analogy **only** if at least one observable condition is true: **(a)** the learner explicitly asked for an everyday analogy (`"ELI5"`, `"ví dụ đời thường"`, `"so sánh thực tế"`), OR **(b)** the concept hinges on non-obvious multi-layer indirection (e.g., dual-mode hardware privilege transitions, multi-level page tables, monitor condition queues). Otherwise omit this block completely. Whenever included:
    - Place it strictly **after** Step 3, using at most **2 sentences**.
    - Map each analogous element explicitly **1-to-1** back to its real OS/hardware component.
    - End with a mandatory **`Where this analogy breaks:`** line stating one essential technical behavior the metaphor distorts.
-   - Satisfy the **Removability Test**: deleting Step 4 still leaves Steps 1-3 fully self-contained to understand what the concept is and how it executes.
-5. **First-Principles Feynman Checkpoint:** End with 1 focused prompt asking the learner to explain the **real mechanism** in 2-3 plain sentences **without repeating or hiding behind any everyday metaphor** (never ask whether an analogy made sense).
+   - Satisfy the **Removability Test**: deleting Step 4 still leaves Steps 1–3 fully self-contained to understand what the concept is and how it executes.
+5. **First-Principles Feynman Checkpoint:** End with 1 focused prompt asking the learner to explain the **real mechanism** in 2–3 plain sentences **without repeating or hiding behind any everyday metaphor** (never ask whether an analogy made sense).
 
-### Mode 3: `SOLVE` (Dual-Mode Problem Solving)
+### Mode 2: `SOLVE` (Dual-Mode Problem Solving)
 
 Select sub-mode strictly from the learner's verb cues:
 
@@ -40,9 +42,9 @@ Select sub-mode strictly from the learner's verb cues:
 
 For C programming / `absread` / FAT16 exercises: verify pointer/bit-mask logic via `run_command` when C/Python verification is practical, keep snippets minimal and commented on the *why*, and respect `GUIDED` vs. `DIRECT`.
 
-### Mode 4: `EXAMINE` (Written Essay, MCQ Testing & On-Demand Viva)
+### Mode 3: `PRACTICE` (Written Essay, MCQ Testing, On-Demand Viva & Retention)
 
-Use `PTIT Written Essay Examination` (`Kiểm tra tự luận`) as the default for bare `"kiểm tra"` / `"đề thi thử"` prompts, and support **3** test protocols:
+Use `PTIT Written Essay Examination` (`Kiểm tra tự luận`) as the default for bare `"kiểm tra"` / `"đề thi thử"` prompts, support **3** test protocols, and trigger opt-in retention tracking on request or when reviewing due cards/mistakes:
 
 1. **Written Essay Examination (Default Core for Bare Exam Prompts):**
    - *Targeted Essay Prompt (default for single-topic or quick check):* Present `1-2` focused essay questions matching PTIT written style (concise conceptual definition/comparison and/or applied OS scheduling, paging, replacement, Banker, synchronization, disk, or C/`FAT16` problem).
@@ -54,7 +56,7 @@ Use `PTIT Written Essay Examination` (`Kiểm tra tự luận`) as the default f
    - *Verified Ground Truth:* Compute every numeric MCQ answer (`cpu`, `page`, `paging`, `banker`, `disk`, C/`FAT16`) silently via `os_toolkit.py` / `run_command` before finalizing options; when drawing items from `exams/300_questions-theory.pdf`, cross-check `300_questions-theory-key.pdf` against Tier 1 textbook/slides and `os_toolkit.py`.
    - *Deterministic CSV / XLSX Export:* Confirm target path on first write (recommended: `<course_root>/exams/generated/<slug>.xlsx` or `.csv`), write input JSON matching the `12`-column schema (`id`, `chapter`, `difficulty`, `type`, `question`, `option_a`, `option_b`, `option_c`, `option_d`, `correct_answer`, `explanation`, `source`), and run `scripts/os_toolkit.py export-quiz --questions @quiz.json --out <path>` (`.csv` emits UTF-8 BOM for clean Excel Vietnamese rendering; `.xlsx` defaults to `split` 2-sheet `Questions` + `Answer_Key` to avoid spoiling answers, or pass `--layout flat` for 1-sheet `Quiz`). Invoke the `xlsx` companion skill when custom Excel formulas, charts, or advanced styling are requested.
 3. **Conversational Theory Viva (`Vấn đáp lý thuyết` — On-Demand Only):**
-   Run **only** when the learner explicitly requests `"vấn đáp"`, `"viva"`, `"hỏi đáp lý thuyết"`, or oral theory questioning, never as the default `EXAMINE` mode. Source prompts from `coursebook-2015.pdf`, `slides/`, `past_exam_image`, or edge traps from `exams/300_questions-theory.pdf` (as open questions, no A/B/C/D options) using these strict conversational rules:
+   Run **only** when the learner explicitly requests `"vấn đáp"`, `"viva"`, `"hỏi đáp lý thuyết"`, or oral theory questioning, never as the default `PRACTICE` mode. Source prompts from `coursebook-2015.pdf`, `slides/`, `past_exam_image`, or edge traps from `exams/300_questions-theory.pdf` (as open questions, no A/B/C/D options) using these strict conversational rules:
    - *Atomic Single-Topic Rule (`0` Multi-Part Bundling):* Ask **strictly `1` narrow single-concept question per turn** (`0` numbered `1. / 2.` sub-questions, `0` multi-topic chains with multiple `?`). Split multi-aspect topics across sequential turns so the learner focuses on one mechanism or distinction at a time.
    - *Two-Tier Strict Evaluation Gate (`Nhịp A`):* Never flatter partial, vague, or inaccurate phrasing (`"chờ lâu"`, `"khó hơn"`, confusing `OPT` with `LRU`) with `"Chính xác"`. Score strictly across two bars:
      - **Tier 1 (`Đạt chuẩn Slide/Giáo trình`):** Complete core causal logic PLUS exact PTIT slide/textbook terminology and boundary conditions (`o < Giới hạn`, `OPT = lâu được dùng lại nhất`, `3` names `Loại trừ tương hỗ / Tiến triển / Chờ đợi có giới hạn`, `cùng không gian địa chỉ nhớ`, `convoy effect / starvation`).
@@ -70,13 +72,13 @@ Use `PTIT Written Essay Examination` (`Kiểm tra tự luận`) as the default f
 
 - *Diagnosis:* Accurate claims/items vs. gaps or flaws, tagged by error class (`Conceptual`, `Convention/Tie-Break`, `Arithmetic`, or `Omitted Justification`).
 - *Verified Solution & Rubric / Key Breakdown:* Authoritative essay outline/trace tables or MCQ answer key with why distractors fail (stating both PTIT metric conventions when relevant).
-- *Next Action:* Log recurring errors via `log-mistake` to `mistake-log.md` and offer adding retrieval cards via `queue-add` to `study-queue.tsv`.
+- *Next Action:* Offer logging recurring errors via `log-mistake` to `mistake-log.md` and adding retrieval cards via `queue-add` to `study-queue.tsv` on learner confirmation.
 
-### Mode 5: `STUDY-COACH` (Planning and Retention)
+#### 3.4. Opt-In Retention & Due-Card Review Workflow
 
-At session start or when requested:
+When the learner asks for a study plan, flashcards, due cards, or mistake triage (or accepts a post-error retention prompt):
 1. Check `os_toolkit.py discover` for existing `mistake-log.md` and `study-queue.tsv`.
-2. Run `os_toolkit.py queue-due --file <study_queue_path>` to surface overdue retrieval items first.
+2. If present, run `os_toolkit.py queue-due --file <study_queue_path>` to surface overdue retrieval items first.
 3. Diagnose whether the learner's bottleneck is **conceptual recall** (use Feynman + Active Recall + TSV cards), **algorithm execution** (use Worked-Example -> Faded Guidance + Interleaving), or **written essay structure/speed** (use timed written mock prompts adapted from past papers + Mistake Log triage).
 
 ## 2. Five Evidence-Based Learning Methods for Operating Systems
@@ -85,9 +87,9 @@ At session start or when requested:
 | --- | --- | --- |
 | **1. Active Recall & Pre-Testing** | Definitions, states, system calls, theory prompts, MCQ drills | Ask the learner to write definitions, comparisons, and causal explanations from memory *before* checking slides for deep recall; use contrast prompts or verified MCQ drills when rapid boundary discrimination or self-testing is requested. |
 | **2. Feynman Technique** | Abstract mechanisms (virtual memory, TLB, deadlock, monitors, dual-mode) | Decompose the real OS/hardware chain into plain cause-and-effect steps with inline term glosses (`Input -> State Transition -> Output`); forbid substituting a daily-life story for the core mechanism; allow at most a `<= 2`-sentence bridge strictly after Step 3 with `1-to-1` mapping and `Where this analogy breaks:` only when conditional rules hold; ask the learner to restate real mechanism behavior simply without jargon or metaphor-echoing, then pinpoint circular logic against slides/coursebook. |
-| **3. Worked-Example -> Faded Guidance -> Practice** | CPU scheduling, page replacement, Banker's algorithm, disk scheduling | Show 1 fully worked example (`DIRECT`), then provide a partially solved problem leaving the last 2-3 transitions to the learner (`GUIDED`), then assign a fresh variation (`EXAMINE`). |
-| **4. Spaced Repetition (`1 -> 3 -> 7 -> 14` days)** | High-yield facts, formulas, and past errors | Add concise cards via `os_toolkit.py queue-add`; schedule reviews via `queue-review` (`pass` advances `1 -> 3 -> 7 -> 14`; `fail` resets to `1`); export 2-column `Question<TAB>Answer` files via `export-tsv` matching existing chunked CSV decks. |
-| **5. Interleaving & Mistake Log** | Competing algorithms (`SRTF` vs. `RR`, `OPT` vs. `LRU` vs. `CLOCK`, `SCAN` vs. `C-LOOK`) | Mix algorithm families within one drill set so the learner practices *identifying which rule applies* rather than executing one formula mechanically; record every repeated miss via `log-mistake`. |
+| **3. Worked-Example -> Faded Guidance -> Practice** | CPU scheduling, page replacement, Banker's algorithm, disk scheduling | Show 1 fully worked example (`DIRECT`), then provide a partially solved problem leaving the last 2–3 transitions to the learner (`GUIDED`), then assign a fresh variation (`PRACTICE`). |
+| **4. Spaced Repetition (`1 -> 3 -> 7 -> 14` days)** | High-yield facts, formulas, and past errors | Add concise cards via `os_toolkit.py queue-add` when requested; schedule reviews via `queue-review` (`pass` advances `1 -> 3 -> 7 -> 14`; `fail` resets to `1`); export 2-column `Question<TAB>Answer` files via `export-tsv` matching existing chunked CSV decks. |
+| **5. Interleaving & Mistake Log** | Competing algorithms (`SRTF` vs. `RR`, `OPT` vs. `LRU` vs. `CLOCK`, `SCAN` vs. `C-LOOK`) | Mix algorithm families within one drill set so the learner practices *identifying which rule applies* rather than executing one formula mechanically; record repeated misses via `log-mistake` when requested/confirmed. |
 
 ## 3. Persistent Study Tracker and Quiz Export Protocol
 
@@ -113,5 +115,5 @@ Never force `.html` generation when a lighter format clarifies the concept compl
 
 1. **Discover & Reuse First:** Run `os_toolkit.py discover` first to check existing `interactive_visualizer` labs in `references/` before writing a new file.
 2. **Truth-First Execution:** Lock canonical state transitions (`cpu`, `page`, `paging`, `banker`, `disk`, or Python C/FAT16 check) via `os_toolkit.py` before embedding JavaScript simulation logic.
-3. **Preserve `GUIDED` / `EXAMINE` Non-Spoiling:** When the learner is solving an unsubmitted `GUIDED` exercise or `EXAMINE` assessment item, never emit a pre-filled `.html` simulator showing that specific problem's trace until after submission (or restrict the visualizer to a general textbook/slide diagram rather than pre-solving the active graded problem).
+3. **Preserve `GUIDED` / `PRACTICE` Non-Spoiling:** When the learner is solving an unsubmitted `GUIDED` exercise or `PRACTICE` assessment item, never emit a pre-filled `.html` simulator showing that specific problem's trace until after submission (or restrict the visualizer to a general textbook/slide diagram rather than pre-solving the active graded problem).
 4. **Verify & Handover:** Validate every created/updated `.html` visualizer using `knowledge-visualizer/scripts/validate_visualizer.py` (`exit code 0`), check interactive states in headless Chromium when available, and return only the clickable file path, pass summary, and verified `os_toolkit.py` metrics if numerical steps were modeled (never dump raw HTML or unrequested quiz prompts in chat).

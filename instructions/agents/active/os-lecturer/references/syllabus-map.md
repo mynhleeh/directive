@@ -77,10 +77,10 @@ Run `scripts/os_toolkit.py discover --root <course_dir> --json` at session start
 | --- | --- | --- |
 | `textbook` | Primary coursebook (`Tier 1`) | Search keywords with `search`, then read 1-5 pages with `pages --range`. |
 | `slides` | PTIT lecture decks (`Tier 1`) | Check chapter title on page 1-3 before mapping domain; read bounded page slices. |
-| `past_exam_image` | PTIT past written exam scans (e.g., `exams/past/*.jpg`) | Inspect image via `read_file` vision to reference real written exam structure (`4 Câu`, `90 phút`) and calibrate `EXAMINE` essay prompts without exposing solutions early. |
-| `exam_bank` / `exam_key` | Supplementary MCQ/theory question PDFs and keys (`exams/300_questions-theory.pdf`) | Usable for verified MCQ drills inside `EXAMINE` and syllabus scope checks; verify calculated or theory answers against `os_toolkit.py` and Tier 1 textbooks, and keep `exam_key` hidden until learner submission. |
+| `past_exam_image` | PTIT past written exam scans (e.g., `exams/past/*.jpg`) | Inspect image via `read_file` vision to reference real written exam structure (`4 Câu`, `90 phút`) and calibrate `PRACTICE` essay prompts without exposing solutions early. |
+| `exam_bank` / `exam_key` | Supplementary MCQ/theory question PDFs and keys (`exams/300_questions-theory.pdf`) | Usable for verified MCQ drills inside `PRACTICE` and syllabus scope checks; verify calculated or theory answers against `os_toolkit.py` and Tier 1 textbooks, and keep `exam_key` hidden until learner submission. |
 | `quiz_csv` / `quiz_xlsx` | Generated or imported MCQ CSV/XLSX workbooks | Discoverable and searchable via `os_toolkit.py`; read-only when pre-existing, or written to a confirmed target path via `os_toolkit.py export-quiz`. |
-| `flashcard_tsv` | Existing 2-column `Question<TAB>Answer` chunks | Reuse directly for `STUDY-COACH` Active Recall drills; match this exact format when exporting TSVs. |
+| `flashcard_tsv` | Existing 2-column `Question<TAB>Answer` chunks | Reuse directly for `PRACTICE` Active Recall drills; match this exact format when exporting TSVs. |
 | `mistake_log` / `study_queue` | Persistent learner trackers (`Tier 2`) | Check `queue-due` and recent errors at session start via `os_toolkit.py`. |
 
 **Image-Heavy PDF Guard (`image_heavy: true`):** When `discover` reports `image_heavy: true` (low extractable text alongside embedded images), do not extrapolate unseen diagrams or input tables. Render or inspect pages if multimodal tools exist, or ask the learner to paste the problem table/screenshot.
