@@ -16,20 +16,20 @@ Comprehensive catalog and source-trust classification for all skills available u
 
 | Source | Focus & Capabilities | Tier | Origin | Count | Trigger / Notes |
 | --- | --- | --- | --- | --- | --- |
-| [`anthropics`](external/anthropics/) | Official Claude skills, skill creation, and document formats | `Tier 2` | Git Submodule | 20 | Prefix `ant-` on collision; 4 document skills source-available only |
-| [`AI-Research-SKILLs`](external/AI-Research-SKILLs/) | ML engineering, training, evaluation, and LLM serving | `Tier 3` | Git Submodule | 98 | Prefix `ars-` on collision |
-| [`Auto-Empirical-Research-Skills`](external/Auto-Empirical-Research-Skills/) | Econometric pipelines, causal inference, and replication | `Tier 3` | Git Submodule | 1066 (1263 raw) | Prefix `aers-` on collision; 78 top-level suites with nested skills |
+| [`anthropics`](external/anthropics/) | Official Claude skills, skill creation, and document formats | `Tier 2` | Git Submodule | 20 | 4 document skills source-available only |
+| [`AI-Research-SKILLs`](external/AI-Research-SKILLs/) | ML engineering, training, evaluation, and LLM serving | `Tier 3` | Git Submodule | 98 | 23 numbered ML research topic folders |
+| [`Auto-Empirical-Research-Skills`](external/Auto-Empirical-Research-Skills/) | Econometric pipelines, causal inference, and replication | `Tier 3` | Git Submodule | 1066 (1263 raw) | 78 top-level suites with nested skills |
 | [`humanizer`](external/humanizer/) | Prose revision removing stock AI writing tells | `Tier 3` | Git Submodule | 1 | Standalone skill |
-| [`orca`](external/orca/) | Orca CLI, worktrees, Linear/Jira tickets, orchestration | `Tier 3` | Git Submodule | 12 | Prefix `orc-` on collision |
+| [`orca`](external/orca/) | Orca CLI, worktrees, Linear/Jira tickets, orchestration | `Tier 3` | Git Submodule | 12 | Skills under `skills/` and `resources/` |
 | [`ppt-master`](external/ppt-master/) | Native editable PPTX generation, templates, and SVG-to-DrawingML workflows | `Tier 3` | Git Submodule | 1 | Standalone skill under `skills/ppt-master/`; optional `PyMuPDF` is AGPL-3.0 |
-| [`scientific-agent-skills`](external/scientific-agent-skills/) | Scientific computing, bioinformatics, chemistry, quantum | `Tier 3` | Git Submodule | 177 | Prefix `sas-` on collision |
-| [`superpowers`](external/superpowers/) | Structured brainstorming, TDD, planning, verification | `Tier 3` | Git Submodule | 15 | Prefix `sup-` on collision |
-| [`ui-ux-pro-max-skill`](external/ui-ux-pro-max-skill/) | UI/UX design intelligence, design systems, and slides | `Tier 3` | Git Submodule | 7 (13 raw) | Prefix `uupms-` on collision; `.claude/skills` deduplicates `cli/assets` |
+| [`scientific-agent-skills`](external/scientific-agent-skills/) | Scientific computing, bioinformatics, chemistry, quantum | `Tier 3` | Git Submodule | 177 | Canonical skills under `skills/` |
+| [`superpowers`](external/superpowers/) | Structured brainstorming, TDD, planning, verification | `Tier 3` | Git Submodule | 15 | Canonical skills under `skills/` |
+| [`ui-ux-pro-max-skill`](external/ui-ux-pro-max-skill/) | UI/UX design intelligence, design systems, and slides | `Tier 3` | Git Submodule | 7 (13 raw) | `.claude/skills` deduplicates `cli/assets` |
 | [`andrej-karpathy`](external/andrej-karpathy/) | Behavioral coding heuristics adapted from Karpathy notes | `Tier 4` | Git Submodule | 1 | Third-party self-authored adaptation; candidate heuristics |
 | [`deeptutor-eduhub`](external/deeptutor-eduhub/) | Education, tutoring, study, and cognitive model skills | `Tier 4` | Vendored Dir | 67 | EduHub registry (`.hub-lock.json`); absent from `.gitmodules` |
 | [`diagram-skills-package`](external/diagram-skills-package/) | IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML) | `Tier 4` | Vendored Dir | 11 | Canonical skills reside under `claude-code/.claude/skills/` |
 | [`reuseforge-standalone-bundle-v1.0.0`](external/reuseforge-standalone-bundle-v1.0.0/) | ReuseForge architecture, scouting, and gate routing family | `Tier 4` | Vendored Dir | 9 | Standalone bundle (`reuseforge/1.0`) under `skills/` |
-| [`active`](active/) | Owned AI-authored workflow, doc, and skill-engineering tools | `Tier 5` | In-house | 8 | Prefix `own-` on collision; Operational Role: Executable |
+| [`active`](active/) | Owned AI-authored workflow, doc, and skill-engineering tools | `Tier 5` | In-house | 8 | Operational Role: Executable |
 
 ## Skill Catalog by Source
 

@@ -1,6 +1,6 @@
 ---
 name: directive
-description: "High-level repository overview, intent-based directory taxonomy, lifecycle rules, canonical 6-tier source trust model, and CLI quickstart for the directive knowledge base. Read to orient across top-level modules before drilling into per-directory indexes."
+description: "High-level repository overview, intent-based directory taxonomy, lifecycle rules, canonical 6-tier source trust model, and maintenance tooling for the directive knowledge base. Read to orient across top-level modules before drilling into per-directory indexes."
 version: 2.3.0
 tags: [directive, overview, taxonomy, architecture, tiers, navigation]
 metadata:
@@ -14,7 +14,7 @@ Structured Second Brain and Knowledge Base for AI commanding, built as a high-le
 
 ## Repository Architecture
 
-Directories follow an intent-based taxonomy separating execution directives, learning material, architectural designs, and management tooling.
+Directories follow an intent-based taxonomy separating execution directives, learning material, and architectural designs.
 
 ### Intent-Based Taxonomy
 
@@ -23,7 +23,6 @@ Directories follow an intent-based taxonomy separating execution directives, lea
 | [Instructions](instructions/) | Will an AI execute this directly? | Agents, prompts, rules (`*.rule.md`), scripts, skills (`SKILL.md`) |
 | [Knowledge](knowledge/) | Will a reader consult this to learn or cite evidence? | Guides, tutorials, academic papers, articles |
 | [Blueprints](blueprints/) | Is this a system design, blueprint, or mental model? | Architectures, agent designs, concepts, frameworks |
-| [CLI & Tooling](directive-cli/) | How are directives scanned, bundled, or exported? | Interactive CLI, scanner, exporter, `pytest` suite |
 
 ### Dynamic Lifecycle States
 
@@ -45,12 +44,11 @@ directive/
 ├── blueprints/                       # System designs and mental models
 │   ├── architectures/                # System and agent architecture specs
 │   └── concepts/                     # Mental models, taxonomies, and frameworks
-├── directive-cli/                    # Interactive CLI, scanner, exporter, and pytest suite
 ├── instructions/                     # Direct AI execution artifacts
 │   ├── agents/                       # Custom agent personas and tool definitions
 │   ├── prompts/                      # Standalone prompts (active, archive, external)
 │   ├── rules/                        # Workspace governance rules (*.rule.md)
-│   ├── scripts/                      # Skill extraction and maintenance utilities
+│   ├── scripts/                      # Skill index generation and maintenance utilities
 │   └── skills/                       # Reusable skills (active, external)
 └── knowledge/                        # Learning and evidence documents
     ├── articles/                     # Technical articles and case studies
@@ -84,19 +82,17 @@ Exact tier assignments and catalog inventories are managed exclusively in each p
 2. External retirement: remove vendored directories or run `git submodule deinit` for retired external dependencies instead of moving them into `archive/`.
 3. Catalog placement: document individual items, tiers, and caveats inside each module's dedicated index file rather than expanding this root file.
 
-## CLI & Metadata Convention
+## Tooling & Metadata Convention
 
-### Directive CLI
+### Scaffolding & Index Maintenance
 
-The Python toolsuite in [directive-cli](directive-cli/README.md) inventories agents, rules, and skills, updates submodules, resolves skill name collisions deterministically, and scaffolds target `.agents/` workspaces.
+Target `.agents/` workspaces are designed, adapted, and deployed directly by [directive-architect](instructions/agents/active/directive-architect/agent.md), external repositories under `external/` are managed via standard `git submodule` commands, and [instructions/skills/INDEX.md](instructions/skills/INDEX.md) is kept synchronized via [generate_skill_index.py](instructions/scripts/generate_skill_index.py):
 
 ```bash
-pip install -r directive-cli/requirements.txt
-python -m directive_cli.main
-python -m pytest directive-cli/tests/ -v
+python instructions/scripts/generate_skill_index.py --write
+python instructions/scripts/generate_skill_index.py --check
+python -m pytest instructions/scripts/tests/test_generate_skill_index.py -v
 ```
-
-Standalone skill export and index generation are available via `python instructions/scripts/extract_skills.py` and `python instructions/scripts/generate_skill_index.py`.
 
 ### Frontmatter Convention
 

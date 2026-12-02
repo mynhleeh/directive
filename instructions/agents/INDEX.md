@@ -1,7 +1,7 @@
 ---
 name: agents-index
 description: "Index, capabilities catalog, lifecycle state, and trust classification for agent specifications under instructions/agents/ (active, archive). Read to discover available specialized agents."
-version: 1.8.0
+version: 1.9.0
 tags: [agents, index, tiers, lifecycle, orchestration, capabilities]
 metadata:
   author: "directive"
@@ -21,7 +21,7 @@ Catalog, lifecycle state, and source-trust classification for agent specificatio
 
 ## Agent Catalog by State
 
-**Human Workspace Packaging Only (`directive-cli`):** `Skill Families` and `Rules` columns serve solely as workspace bundling recipes for human maintainers (not for runtime agent self-lookup). Note that `active/` and `archive/` reside as subfolders under `instructions/agents/` and `instructions/rules/`.
+**Workspace Reference Packaging Only:** `Skill Families` and `Rules` columns serve solely as workspace setup references for human maintainers and `directive-architect` (not for runtime agent self-lookup). Note that `active/` and `archive/` reside as subfolders under `instructions/agents/` and `instructions/rules/`.
 
 ### Active Agents
 
@@ -30,8 +30,8 @@ Catalog, lifecycle state, and source-trust classification for agent specificatio
 | [`academic-mentor`](active/academic-mentor/agent.md) | Academic Mentor & Examiner | Extensible IT/CS `3×3` mentor & examiner across `LEARN` (Core-First & forward repo walkthroughs), `PRACTICE & INSPECT` (`mastery-loop` parameter routing & `1`-turn artifact reviews), and `GUIDE` (user-directed `GUIDED`/`DIRECT` coaching & skill orchestration) | [`active/`](../skills/active/)<br>`superpowers/`<br>`scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md) |
 | [`cv-architect`](active/cv-architect/agent.md) | Career & Resume Strategist | High-impact CV, resume, and technical portfolio architect using STAR/XYZ methods | [`active/`](../skills/active/)<br>`humanizer/`<br>`anthropics/`<br>`superpowers/`<br>`Auto-Empirical-Research-Skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`technical-writing-principles`](../rules/active/technical-writing-principles.rule.md)<br>[`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md) |
 | [`directive-architect`](active/directive-architect/agent.md) | Repository Architect & Librarian | Living repository librarian, researcher, and `.agents/` workspace architect for the directive knowledge base and target deployments | [`active/`](../skills/active/)<br>`superpowers/`<br>`scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md)<br>[`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md)<br>[`file-folder-organization`](../rules/active/file-folder-organization.rule.md) |
-| [`ktct-lecturer`](active/ktct-lecturer/agent.md) | PTIT Political Economy Lecturer & Examiner | Specialized 2-mode (`LEARN`, `PRACTICE`) adaptive lecturer, `mastery-loop` Review/Exam examiner, Ch. 2-3 formula verifier, and opt-in retention for Marxist-Leninist Political Economy | [`active/`](../skills/active/)<br>`andrej-karpathy/`<br>`anthropics/`<br>`deeptutor-eduhub/`<br>`scientific-agent-skills/` | Module workspace rules in `kinh-te-chinh-tri-mac-lenin/.agents/rules/` (adapted charter & grounding; excluded from `instructions/rules/`) |
-| [`os-lecturer`](active/os-lecturer/agent.md) | PTIT OS Lecturer & Examiner | Specialized 3-mode (`LEARN`, `SOLVE`, `PRACTICE`) Operating Systems lecturer, dual-mode problem solver, Written Essay & `mastery-loop` MCQ/Viva (`Nhịp A`) examiner, visual lab orchestrator, and opt-in retention coach | [`active/`](../skills/active/)<br>`superpowers/`<br>`andrej-karpathy/`<br>`anthropics/`<br>`deeptutor-eduhub/`<br>`scientific-agent-skills/` | Module workspace rules in `operating-system/.agents/rules/` (adapted charter & grounding; excluded from `instructions/rules/`) |
+| [`ktct-lecturer`](active/ktct-lecturer/agent.md) | PTIT Political Economy Lecturer & Examiner | Specialized 3-mode (`LEARN`, `PRACTICE & INSPECT`, forced-`GUIDED` `GUIDE`) lecturer, `mastery-loop` Review/Exam/Oral examiner, `1`-turn answer/draft inspector, and Ch. 2-3 formula verifier for Marxist-Leninist Political Economy | [`active/`](../skills/active/)<br>`andrej-karpathy/`<br>`anthropics/`<br>`deeptutor-eduhub/`<br>`scientific-agent-skills/` | Module workspace rules in `kinh-te-chinh-tri-mac-lenin/.agents/rules/` (adapted charter & grounding; excluded from `instructions/rules/`) |
+| [`os-lecturer`](active/os-lecturer/agent.md) | PTIT OS Lecturer & Examiner | Specialized 3-mode (`LEARN`, `PRACTICE & INSPECT`, forced-`GUIDED` `GUIDE`) Operating Systems lecturer, Written Essay & `mastery-loop` MCQ/Viva (`Nhịp A`) examiner, `1`-turn trace/code/essay inspector, visual lab orchestrator, and opt-in retention coach | [`active/`](../skills/active/)<br>`superpowers/`<br>`andrej-karpathy/`<br>`anthropics/`<br>`deeptutor-eduhub/`<br>`scientific-agent-skills/` | Module workspace rules in `operating-system/.agents/rules/` (adapted charter & grounding; excluded from `instructions/rules/`) |
 
 ### Archived Agents
 
@@ -46,4 +46,4 @@ Catalog, lifecycle state, and source-trust classification for agent specificatio
 1. Register each new agent specification in `Agent Catalog by State` under its corresponding lifecycle state table (`active/` or `archive/`).
 2. Manage source tiers exclusively within this `INDEX.md` document (`Tier 5` for `active/`, `Tier 6` for `archive/`). Never record tier metadata inside individual `agent.md` files or frontmatter.
 3. Mirror active agent definitions from `active/` to `.agents/agents/` when target workspace scaffolding is required; keep `archive/` definitions out of active scaffolding.
-4. Keep `Skill Families` and `Rules` strictly as human scaffolding guidance (when bundling via `directive-cli`, always add complete useful `Skill Families` rather than cherry-picking individual skills); operating agents must use runtime dynamic skill discovery with conflict suppression rather than reading static packaging columns as routing rules.
+4. Keep `Skill Families` and `Rules` strictly as workspace setup guidance (recommend matching skills/families from `instructions/skills/INDEX.md` for manual per-repo installation and copy special local or vendored families such as `active/` or `deeptutor-eduhub/` only when requested); operating agents must use runtime dynamic skill discovery with conflict suppression rather than reading static packaging columns as routing rules.

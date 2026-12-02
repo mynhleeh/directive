@@ -124,23 +124,80 @@ class TestCheckDriftDetection(unittest.TestCase):
                         self.assertEqual(rc, 1)
 
 
-class TestCollisionPrefixParity(unittest.TestCase):
-    def test_prefixes(self):
-        self.assertEqual(gsi.extract_skills.make_prefix("active"), "own")
-        self.assertEqual(gsi.extract_skills.make_prefix("AI-Research-SKILLs"), "ars")
-        self.assertEqual(gsi.extract_skills.make_prefix("Auto-Empirical-Research-Skills"), "aers")
-        self.assertEqual(gsi.extract_skills.make_prefix("scientific-agent-skills"), "sas")
-        self.assertEqual(gsi.extract_skills.make_prefix("superpowers"), "sup")
-        self.assertEqual(gsi.extract_skills.make_prefix("ui-ux-pro-max-skill"), "uupms")
-        self.assertEqual(gsi.extract_skills.make_prefix("orca"), "orc")
-        self.assertEqual(gsi.extract_skills.make_prefix("anthropics"), "ant")
+class TestSkillDiscovery(unittest.TestCase):
+    def test_find_all_skills_active_standalone_and_nested_dedup(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            active_dir = tmp_path / "active"
+            external_dir = tmp_path / "external"
+            z_skill = active_dir / "z-skill"
+            a_skill = active_dir / "a-skill"
+            z_skill.mkdir(parents=True)
+            a_skill.mkdir(parents=True)
+            (z_skill / "SKILL.md").write_text("---\nname: z-skill\n---\n", encoding="utf-8")
+            (a_skill / "SKILL.md").write_text("---\nname: a-skill\n---\n", encoding="utf-8")
+            (active_dir / "not-a-skill").mkdir(parents=True)
 
-    def test_build_skill_name(self):
-        # Unique name
-        self.assertEqual(gsi.extract_skills.build_skill_name("active", "commit", False), "commit")
-        # Duplicate name
-        self.assertEqual(gsi.extract_skills.build_skill_name("active", "commit", True), "own-commit")
-        self.assertEqual(gsi.extract_skills.build_skill_name("AI-Research-SKILLs", "paper", True), "ars-paper")
+            standalone = external_dir / "standalone-pack"
+            standalone.mkdir(parents=True)
+            (standalone / "SKILL.md").write_text("---\nname: standalone-pack\n---\n", encoding="utf-8")
+
+            nested = external_dir / "ext-pack" / "skills" / "sub-skill"
+            nested.mkdir(parents=True)
+            (nested / "SKILL.md").write_text("---\nname: sub-skill\n---\n", encoding="utf-8")
+            dup = external_dir / "ext-pack" / "mirror" / "sub-skill"
+            dup.mkdir(parents=True)
+            (dup / "SKILL.md").write_text("---\nname: sub-skill\n---\n", encoding="utf-8")
+
+            found = gsi.find_all_skills(active_dir, external_dir)
+            self.assertEqual(
+                found,
+                [
+                    ("active", "a-skill", a_skill),
+                    ("active", "z-skill", z_skill),
+                    ("ext-pack", "sub-skill", dup),
+                    ("standalone-pack", "standalone-pack", standalone),
+                ],
+            )
+
+    def test_find_submodule_skills_sorts_unsorted_walk_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            sub_dir = Path(tmp_dir) / "ext-pack"
+            a_skill = sub_dir / "a-first" / "dup-skill"
+            z_skill = sub_dir / "z-second" / "dup-skill"
+            a_skill.mkdir(parents=True)
+            z_skill.mkdir(parents=True)
+            (a_skill / "SKILL.md").write_text("---\nname: dup-skill\n---\n", encoding="utf-8")
+            (z_skill / "SKILL.md").write_text("---\nname: dup-skill\n---\n", encoding="utf-8")
+
+            def unsorted_walk(root_path):
+                root_p = Path(root_path)
+                dirs = ["z-second", "a-first"]
+                yield str(root_p), dirs, []
+                for d in dirs:
+                    sub = root_p / d
+                    yield str(sub), ["dup-skill"], []
+                    yield str(sub / "dup-skill"), [], ["SKILL.md"]
+
+            with patch("os.walk", side_effect=unsorted_walk):
+                found = gsi.find_submodule_skills(sub_dir)
+
+            self.assertEqual(found, [("ext-pack", "dup-skill", a_skill)])
+
+    def test_find_all_skills_ignores_missing_dirs_and_loose_files(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            self.assertEqual(gsi.find_all_skills(tmp_path / "missing-a", tmp_path / "missing-e"), [])
+
+            active_dir = tmp_path / "active"
+            external_dir = tmp_path / "external"
+            active_dir.mkdir()
+            external_dir.mkdir()
+            (active_dir / "SKILL.md").write_text("---\nname: loose\n---\n", encoding="utf-8")
+            (active_dir / "notes.md").write_text("# stray", encoding="utf-8")
+            (external_dir / "README.md").write_text("# stray", encoding="utf-8")
+
+            self.assertEqual(gsi.find_all_skills(active_dir, external_dir), [])
 
 
 class TestGeneratedFormat(unittest.TestCase):
@@ -165,6 +222,7 @@ class TestGeneratedFormat(unittest.TestCase):
             idx_a = out.index("[alpha-skill]")
             idx_b = out.index("[zeta-skill]")
             self.assertLess(idx_a, idx_b)
+            self.assertNotIn("on collision", out)
 
 
 if __name__ == "__main__":

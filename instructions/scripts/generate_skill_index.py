@@ -13,12 +13,7 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-SCRIPTS_DIR = Path(__file__).resolve().parent
-REPO_ROOT = SCRIPTS_DIR.parent.parent
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
-
-import extract_skills  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 ACTIVE_PATH = REPO_ROOT / "instructions" / "skills" / "active"
 EXTERNAL_PATH = REPO_ROOT / "instructions" / "skills" / "external"
@@ -31,7 +26,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 2,
         "origin": "Git Submodule",
         "license": "Apache-2.0 (most); `docx`/`pdf`/`pptx`/`xlsx` proprietary",
-        "notes": "Prefix `ant-` on collision; 4 document skills source-available only",
+        "notes": "4 document skills source-available only",
         "rel_path": "external/anthropics/",
     },
     "AI-Research-SKILLs": {
@@ -39,7 +34,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 3,
         "origin": "Git Submodule",
         "license": "MIT",
-        "notes": "Prefix `ars-` on collision",
+        "notes": "23 numbered ML research topic folders",
         "rel_path": "external/AI-Research-SKILLs/",
     },
     "Auto-Empirical-Research-Skills": {
@@ -47,7 +42,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 3,
         "origin": "Git Submodule",
         "license": "MIT",
-        "notes": "Prefix `aers-` on collision; 78 top-level suites with nested skills",
+        "notes": "78 top-level suites with nested skills",
         "rel_path": "external/Auto-Empirical-Research-Skills/",
     },
     "humanizer": {
@@ -63,7 +58,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 3,
         "origin": "Git Submodule",
         "license": "MIT",
-        "notes": "Prefix `orc-` on collision",
+        "notes": "Skills under `skills/` and `resources/`",
         "rel_path": "external/orca/",
     },
     "ppt-master": {
@@ -79,7 +74,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 3,
         "origin": "Git Submodule",
         "license": "MIT",
-        "notes": "Prefix `sas-` on collision",
+        "notes": "Canonical skills under `skills/`",
         "rel_path": "external/scientific-agent-skills/",
     },
     "superpowers": {
@@ -87,7 +82,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 3,
         "origin": "Git Submodule",
         "license": "MIT",
-        "notes": "Prefix `sup-` on collision",
+        "notes": "Canonical skills under `skills/`",
         "rel_path": "external/superpowers/",
     },
     "ui-ux-pro-max-skill": {
@@ -95,7 +90,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 3,
         "origin": "Git Submodule",
         "license": "MIT",
-        "notes": "Prefix `uupms-` on collision; `.claude/skills` deduplicates `cli/assets`",
+        "notes": "`.claude/skills` deduplicates `cli/assets`",
         "rel_path": "external/ui-ux-pro-max-skill/",
     },
     "andrej-karpathy": {
@@ -135,7 +130,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "tier": 5,
         "origin": "In-house",
         "license": "MIT / Owned",
-        "notes": "Prefix `own-` on collision; Operational Role: Executable",
+        "notes": "Operational Role: Executable",
         "rel_path": "active/",
     },
 }
@@ -241,6 +236,46 @@ def clean_description(desc: Optional[str]) -> str:
     return desc.strip()
 
 
+def find_active_skills(dir_path: Path) -> List[Tuple[str, str, Path]]:
+    """Discover active skills containing SKILL.md directly under active/."""
+    skills: List[Tuple[str, str, Path]] = []
+    if not dir_path.is_dir():
+        return skills
+    for child in sorted(dir_path.iterdir()):
+        if child.is_dir() and (child / "SKILL.md").exists():
+            skills.append(("active", child.name, child))
+    return skills
+
+
+def find_submodule_skills(sub_dir: Path) -> List[Tuple[str, str, Path]]:
+    """Discover deduplicated skills inside an external skill source directory."""
+    skills: List[Tuple[str, str, Path]] = []
+    seen: Set[str] = set()
+    if not sub_dir.is_dir():
+        return skills
+    for root, dirs, files in os.walk(sub_dir):
+        dirs.sort()
+        if "SKILL.md" in files:
+            current = Path(root)
+            skill_name = sub_dir.name if current == sub_dir else current.name
+            if skill_name in seen:
+                continue
+            seen.add(skill_name)
+            skills.append((sub_dir.name, skill_name, current))
+    return skills
+
+
+def find_all_skills(active_dir: Path, external_dir: Path) -> List[Tuple[str, str, Path]]:
+    """Collect canonical active and external skills across configured directories."""
+    skills: List[Tuple[str, str, Path]] = []
+    skills.extend(find_active_skills(active_dir))
+    if external_dir.is_dir():
+        for sub in sorted(external_dir.iterdir()):
+            if sub.is_dir():
+                skills.extend(find_submodule_skills(sub))
+    return skills
+
+
 def compute_raw_counts(active_dir: Path, external_dir: Path) -> Dict[str, int]:
     """Count raw SKILL.md occurrences per source directory on disk."""
     raw_counts: Dict[str, int] = {}
@@ -255,7 +290,7 @@ def compute_raw_counts(active_dir: Path, external_dir: Path) -> Dict[str, int]:
 
 def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Path) -> str:
     """Generate the full content of instructions/skills/INDEX.md."""
-    skills = extract_skills.find_all_skills(active_dir, external_dir)
+    skills = find_all_skills(active_dir, external_dir)
     discovered_sources: Set[str] = set(s[0] for s in skills)
 
     unknown_sources = discovered_sources - set(SOURCE_METADATA.keys())
