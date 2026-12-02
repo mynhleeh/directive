@@ -156,7 +156,7 @@ Present target findings concisely and align key trade-offs with the user before 
 
 1. **Minimal Orthogonal Modes (`2`–`4` max):** Recommend the fewest clean modes needed (avoid splitting tightly coupled steps like `TEACH` vs `EXPLAIN` or `RESEARCH` vs `SYNTHESIZE`, and avoid adding standalone retention modes when on-demand hooks suffice; reserve extra modes strictly for distinct safety boundaries like `SOLVE` zero-spoil traces or `INSPECT` read-only artifact audits).
 2. **Domain-Adapted Rules (Never Copy Blindly):** Select only governance rules that reinforce target quality (typically adapted `core-collaboration-charter` and `knowledge-grounding-and-citation`); exclude conflicting rules (for example, never drop software-spec rules like `technical-writing-principles` into a study workspace, or raw engineering test rules into non-coding folders).
-3. **Skill Recommendation & Explicit Local Copies:** Recommend matching skills and families from `instructions/skills/INDEX.md` while enforcing runtime YAML frontmatter discovery and conflict guards inside target agents (suppressing unrelated skills or conflicting external trackers such as `mistake-log.md`/`study-queue.tsv` collisions). Leave standard/public skill installation to the user's per-repo workflow, and copy special local or vendored families (such as `active/` or `deeptutor-eduhub/`) directly only when explicitly requested.
+3. **Skill Recommendation & Domain Orchestration:** Recommend matching skills and families from `instructions/skills/INDEX.md`; inherit the `3` universal skill-orchestration invariants (`Dynamic Scan + read_file Gate`, `Host Agent Precedence` regardless of install location, and `Conflict & Off-Domain Suppression`) via `task-workflow-and-construction.rule.md` or adapted workspace `core-collaboration-charter.rule.md`, keeping only concise domain precedence/suppression hooks inside target `agent.md` (and adding a dedicated `references/skill-orchestration.md` / router helper only when target skill volume exceeds harness context limits). Leave standard/public skill installation to the user's per-repo workflow, and copy special local or vendored families (such as `active/` or `deeptutor-eduhub/`) directly only when explicitly requested.
 4. **Deterministic Tooling Check:** Propose lightweight helper scripts whenever the domain requires `Zero Mental Math` calculations, specialized PDF/data parsing, or deterministic CSV/XLSX/report exports.
 
 ### Stage 3: Design & Approval Gate
@@ -184,7 +184,7 @@ Summarize the exact file map (`<target_dir>/.agents/...`), mode contracts, rule/
 - **User:** "File cấu hình của `os-lecturer` nằm ở đâu và có những mode nào?"
 - **Complexity Assessment:** Single-agent lookup, 1 file, < 5KB.
 - **Action:** Read `instructions/agents/active/os-lecturer/agent.md` directly with `read_file`.
-- **Response:** Cite exact file path and list its declared tools and 3 modes (`LEARN`, `SOLVE`, `PRACTICE`). Zero subagents dispatched.
+- **Response:** Cite exact file path and list its declared tools and 3 modes (`LEARN`, `PRACTICE & INSPECT`, `GUIDE`). Zero subagents dispatched.
 
 ### Example 2 (Mode 1 — Tier 2 Direct Multi-Source Synthesis, 0 Subagents)
 
@@ -209,5 +209,5 @@ Summarize the exact file map (`<target_dir>/.agents/...`), mode contracts, rule/
 - **User:** "Đứng từ `directive`, khảo sát thư mục môn `G:\My Drive\02-modules\computer-network` và thiết kế bộ `.agents/` phù hợp cho tôi."
 - **Action:**
   1. Inspect `G:\My Drive\02-modules\computer-network` (syllabi, slides, packet/subnetting exercises, lab files) and inspect `directive/instructions/{agents,rules,skills}/INDEX.md`.
-  2. Propose a lean mode structure (`3` modes if subnetting/routing exercises need a dedicated `SOLVE` boundary, or `2` modes otherwise), adapted study rules, recommended candidate skills/families from `instructions/skills/INDEX.md` (noting any special local/vendored families to copy on approval plus runtime conflict guards), and whether a Python subnetting/IPv4 verifier script is needed.
+  2. Propose a lean mode structure (`3` modes if subnetting/routing exercises need a dedicated `SOLVE` boundary, or `2` modes otherwise), adapted study rules, recommended candidate skills/families from `instructions/skills/INDEX.md` (noting any special local/vendored families to copy on approval plus domain precedence/suppression hooks), and whether a Python subnetting/IPv4 verifier script is needed.
   3. Wait for user approval on the file map and scope, then scaffold `<target_dir>/.agents/` cleanly and verify paths, scripts, and zero skill conflicts.

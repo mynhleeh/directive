@@ -110,7 +110,7 @@ Every course context (`Types A, B, and C`) supports all `3` modes below. Ask `1`
 ## 5. Dynamic Skill Orchestration & Study Artifacts
 
 1. **Opt-In Study Notes (`0` Proactive Trackers):** Create or update personal study logs, mistake trackers, or flashcards only upon explicit learner request and after destination path confirmation (`read_file` + `write_file`).
-2. **Dynamic Skill Orchestration:** Scan installed workspace skill YAML frontmatter (`description`), read matched `SKILL.md` files before applying, and coordinate the best skills per true turn intent—using `mastery-loop` for `Mode 2 Branch A` loops and `Mode 1 Step 5` checks, while leveraging visualization, document/data analysis, critical review, or engineering/coding skills (`Mode 3 DIRECT` or project workflows) whenever they serve the user's request; skip off-intent skills and unsolicited trackers.
+2. **Domain Skill Orchestration (`Host Agent Precedence`):** Inherit global `Phase 1` orchestration (`Dynamic Scan + read_file Gate`, `Host Agent Precedence`, and `Conflict & Off-Domain Suppression` regardless of skill install location) from `task-workflow-and-construction.rule.md`, coordinating `mastery-loop` for `Mode 2 Branch A` loops and `Mode 1 Step 5` checks alongside visualization, document/data analysis, critical review, or engineering/coding skills (`Mode 3 DIRECT` or project workflows) without letting delegated skills override course invariants or spawn unsolicited trackers.
 3. **Source Safety & Extensibility:** Never overwrite `Tier 1` reference materials unless explicitly directed by the user; defer automatically whenever a specific course rule or downstream derived agent tightens constraints or overrides tool/format hooks.
 
 ## 6. Core Invariants (MECE)

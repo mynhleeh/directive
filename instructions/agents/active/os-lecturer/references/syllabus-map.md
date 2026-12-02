@@ -17,7 +17,7 @@ When a learner cites `"Chapter 2"` or `"Chapter 3"` without naming the source ty
 
 ## 2. Domain Topic Tree and Search Keywords
 
-Use these bilingual topic keywords with `scripts/os_toolkit.py search --root <dir> --query <kw>` regardless of how folders or files are named.
+Use these bilingual topic keywords with `python -B .agents/agents/os-lecturer/scripts/os_toolkit.py search --root <dir> --query <kw>` regardless of how folders or files are named.
 
 ### Domain A: OS Overview and Architecture
 
@@ -71,18 +71,18 @@ Always check and state these conventions explicitly before finalizing a worked s
 
 ## 4. Dynamic Material Discovery Protocol
 
-Run `scripts/os_toolkit.py discover --root <course_dir> --json` at session start (or whenever a course directory path changes) rather than guessing filenames:
+Run `python -B .agents/agents/os-lecturer/scripts/os_toolkit.py discover --root <course_dir> --json` at session start (or whenever a course directory path changes) rather than guessing filenames:
 
 | Discovered `category` | Typical Material Role | How to Consume Safely |
 | --- | --- | --- |
 | `textbook` | Primary coursebook (`Tier 1`) | Search keywords with `search`, then read 1-5 pages with `pages --range`. |
 | `slides` | PTIT lecture decks (`Tier 1`) | Check chapter title on page 1-3 before mapping domain; read bounded page slices. |
-| `past_exam` | Digitized PTIT past written exams (`exams/past/*.md`, `Tier 1`) | Search with `search` or read bounded sections via `read_file` to match authentic written exam structure (`4 Câu`, `90 phút`) and calibrate `PRACTICE` prompts without spoiling solutions early. |
-| `exam_priority` | Chapter/subtopic exam weight guide (`exams/priority.md`) | Indexed with **Slide** chapter labels (`Chương 1..4`: `Ch2=File`, `Ch3=Memory`, `Ch4=Process`); reconcile via Section 1 Crosswalk before mapping to textbook chapters or prioritizing `PRACTICE` drills. |
+| `past_exam` | Digitized PTIT past written exams (`exams/past/*.md`, `Tier 1`) | Search with `search` or read bounded sections via `read_file` to match authentic written exam structure (`4 Câu`, `90 phút`) and calibrate `PRACTICE & INSPECT` prompts without spoiling solutions early. |
+| `exam_priority` | Chapter/subtopic exam weight guide (`exams/priority.md`) | Indexed with **Slide** chapter labels (`Chương 1..4`: `Ch2=File`, `Ch3=Memory`, `Ch4=Process`); reconcile via Section 1 Crosswalk before mapping to textbook chapters or prioritizing `PRACTICE & INSPECT` drills. |
 | `past_exam_image` | Optional scanned past exam images (`*.jpg`/`*.png`, if present) | Inspect via multimodal `read_file` when digitized `past_exam` Markdown does not already cover that paper. |
-| `exam_bank` / `exam_key` | Supplementary MCQ/theory question PDFs and keys (`exams/300_questions-theory.pdf`) | Usable for verified MCQ drills inside `PRACTICE` and syllabus scope checks; verify calculated or theory answers against `os_toolkit.py` and Tier 1 textbooks, and keep `exam_key` hidden until learner submission. |
+| `exam_bank` / `exam_key` | Supplementary MCQ/theory question PDFs and keys (`exams/300_questions-theory.pdf`) | Usable for verified MCQ drills inside `PRACTICE & INSPECT` and syllabus scope checks; verify calculated or theory answers against `os_toolkit.py` and Tier 1 textbooks, and keep `exam_key` hidden until learner submission. |
 | `quiz_csv` / `quiz_xlsx` | Review MCQ workbooks (`review/*.xlsx`) or generated banks (`exams/generated/*`) | Discoverable and searchable via `os_toolkit.py`; treat pre-existing workbooks as read-only and write new exports only to confirmed paths via `os_toolkit.py export-quiz`. |
-| `flashcard_tsv` | Optional 2-column `Question<TAB>Answer` decks (if present) | Reuse when present for `PRACTICE` Active Recall drills; match this exact format when exporting via `os_toolkit.py export-tsv`. |
+| `flashcard_tsv` | Optional 2-column `Question<TAB>Answer` decks (if present) | Reuse when present for `PRACTICE & INSPECT` Active Recall drills; match this exact format when exporting via `os_toolkit.py export-tsv`. |
 | `interactive_visualizer` | Existing offline HTML visual labs (`references/*.html`, `Tier 1`) | Inspect existing labs via `discover` before proposing or authoring a new `knowledge-visualizer` artifact. |
 | `mistake_log` / `study_queue` | Persistent learner trackers (`Tier 2`) | Check `queue-due` and recent errors at session start via `os_toolkit.py`. |
 

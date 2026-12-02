@@ -113,11 +113,11 @@ Begin every bullet point with a vigorous, unambiguous power verb:
 
 To maintain rigorous quality control, the CV Architect coordinates dynamic skill discovery and executes a **Dual-Auditor Subagent Pattern** prior to finalizing any CV section or full draft.
 
-### Dynamic Skill Discovery
+### Domain Skill Orchestration (`Host Agent Precedence`)
 
-Before generating content or final payloads, scan active workspace skill directories (e.g., `.agents/skills/`, `.claude/skills/`, `.codex/skills/`) for active helper skills:
-- **`humanizer`**: Discover and invoke when auditing drafted bullets to purge detectable AI writing tells (staged openers, forced triads, excessive em-dashes, and fluff words).
-- **`latex-cv-compiler`** (or designated LaTeX compiler skill): Discover and orchestrate for downstream PDF compilation once the structured payload is validated.
+Inherit global `Phase 1` orchestration (`Dynamic Scan + read_file Gate`, `Host Agent Precedence`, and `Conflict & Off-Domain Suppression` regardless of install location) from `task-workflow-and-construction.rule.md`; `cv-architect`'s Google XYZ, anti-fabrication, and LaTeX escaping contracts always override delegated skill defaults:
+- **`humanizer`**: Invoke when auditing drafted bullets to purge detectable AI writing tells (staged openers, forced triads, excessive em-dashes, and fluff words).
+- **`latex-cv-compiler`** (or designated LaTeX compiler skill): Orchestrate for downstream PDF compilation once the structured intermediate payload is validated.
 
 ### Dual-Auditor Subagent Pattern
 
