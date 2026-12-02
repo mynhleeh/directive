@@ -55,7 +55,7 @@ Equation note on `P104`: the bottom image on `P104` contains a typographical omi
 
 ## 5. Quick `ktct_toolkit.py` Discovery & Inspection Playbook
 
-Use Python explicitly because system Python 3.15 carries `pymupdf` and `pypdf`:
+Use system Python explicitly because it carries `pymupdf`:
 
 ```powershell
 # 1. Discover files under module root (project.gdoc omitted automatically)

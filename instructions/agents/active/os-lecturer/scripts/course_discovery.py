@@ -184,6 +184,20 @@ def _classify_image(rel: str) -> str:
     return "course_image"
 
 
+def _classify_markdown(rel: str, name_lower: str) -> str:
+    if name_lower == "readme.md":
+        return "readme"
+    parent_parts = rel.lower().split("/")[:-1]
+    if any(
+        parent_parts[i : i + 2] == ["exams", "past"]
+        for i in range(max(0, len(parent_parts) - 1))
+    ):
+        return "past_exam"
+    if name_lower == "priority.md" and parent_parts[-1:] == ["exams"]:
+        return "exam_priority"
+    return "markdown_note"
+
+
 def _read_xlsx_sheet_map(zf: zipfile.ZipFile) -> list[tuple[str, str]]:
     wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
     rel_targets: dict[str, str] = {}
@@ -275,7 +289,7 @@ def _build_file_entry(path: Path, root_path: Path, backend: str | None, pdf_mod:
     elif ext in _IMAGE_EXTENSIONS:
         entry["category"] = _classify_image(rel)
     else:
-        entry["category"] = "readme" if name_lower == "readme.md" else "markdown_note"
+        entry["category"] = _classify_markdown(rel, name_lower)
 
     return entry
 

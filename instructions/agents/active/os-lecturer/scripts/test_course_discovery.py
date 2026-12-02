@@ -143,6 +143,53 @@ def test_discover_classifies_past_exam_and_course_images(tmp_path):
     assert len(hits) == 1 and hits[0]["rel_path"] == "notes/summary.md"
 
 
+def test_discover_classifies_markdown_past_exams_and_priority(tmp_path):
+    past_dir = tmp_path / "exams" / "past"
+    past_dir.mkdir(parents=True)
+    (past_dir / "24_25-01.md").write_text("Deadlock Banker trace problem.\n", encoding="utf-8")
+    (past_dir / "23_24.jpg").write_bytes(b"\xff\xd8\xff\xe0")
+    (past_dir / "priority.md").write_text("Past paper labeled priority.\n", encoding="utf-8")
+    (past_dir / "README.md").write_text("# Past Exams\n", encoding="utf-8")
+    (tmp_path / "exams" / "Priority.md").write_text("### Chương 3\n1. Bộ nhớ ảo\n", encoding="utf-8")
+    (tmp_path / "exams" / "notes.md").write_text("Exam prep checklist.\n", encoding="utf-8")
+
+    nested_archive_priority = tmp_path / "exams" / "archive"
+    nested_archive_priority.mkdir()
+    (nested_archive_priority / "priority.md").write_text("Archived priority draft.\n", encoding="utf-8")
+
+    nested_past = tmp_path / "archive" / "EXAMS" / "PAST"
+    nested_past.mkdir(parents=True)
+    (nested_past / "19_20.MD").write_text("FAT16 cluster calculation.\n", encoding="utf-8")
+
+    notes_dir = tmp_path / "notes"
+    notes_dir.mkdir()
+    (notes_dir / "priority.md").write_text("Personal study schedule.\n", encoding="utf-8")
+    (notes_dir / "de_thi_notes.md").write_text("Personal de_thi study notes.\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# OS Course\n", encoding="utf-8")
+
+    inv = discover_course(tmp_path)
+    assert inv["file_count"] == 11
+    by_rel = {item["rel_path"]: item["category"] for item in inv["files"]}
+    assert by_rel["exams/past/24_25-01.md"] == "past_exam"
+    assert by_rel["exams/past/23_24.jpg"] == "past_exam_image"
+    assert by_rel["exams/past/priority.md"] == "past_exam"
+    assert by_rel["exams/past/README.md"] == "readme"
+    assert by_rel["exams/Priority.md"] == "exam_priority"
+    assert by_rel["exams/notes.md"] == "markdown_note"
+    assert by_rel["exams/archive/priority.md"] == "markdown_note"
+    assert by_rel["archive/EXAMS/PAST/19_20.MD"] == "past_exam"
+    assert by_rel["notes/priority.md"] == "markdown_note"
+    assert by_rel["notes/de_thi_notes.md"] == "markdown_note"
+    assert by_rel["README.md"] == "readme"
+
+    deadlock_hits = search_course(tmp_path, "Banker")
+    priority_hits = search_course(tmp_path, "Bộ nhớ ảo")
+    fat_hits = search_course(tmp_path, "FAT16")
+    assert [h["rel_path"] for h in deadlock_hits] == ["exams/past/24_25-01.md"]
+    assert [h["rel_path"] for h in priority_hits] == ["exams/Priority.md"]
+    assert [h["rel_path"] for h in fat_hits] == ["archive/EXAMS/PAST/19_20.MD"]
+
+
 def test_discovery_search_extract_validation(tmp_path, monkeypatch):
     missing_dir = tmp_path / "missing"
     with pytest.raises(FileNotFoundError):
