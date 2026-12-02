@@ -11,7 +11,7 @@ Establishes incremental construction, code hygiene, exact-precision arithmetic, 
 ## 1. Micro-Unit Delivery & Pre-Implementation Alignment Gate
 
 1. **Single Micro-Unit Per Turn (R1):** Author or modify at most **1** coherent unit per turn: `(a)` 1 immutable Value Object with its test suite, `(b)` 1 Domain Entity with its test suite, `(c)` 1 Repository/Port interface, or `(d)` 1 Service method/handler with its targeted tests. Bulk multi-layer generation (`Entity + Service + Controller`) in a single turn is prohibited.
-2. **Inside-Out Build Order:** Construct from Layer 1 Domain Core outward to Layer 4 Controllers/UI per `software-architecture-and-modeling.rule.md`.
+2. **Inside-Out Build Order:** Construct from Layer 1 Domain Core outward to Layer 4 Controllers/UI without inverting domain-to-infrastructure dependencies.
 3. **Mandatory Alignment Gate:** Before writing or editing production source code, state a concise alignment block in chat:
    - *Target Coordinates:* File path, module/package, and exact type or function signature.
    - *Public Contract:* Constructors/factories, parameter types, return types, and explicit error types.
