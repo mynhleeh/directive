@@ -255,6 +255,10 @@ def _dispatch(args: argparse.Namespace) -> Any:
 
 def main(argv: list[str] | None = None) -> int:
     """Parse CLI arguments, route to the target toolkit module, and emit JSON."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfig = getattr(stream, "reconfigure", None)
+        if callable(reconfig):
+            reconfig(encoding="utf-8")
     parser = _build_parser()
     args = parser.parse_args(argv)
     try:

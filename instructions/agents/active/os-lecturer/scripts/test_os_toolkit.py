@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -126,6 +127,20 @@ def test_cli_discovery_search_pages_and_trackers(tmp_path):
     pages_missing = _run_cli("pages", "--file", str(tmp_path / "absent.pdf"), "--range", "1-2")
     assert pages_missing.returncode == 2
     assert "Error:" in pages_missing.stderr
+
+
+def test_cli_emits_utf8_vietnamese_under_legacy_console_encoding(tmp_path):
+    (tmp_path / "bi_tac.md").write_text("Điều kiện bế tắc: chờ đợi vòng tròn.\n", encoding="utf-8")
+    env = dict(os.environ)
+    env["PYTHONUTF8"] = "0"
+    env["PYTHONIOENCODING"] = "cp1252"
+    res = subprocess.run(
+        [sys.executable, "-B", str(SCRIPT), "search", "--root", str(tmp_path), "--query", "bế tắc", "--json"],
+        capture_output=True,
+        env=env,
+    )
+    assert res.returncode == 0, res.stderr.decode("utf-8", errors="replace")
+    assert "bế tắc" in json.loads(res.stdout.decode("utf-8"))[0]["snippet"]
 
 
 def test_cli_json_formatting_flag_and_clean_exit_codes(tmp_path):
