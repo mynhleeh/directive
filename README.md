@@ -1,7 +1,7 @@
 ---
 name: directive
 description: "High-level repository overview, intent-based directory taxonomy, lifecycle rules, canonical 6-tier source trust model, and maintenance tooling for the directive knowledge base. Read to orient across top-level modules before drilling into per-directory indexes."
-version: 2.3.0
+version: 2.4.0
 tags: [directive, overview, taxonomy, architecture, tiers, navigation]
 metadata:
   author: "directive"
@@ -45,16 +45,22 @@ directive/
 │   ├── architectures/                # System and agent architecture specs
 │   └── concepts/                     # Mental models, taxonomies, and frameworks
 ├── instructions/                     # Direct AI execution artifacts
-│   ├── agents/                       # Custom agent personas and tool definitions
-│   ├── prompts/                      # Standalone prompts (active, archive, external)
-│   ├── rules/                        # Workspace governance rules (*.rule.md)
+│   ├── agents/                       # Modular base agent personas
+│   ├── prompts/                      # Standalone prompts
+│   ├── rules/                        # Modular workspace governance rules (*.rule.md)
 │   ├── scripts/                      # Skill index generation and maintenance utilities
-│   └── skills/                       # Reusable skills (active, external)
+│   ├── skills/                       # Reusable modular skills
+│   └── workspaces/                   # Cohesive domain/project .agents/ bundles
 └── knowledge/                        # Learning and evidence documents
     ├── articles/                     # Technical articles and case studies
     ├── guides/                       # Vendor docs, books, and practitioner guides
     └── papers/                       # Peer-reviewed papers and technical reports
 ```
+
+### Zone Separation: Modular Bases vs. Workspace Bundles
+
+- **Modular Bases (`instructions/agents/`, `instructions/rules/`, `instructions/skills/`):** Standalone, reusable base and reference building blocks (`MECE` by capability) plus single-item `archive/` entries. Select, extend, or adapt only what fits a target project rather than copying the full catalog blindly.
+- **Workspace Bundles (`instructions/workspaces/`):** Complete, domain-coupled `.agents/` systems whose agents, adapted rules, and scripts depend on one another. Keep live workspace mirrors strictly to `2` copies (`active/` <-> live target) and store completed project snapshots under `archive/` (`Tier 6`) with skill references in `README.md` instead of duplicating shared skills.
 
 ## Source Trust Tiers
 
@@ -86,7 +92,7 @@ Exact tier assignments and catalog inventories are managed exclusively in each p
 
 ### Scaffolding & Index Maintenance
 
-Target `.agents/` workspaces are designed, adapted, and deployed directly by [directive-architect](instructions/agents/active/directive-architect/agent.md), external repositories under `external/` are managed via standard `git submodule` commands, and [instructions/skills/INDEX.md](instructions/skills/INDEX.md) is kept synchronized via [generate_skill_index.py](instructions/scripts/generate_skill_index.py):
+Target `.agents/` workspaces are designed, adapted, deployed, and harvested back into `instructions/workspaces/` by [directive-architect](instructions/agents/active/directive-architect/agent.md), external repositories under `external/` are managed via standard `git submodule` commands, and [instructions/skills/INDEX.md](instructions/skills/INDEX.md) is kept synchronized via [generate_skill_index.py](instructions/scripts/generate_skill_index.py):
 
 ```bash
 python instructions/scripts/generate_skill_index.py --write

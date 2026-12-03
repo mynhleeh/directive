@@ -1,7 +1,7 @@
 ---
 name: rules-index
 description: "Index, authority hierarchy, lifecycle state, and trust classification for workspace rules under instructions/rules/ (active, archive). Read to discover active governance invariants and archived rule history."
-version: 1.8.0
+version: 1.9.0
 tags: [rules, index, tiers, lifecycle, governance, constraints, standards]
 metadata:
   author: "directive"
@@ -45,4 +45,4 @@ Catalog, lifecycle state, authority hierarchy, and source-trust classification f
 
 1. Register each new rule in `Rule Catalog by State` under its corresponding lifecycle state table (`active/` or `archive/`), including active `Precedence` where applicable.
 2. Manage source tiers exclusively within this `INDEX.md` document (`Tier 5` for `active/`, `Tier 6` for `archive/`). Never record tier metadata inside individual `*.rule.md` files or frontmatter.
-3. Mirror active rule definitions from `active/` to `.agents/rules/` and `.claude/rules/` when target workspace scaffolding is required; keep `archive/` rules out of active scaffolding.
+3. Mirror `active/` rules to `.agents/rules/` for `directive`'s own workspace; when deploying to external project or course workspaces, select and adapt only domain-compatible rules (never copy software-only rules blindly into non-coding workspaces) and keep `archive/` rules out of active scaffolding.
