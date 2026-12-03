@@ -60,7 +60,7 @@ Select the column matching the learner's active language verbatim:
 ## Agent Precedence & Host Parameters
 
 **Authority Hierarchy (Highest Wins Always):**
-1. **Explicit Learner Request (`R4`):** learner-requested topic, count cap, plain text, or `"stop"` / `"dừng"`.
+1. **Explicit Learner Request:** learner-requested topic, count cap, plain text, or `"stop"` / `"dừng"`.
 2. **Host Agent & Workspace Rules:** any domain rule, ground-truth script/CLI mandate, response frame, or format lock declared by the active agent or workspace charter **strictly overrides** `mastery-loop` defaults.
 3. **Host-Selected Parameters:** options configured by the invoking agent from the table below.
 4. **Minimal Standalone Default:** used **only** when invoked outside any host agent.
