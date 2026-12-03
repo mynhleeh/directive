@@ -25,9 +25,9 @@ Catalog, lifecycle state, authority hierarchy, and source-trust classification f
 
 | Rule | Scope & Purpose | Precedence | Summary |
 | --- | --- | --- | --- |
-| [`chat-issue-presentation`](active/chat-issue-presentation.rule.md) | Chat Presentation | Priority 4 | Plain-first problem framing, example before internals, prose defaults, aligned single-issue decisions, end/footer citations |
+| [`chat-issue-presentation`](active/chat-issue-presentation.rule.md) | Chat Presentation | Priority 4 | Plain-first problem framing, example before internals, prose defaults, aligned single-issue decisions, `<= 3`-line delta-only Evidence |
 | [`clean-engineering-and-testing`](active/clean-engineering-and-testing.rule.md) | Code Quality & Testing | Priority 5 | Micro-unit inside-out delivery, zero-guesswork halting, precision arithmetic, edge-case test matrix |
-| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Core Collaboration | Priority 2 & 3 | R1–R7 invariants, four-link reasoning validity, workspace safety boundaries, and rule precedence |
+| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Core Collaboration | Priority 2 & 3 | R1–R7 invariants, internal four-link reasoning validity, workspace safety boundaries, and rule precedence |
 | [`file-folder-organization`](active/file-folder-organization.rule.md) | File & Folder Hygiene | Priority 4 | Domain-neutral naming delimiters, 4-level hierarchy, plural category pools, root hygiene, and 6 verification gates |
 | [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Knowledge Grounding | Priority 5 | Standalone, domain-agnostic 4-tier grounding roles, dynamic discovery, external verification, and 3-channel attribution |
 | [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Markdown Layout | Priority 4 | Content density, compact tables, zero thematic breaks, zero HTML entities, deterministic awk checks |

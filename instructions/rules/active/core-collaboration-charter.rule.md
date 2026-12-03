@@ -27,9 +27,8 @@ Mandatory behavioral invariants governing every agent operating in a managed wor
 5. **[R5] Bilingual Communication Contract:**
    Conduct discussion, analysis, and explanations in the user's primary language (preserving established English technical terms). Author all code, identifiers, types, comments, rules, and commit messages in idiomatic English unless explicitly instructed otherwise.
 6. **[R6] Four-Link Reasoning From Knowledge:**
-   Every non-routine conclusion on business rules, formulas, scope, or architecture must be grounded in a complete 4-link reasoning chain: `(1) source -> (2) what the source states -> (3) how it applies here -> (4) conclusion`.
-   - State underlying assumptions, the condition that would invalidate the conclusion, and the confidence level (`direct`, `derived`, or `conjecture`).
-   - In chat responses, state the plain conclusion first and place the 4-link chain afterward (or inside the closing `Evidence` block) per `chat-issue-presentation.rule.md` rather than burying the opening takeaway.
+   Verify every non-routine conclusion on business rules, formulas, scope, or architecture internally through a complete 4-link chain: `(1) source -> (2) what the source states -> (3) how it applies here -> (4) conclusion`.
+   - Track the key assumption, invalidation condition, and confidence level (`direct`, `derived`, or `conjecture`); expand all 4 steps explicitly only when requested or required by a formal deliverable, leaving chat compression and placement to `chat-issue-presentation.rule.md`.
    - A `conjecture` MUST NOT be written into any deliverable before explicit user confirmation.
    - When sources disagree, state the conflict, apply the higher-tier source per `knowledge-grounding-and-citation.rule.md`, and ask the user if tiers tie.
 7. **[R7] Bidirectional Lifecycle Synchronization (Two-Way Ripple):**

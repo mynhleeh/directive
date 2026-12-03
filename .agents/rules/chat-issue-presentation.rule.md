@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "Standalone chat-plane presentation order for stating problems, errors, explanations, and decision prompts: plain language first, one concrete example before internals, prose for simple replies, single aligned decision object, format switching on confusion, and end-of-bullet or closing Evidence citations."
+description: "Standalone chat-plane presentation order for stating problems, errors, explanations, and decision prompts: plain language first, one concrete example before internals, prose for simple replies, single aligned decision object, format switching on confusion, and a compact non-redundant closing Evidence budget."
 ---
 
 # Chat Issue Presentation
@@ -16,7 +16,9 @@ Exclusive governance for **how agents state problems, findings, explanations, an
 ## 2. Presentation Order (`Intuition -> Example -> Mechanics -> Evidence`)
 
 1. Present `1` concrete example, realistic number, or compact diagram (`<= 9` nodes) **before** diving into internals, stack traces, line numbers, or comparison tables.
-2. Put reasoning proofs (`4`-link verification chains, assumptions, invalidation conditions) and informal source pointers (`file:line`, section names, URLs) at the **end of bullets/paragraphs** or inside a compact closing **`Evidence`** block rather than mid-sentence.
+2. Put non-redundant chat pointers (`file:line`, section names, URLs) and verification summaries at the end of bullets or in a compact closing **`Evidence`** block (`<= 3` short lines), omitting the block entirely on trivial Q&A:
+   - **Never re-narrate:** Omit prose recaps of body arguments, `4`-step reasoning walkthroughs, and exhaustive bibliographies of skimmed files from `Evidence`.
+   - **Delta only:** Include only observed post-edit check counts (when commands or edits ran), `1` key assumption + invalidation condition + confidence (for non-routine decisions), and up to `1–3` primary target pointers.
 
 ## 3. Simple Prose & One Aligned Story Per Decision
 
