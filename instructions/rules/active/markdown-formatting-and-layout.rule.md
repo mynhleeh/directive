@@ -6,14 +6,14 @@ description: "Markdown layout, content density, presentation form selection, phy
 
 # Markdown Formatting & Layout Standards
 
-Governs presentation form, structural density, physical Markdown hygiene, and automated verification for every Markdown file created or edited. Complements `technical-writing-principles.rule.md` without overriding semantic prose rules.
+Governs presentation form, structural density, physical Markdown hygiene, and automated verification for every Markdown file created or edited without overriding semantic prose rules.
 
 ## 1. Scope, Precedence & Formatting Invariance
 
 1. Applies to every `.md`, `.qmd`, and `.markdown` file created or edited in the workspace, including rules and skills.
 2. **Untouched Legacy Files:** Existing files not edited by the current task are never rewritten solely for formatting. Any file modified by the current unit MUST pass all Section 5 checks before completion.
 3. **Formatting-Only Edit Invariance:** When performing a formatting-only cleanup, text with all whitespace removed MUST remain identical to the original (`ORIG`), allowing only: deleted thematic-break lines, converted HTML entities or arrows, normalized table delimiter rows, and setext headings converted to `#`.
-4. Where formatting conflicts arise on physical Markdown form, this rule supersedes stylistic prose rules (including `&#124;` entity guidance in `technical-writing-principles.rule.md`) per `core-collaboration-charter.rule.md`.
+4. Where formatting conflicts arise on physical Markdown form, this rule supersedes conflicting prose-rule syntax advice (including `&#124;` entity guidance) on Markdown files.
 
 ## 2. Presentation Form & Content Density
 

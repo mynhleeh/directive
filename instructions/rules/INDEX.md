@@ -1,7 +1,7 @@
 ---
 name: rules-index
 description: "Index, authority hierarchy, lifecycle state, and trust classification for workspace rules under instructions/rules/ (active, archive). Read to discover active governance invariants and archived rule history."
-version: 1.4.0
+version: 1.8.0
 tags: [rules, index, tiers, lifecycle, governance, constraints, standards]
 metadata:
   author: "directive"
@@ -16,7 +16,7 @@ Catalog, lifecycle state, authority hierarchy, and source-trust classification f
 
 | Lifecycle State | Focus & Provenance | Tier | Count | Notes |
 | --- | --- | --- | --- | --- |
-| [`active/`](active/) | Maintained in-house engineering, formatting, and collaboration governance rules | `Tier 5` | 7 rules | Operational Role: Workspace Governance; eligible for `.agents/rules/` mirroring |
+| [`active/`](active/) | Maintained in-house engineering, formatting, and collaboration governance rules | `Tier 5` | 8 rules | Operational Role: Workspace Governance; eligible for `.agents/rules/` mirroring |
 | [`archive/`](archive/) | Retired domain-specific rules kept for historical reference | `Tier 6` | 2 rules | Historical reference only; excluded from active precedence and scaffolding |
 
 ## Rule Catalog by State
@@ -25,10 +25,11 @@ Catalog, lifecycle state, authority hierarchy, and source-trust classification f
 
 | Rule | Scope & Purpose | Precedence | Summary |
 | --- | --- | --- | --- |
+| [`chat-issue-presentation`](active/chat-issue-presentation.rule.md) | Chat Presentation | Priority 4 | Plain-first problem framing, example before internals, prose defaults, aligned single-issue decisions, end/footer citations |
 | [`clean-engineering-and-testing`](active/clean-engineering-and-testing.rule.md) | Code Quality & Testing | Priority 5 | Micro-unit inside-out delivery, zero-guesswork halting, precision arithmetic, edge-case test matrix |
-| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Core Collaboration | Priority 2 & 3 | Single-unit incremental delivery, clarify gate, evidence-backed claims, four-link reasoning |
-| [`file-folder-organization`](active/file-folder-organization.rule.md) | File & Folder Hygiene | Priority 4 | Mechanical naming delimiters, 4-level hierarchy, plural pools, root hygiene, and 6 verification gates |
-| [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Knowledge Grounding | Priority 5 | Multi-tier grounding hierarchy, read-only standard tiers, drift/draft hygiene, and 3-channel citations |
+| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Core Collaboration | Priority 2 & 3 | R1–R7 invariants, four-link reasoning validity, workspace safety boundaries, and rule precedence |
+| [`file-folder-organization`](active/file-folder-organization.rule.md) | File & Folder Hygiene | Priority 4 | Domain-neutral naming delimiters, 4-level hierarchy, plural category pools, root hygiene, and 6 verification gates |
+| [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Knowledge Grounding | Priority 5 | Standalone, domain-agnostic 4-tier grounding roles, dynamic discovery, external verification, and 3-channel attribution |
 | [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Markdown Layout | Priority 4 | Content density, compact tables, zero thematic breaks, zero HTML entities, deterministic awk checks |
 | [`task-workflow-and-construction`](active/task-workflow-and-construction.rule.md) | Task Orchestration | Priority 6 | Six-phase pipeline, scaffold-first construction, binary deliverable safety, cross-platform whole-scope sweeps |
 | [`technical-writing-principles`](active/technical-writing-principles.rule.md) | Technical Writing | Priority 5 | Ten universal authoring principles, anti-AI filters, 2-tier quality gates, and pre-export deliverable hygiene |

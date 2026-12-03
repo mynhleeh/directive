@@ -28,7 +28,7 @@ Standard execution pipeline for any task, integrating incremental scaffold-first
    - Low Risk: alters only formatting, cross-references, table alignment, or lint hygiene.
 2. Perform a Two-Way Ripple Check (R7) on every planned unit to identify upstream spec impacts and downstream derivative impacts.
 3. Request user plan approval before Phase 3 whenever the plan adds, removes, or renames an identifier or exceeds **3 units**. Small low-decision plans start immediately.
-4. Present any unsettled policy, formula, or scope choice using a 4-part decision prompt: `(a) issue nature, (b) concrete numeric/date example, (c) options comparison table, (d) grounded recommendation`. Never record a recommendation as a decision before user confirmation.
+4. Include 4 content elements whenever presenting an unsettled policy, formula, or scope choice: `(a) the issue to decide, (b) concrete numeric/date example, (c) candidate options and trade-offs, (d) grounded recommendation` (chat ordering and layout follow `chat-issue-presentation.rule.md`). Never record a recommendation as a decision before user confirmation.
 
 ### Phase 3: Unit Execution Loop
 

@@ -1,64 +1,62 @@
 ---
 trigger: always_on
-description: "Role-based 4-tier knowledge grounding hierarchy, dynamic multi-branch scope resolution, external source ingestion protocol, and strict 3-channel source attribution and citation parity."
+description: "Standalone, domain-agnostic 4-tier workspace grounding hierarchy, dynamic scope discovery, external verification, and 3-channel attribution hygiene."
 ---
 
 # Knowledge Grounding & Source Attribution
 
-Establishes how agents discover, rank, verify, ingest, and cite authoritative knowledge without relying on hardcoded paths or leaking internal notes into formal deliverables.
+Establishes how agents discover, rank, verify, ingest, and attribute authoritative knowledge in any workspace without domain-specific assumptions, hardcoded paths, cross-rule dependencies, or internal leaks into output artifacts.
 
 ## 1. Role-Defined 4-Tier Grounding Hierarchy
 
-Workspace directory structures evolve continuously. Discover paths dynamically by listing the workspace root and active working directory at task start, then map existing documents to these 4 functional tiers before relying on any source:
+Discover the active workspace layout dynamically at task start before citing artifacts or trusting remembered paths. Rank workspace materials into **4 functional roles** (which govern project authority and are distinct from epistemic **source trust** ratings measuring external credibility):
 
 | Tier | Functional Role | Authority & Obligations |
 | --- | --- | --- |
-| **Tier 1: Primary Mandate** | Assignment specs, project charters, rubrics, regulatory mandates, grading or acceptance criteria | Highest structural and compliance authority; strictly **read-only**; never omit a mandatory Tier 1 deliverable or criterion |
-| **Tier 2: Requirements Authority** | Project requirements specification (SRS/PRD, use cases, business rules) | Highest authority for domain rules, formulas, scope, and terminology; writable under approved decisions (no separate decision ledger); if missing, draft from seed material + Tier 3, then supersede seed material |
-| **Tier 3: Technical Standards** | Shared workspace reference library, engineering standards, textbooks, exemplary templates | Benchmarks architecture, formatting, and methodology; strictly **read-only**; never overrides Tier 2 business rules |
-| **Tier 4: Project Deliverables** | Analysis, design models, schemas, source code, scripts, reports, and automated test suites | Writable under approved changes; must maintain bidirectional traceability back to Tiers 1 and 2 |
+| **Tier 1: Primary Mandate** | Governing directives, core constraints, primary evaluation criteria, or immutable canonical inputs | Highest structural and compliance authority; strictly **read-only**; never omit a mandatory Tier 1 requirement |
+| **Tier 2: Authoritative Working Spec** | Confirmed workspace definitions, domain rules, scope decisions, and declared parameters | Highest authority for active rules, scope, and terminology; update only under explicit user decisions; when silent or ambiguous, halt and ask rather than assuming defaults |
+| **Tier 3: Shared & External References** | Shared reference collections, authoritative external documentation, and primary domain literature | Benchmarks accuracy and methodology; strictly **read-only**; never silently overrides confirmed Tier 2 decisions |
+| **Tier 4: Output Artifacts** | Created or modified deliverables, working models, records, and verification artifacts | Writable under approved changes; must remain traceable back to Tiers 1 and 2 |
 
-When Tier 2 is ambiguous or silent on a business rule, formula, or threshold, stop and ask per `core-collaboration-charter.rule.md` [R2], then record the user's decision into Tier 2.
+**Artifact Drift Protocol:** Whenever Tier 4 output artifacts diverge from upstream Tier 1 mandates, confirmed Tier 2 specs, or authoritative Tier 3 tables, inspect both sides, report the exact discrepancy, and ask the user which artifact is authoritative before synchronizing.
 
-**Implementation vs. Documentation Drift Protocol:** Whenever executable artifacts (source code, SQL schemas, scripts, or runtime configs) diverge from upstream requirements, models, diagrams, or report tables, inspect both, report the exact element delta, and ask the user which artifact is authoritative before synchronizing.
+## 2. Dynamic Multi-Scope Discovery & Native Conventions
 
-## 2. Dynamic Multi-Scope Resolution & Decoupled Traceability
-
-1. **Unrestricted Workspace Discovery (`ACTIVE_SCOPE`):** Discover and connect freely across all relevant workspace directories, sibling docs, and user-provided external paths without artificial path restrictions. Infer the active working directory, branch, or service module from the target file path; when no path is given and multiple scopes exist, list candidates and ask once.
-2. **Local-Over-Global Cascade:** Search in strict priority order:
-   - *Level 1 (Local):* Active scope's documentation subtree (`docs/` or equivalent).
-   - *Level 2 (Shared):* Workspace-level shared reference directory (`reference/` or equivalent), consulting other sibling scopes only as a last resort and explicitly tagging any sibling reference with its scope in chat.
-3. **Dynamic Path Verification:** Treat remembered paths from earlier turns as unverified hints. Re-list or search the directory tree at session start and whenever a path fails to resolve.
-4. **Draft vs. Finalized Binary Hygiene:** Inspect timestamps and file contents rather than inferring finality from folder names alone; flag unresolved placeholders or stale drafts explicitly, and never assume an editable source draft matches a compiled binary deliverable (`.pdf`, `.docx`).
-5. **Decoupled Traceability:** Never hardcode identifier prefixes (`REQ-`, `UC-`, `BR-`). Discover and enforce whatever identifier convention Tier 2 defines.
+1. **Unrestricted Workspace Discovery:** Discover relevant files dynamically from the workspace root and active target path without artificial path assumptions. When no target path is given and multiple independent scopes exist, list the candidates and ask once.
+2. **Local-Over-Shared Cascade:** Search in strict priority order:
+   - *Level 1 (Local):* Active scope's local root and documentation subtree.
+   - *Level 2 (Shared):* Workspace-level shared reference directory, consulting sibling scopes only as a last resort and explicitly labeling any sibling reference with its source scope in chat.
+3. **Dynamic Path Verification:** Treat paths remembered from earlier turns as unverified hints. Re-list or search the directory tree at task start and whenever a path fails to resolve.
+4. **Draft vs. Finalized Artifact Hygiene:** Inspect modification state and actual contents rather than inferring finality from folder names alone; flag stale drafts or unresolved placeholders explicitly, and never assume an editable draft matches an exported or rendered final output.
+5. **Native Convention Preservation:** Never impose unconfirmed external naming or identifier prefixes. Discover and follow whatever tagging or identifier scheme the active workspace defines.
 
 ## 3. External Knowledge Grounding & Ingestion Gate
 
-1. **Resolution Sequence:** When Tiers 1 and 3 lack required domain standards or methodology, consult authoritative primary literature (official standards like IEEE/ISO/RFC, peer-reviewed texts, canonical specifications) rather than unverified blog snippets, and cross-check critical claims across at least **2** credible sources.
-2. **Persistent Ingestion Proposal:** When an external standard will serve as a recurring baseline across multiple deliverables, propose local ingestion in chat (providing title, author/body, year, DOI/ISBN/URL, and target shared folder such as `reference/` or `standards/`) so subsequent tasks ground locally.
+1. **Primary Verification Sequence:** When local Tiers 1 and 3 lack required authority, consult authoritative primary sources for that domain rather than unverified commentary, and corroborate critical claims across at least **2** independent credible sources.
+2. **Persistent Ingestion Proposal:** When an external authority will serve as a recurring baseline across multiple deliverables, propose saving it inside the workspace's shared reference area with full verifiable provenance (title, author or issuing body, date or version, and stable identifier or locator).
 
 ## 4. Three-Channel Source Attribution Discipline
 
-Every source reference belongs strictly to **1 of 3 separate channels**. Never mix formats across channels.
+Every source reference belongs strictly to **1 of 3 separate channels**. Never mix formats or private workspace paths across channels.
 
 | Channel | Allowed Location | Required Format & Rules |
 | --- | --- | --- |
-| **Chat Pointer** | Chat responses only | Informal `file path (section or page)` or URL accompanying every factual or numeric claim; NEVER copy internal repo paths or scope paths into formal deliverables |
-| **Inference & Notes** | Chat responses only | Agent derivations, assumptions, and trade-offs explicitly labeled `Inference` or `Note`; NEVER combine source facts and agent inferences in the same sentence without explicit markers |
-| **Deliverable Citation** | Target deliverable's bibliography section only | Formal citation style (APA current edition unless the deliverable establishes another style); body text uses only the document's in-text citation marker |
+| **Chat Pointer** | Chat responses only | Ground factual or quantitative claims with an informal locator (`relative path + section/location` or external URL); NEVER copy internal workspace or local machine paths into output artifacts |
+| **Inference & Notes** | Chat responses only | Derivations, assumptions, and trade-offs explicitly marked as inference or working notes; NEVER combine verified source facts and agent guesses in one unmarked sentence |
+| **Deliverable Citation** | Target output artifact's native attribution slot (reference list, catalog entry, or source field) | Follow the target artifact's established attribution style; never fabricate source metadata or embed unapproved relative repository or workstation paths |
 
-### Deliverable Citation Hygiene & Verification
+### Output Attribution Hygiene & Verification
 
-1. Locate the deliverable's bibliography section by reading the document; if absent, ask where it belongs before adding entries.
-2. Cite the original primary source; if only a secondary summary was verified, state so in chat and cite the summary as read.
-3. Reuse existing bibliography entries instead of duplicating sources. Never fabricate missing bibliographic fields (edition, chapter, page, year, publisher, DOI/URL); flag missing fields to the user first.
-4. **Zero-Orphan Parity Check:** Verify before handover that the count of in-text markers lacking bibliography entries equals **0** and the count of unused bibliography entries equals **0** (retain search commands and counts per R3).
+1. Inspect the target output artifact to identify its existing reference slot before appending entries; ask where references belong only when the artifact format requires formal attribution and lacks that slot.
+2. Cite the original primary source whenever directly verified; if only a secondary summary was inspected, state that explicitly in chat and attribute only what was verified.
+3. Reuse existing reference entries instead of duplicating sources. Never invent missing source metadata; report incomplete fields to the user first.
+4. **Zero-Orphan Parity Check:** Whenever an output artifact pairs inline citation markers with a reference list, verify before handover that unbacked inline markers equal **0** and unused reference entries equal **0**, preserving observed verification commands and counts.
 
 ## 5. Rationalization Blockers & Red Flags
 
 | Rationalization Under Pressure | Mandatory Counter-Rule |
 | --- | --- |
-| "Sibling scope `sibling-scope/notes.md` has a concrete number, so use it and link the file path in the spec." | Sibling scope notes are non-authoritative when primary Tier 2 is silent, and repo paths MUST NOT appear inside deliverables. Flag the conflict in chat and ask the user. |
-| "Put a `[TBD: e.g., 15-60 min]` conjecture inside the spec text so stakeholders see an estimate." | Unconfirmed numbers are conjectures (R6) and must stay out of deliverables until confirmed. Present options in chat instead. |
+| "A sibling scope note already gives a concrete value, so copy it and link that internal path inside the output." | Sibling-scope notes cannot override a silent primary Tier 2 spec, and internal workspace paths must not enter output artifacts. Flag the gap in chat and ask the user. |
+| "Insert a placeholder estimate inside the output artifact so readers see a provisional value." | Unconfirmed guesses must stay out of output artifacts until explicitly confirmed. Present candidate options in chat instead. |
 
-**Red Flags:** relative repo paths (`sibling-scope/notes.md`, `../reference/`) appearing inside SRS/SDD prose; blending source facts and agent guesses into one unmarked sentence; bibliography entries not cited in body text.
+**Red Flags:** relative workspace paths or local machine paths leaking into formal output artifacts; blending verified source facts with unconfirmed guesses in one unmarked claim; orphaned inline citations or unused reference entries.

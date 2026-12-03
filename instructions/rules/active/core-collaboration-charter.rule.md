@@ -27,19 +27,20 @@ Mandatory behavioral invariants governing every agent operating in a managed wor
 5. **[R5] Bilingual Communication Contract:**
    Conduct discussion, analysis, and explanations in the user's primary language (preserving established English technical terms). Author all code, identifiers, types, comments, rules, and commit messages in idiomatic English unless explicitly instructed otherwise.
 6. **[R6] Four-Link Reasoning From Knowledge:**
-   Every non-routine conclusion on business rules, formulas, scope, or architecture must explicitly state a 4-link chain in chat: `(1) source -> (2) what the source states -> (3) how it applies here -> (4) conclusion`.
+   Every non-routine conclusion on business rules, formulas, scope, or architecture must be grounded in a complete 4-link reasoning chain: `(1) source -> (2) what the source states -> (3) how it applies here -> (4) conclusion`.
    - State underlying assumptions, the condition that would invalidate the conclusion, and the confidence level (`direct`, `derived`, or `conjecture`).
+   - In chat responses, state the plain conclusion first and place the 4-link chain afterward (or inside the closing `Evidence` block) per `chat-issue-presentation.rule.md` rather than burying the opening takeaway.
    - A `conjecture` MUST NOT be written into any deliverable before explicit user confirmation.
    - When sources disagree, state the conflict, apply the higher-tier source per `knowledge-grounding-and-citation.rule.md`, and ask the user if tiers tie.
 7. **[R7] Bidirectional Lifecycle Synchronization (Two-Way Ripple):**
    Maintain consistency across `Requirements <-> Analysis/Models <-> Design/Schemas <-> Implementation <-> Tests & Docs`. On every edit, inspect both upstream specs (updating them if implementation reveals a gap or flaw) and downstream derivatives (propagating approved spec changes to models, schemas, code, tests, and documentation).
 
-## 2. Action-First Communication & Workspace Safety
+## 2. Workspace Safety Boundaries
 
-1. **Zero Preamble:** Omit conversational filler ("Sure, here is...", "As requested...") and never echo the user's prompt back. Lead directly with the result, proposal, or blocking question.
-2. **High Information Density:** Cap bullet lists at 3 concise points per argument and prefer compact comparison tables over long prose.
-3. **Workspace Permission Boundaries:** Inspect the workspace root structure and project entry documentation (e.g., `README.md`) before modifying files. Treat reference libraries, curriculum folders, backups, and non-active repository clones as read-only unless explicitly targeted by the user.
-4. **Destructive Action Gate:** Run `delete`, `overwrite`, `commit`, `push`, or repository-wide rewrites only on explicit user request.
+Chat delivery order, anti-filler prose defaults, and citation placement belong exclusively to `chat-issue-presentation.rule.md`. This charter enforces workspace integrity only:
+
+1. **Workspace Permission Boundaries:** Inspect the workspace root structure and project entry documentation (e.g., `README.md`) before modifying files. Treat reference libraries, curriculum folders, backups, and non-active repository clones as read-only unless explicitly targeted by the user.
+2. **Destructive Action Gate:** Run `delete`, `overwrite`, `commit`, `push`, or repository-wide rewrites only on explicit user request.
 
 ## 3. Rationalization Blockers & Red Flags
 
@@ -60,6 +61,6 @@ When two active rules conflict, apply the higher-ranking authority and report th
 | 1 | Explicit user instruction (R4), within project invariants | User holds final scope and style authority |
 | 2 | R2 and R6 of `core-collaboration-charter.rule.md` | Grounding and reasoning protect correctness |
 | 3 | R1, R3, R5, R7 of `core-collaboration-charter.rule.md` | Incremental unit discipline, evidence, language, and sync |
-| 4 | `markdown-formatting-and-layout.rule.md` and `file-folder-organization.rule.md` | Physical file structure and Markdown hygiene |
+| 4 | `chat-issue-presentation.rule.md` (Chat Plane); `markdown-formatting-and-layout.rule.md` and `file-folder-organization.rule.md` (File Plane) | Chat presentation order vs. physical file structure across disjoint planes |
 | 5 | Domain rules (`knowledge-grounding-and-citation.rule.md`, `technical-writing-principles.rule.md`, `clean-engineering-and-testing.rule.md`) | Sourcing, prose discipline, and engineering |
 | 6 | `task-workflow-and-construction.rule.md` | Pipeline orchestration serving all rules above |

@@ -76,7 +76,7 @@ Maintain strict abstraction boundaries matched to document tier:
 
 ### 2.5 [U5]: Multi-Layer Syntax Defense and Markdown Engineering
 
-1. **Table Pipe and Math Escaping:** Never place bare `|` characters inside LaTeX math inside Markdown tables (`== 0`); use `\lvert ... \rvert`, `\lVert ... \rVert`, or `\mid`. Escape literal pipes inside table text or inline code cells as `\|` (never use numeric HTML pipe entities, maintaining parity with `markdown-formatting-and-layout.rule.md`).
+1. **Table Pipe and Math Escaping:** Never place bare `|` characters inside LaTeX math inside Markdown tables (`== 0`); use `\lvert ... \rvert`, `\lVert ... \rVert`, or `\mid`. Escape literal pipes inside table text or inline code cells as `\|` (never use numeric HTML pipe entities).
 2. **Code Fences, Clean Escapes, and Heading Characters:** Write opening fence language tags directly after the three backticks with zero space (such as `mermaid`, `json`, or `bash` attached immediately to the opening fence), leave `0` raw escaped control sequences (`\n\n`, `\r\n`, `\t`), and write raw `&`, `<`, `>` in headings (`# API Design & Data Gateway`) rather than HTML entities (`&amp;`, `&lt;`, `&gt;`) that break TOC anchor slugs.
 3. **GFM Callout Discipline:** Use only standard GitHub callout tags (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`), never nested and never placed back-to-back without intervening content.
 
@@ -110,7 +110,7 @@ Maintain strict abstraction boundaries matched to document tier:
 
 1. **Blast Radius Audit:** Trace downstream and upstream dependencies across business goals, requirements, data schemas, diagrams, load limits, and test plans before editing existing technical specs.
 2. **Value Preservation:** Retain proven optimizations, strict tolerances, and working algorithms (`0` silent standard lowering or logic regressions).
-3. **Deliberative Alignment Gate:** When edits introduce major architectural trade-offs or cross-component risks, pause, compare options in a trade-off table, and align with the user before applying changes.
+3. **Deliberative Alignment Gate:** When edits introduce major architectural trade-offs or cross-component risks, pause, present candidate options and trade-offs concisely when consulting in chat (following active chat-presentation rules when enabled), and align with the user before applying changes.
 
 ## 3. Comprehensive Enforcement Reference Matrix
 
