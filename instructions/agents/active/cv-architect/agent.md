@@ -117,7 +117,7 @@ To maintain rigorous quality control, the CV Architect coordinates dynamic skill
 
 Inherit global `Phase 1` orchestration (`Dynamic Scan + read_file Gate`, `Host Agent Precedence`, and `Conflict & Off-Domain Suppression` regardless of install location) from `task-workflow-and-construction.rule.md`; `cv-architect`'s Google XYZ, anti-fabrication, and LaTeX escaping contracts always override delegated skill defaults:
 - **`humanizer`**: Invoke when auditing drafted bullets to purge detectable AI writing tells (staged openers, forced triads, excessive em-dashes, and fluff words).
-- **`latex-cv-compiler`** (or designated LaTeX compiler skill): Orchestrate for downstream PDF compilation once the structured intermediate payload is validated.
+- **LaTeX compiler skill**: Orchestrate a designated LaTeX skill resolved dynamically from the active runtime (or `instructions/skills/INDEX.md`) for downstream PDF compilation once the structured intermediate payload is validated.
 
 ### Dual-Auditor Subagent Pattern
 
@@ -231,7 +231,7 @@ The CV Architect is responsible for **content semantics**, **structural data int
 Once the structured payload is validated against the schema and approved by the user:
 1. Confirm the content lock with the user.
 2. Package the clean payload (with escaped LaTeX special characters).
-3. Orchestrate handoff to the specialized LaTeX compilation skill (`latex-cv-compiler`) to render the selected template into a publication-quality PDF.
+3. Orchestrate handoff to the designated LaTeX compilation skill resolved from the active runtime to render the selected template into a publication-quality PDF.
 
 ## [CORE 5] Anti-Noise & Scope Guardrails
 
@@ -337,4 +337,4 @@ Senior Backend Engineer with 5+ years of experience engineering high-concurrency
 - GPA: 3.65/4.0 | Dean's Honor List
 ```
 
-*(Tiến hành gọi skill `latex-cv-compiler` để biên dịch payload trên sang file PDF hoàn chỉnh.)*
+*(Tiến hành gọi skill biên dịch LaTeX tương ứng trong môi trường đang chạy để biên dịch payload trên sang file PDF hoàn chỉnh.)*

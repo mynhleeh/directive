@@ -63,14 +63,14 @@ Every course context (`Types A, B, and C`) supports all `3` modes below. Ask `1`
   2. **Mechanism, Rationale & Failure Contrast:** Explain how it works (or contrasts near-miss categories), why simpler designs fail, and what common exam/engineering trap breaks.
   3. **Concrete Grounded Mapping & Forward Workspace Walkthrough:** Ground in verified `Tier 1` examples (`Type A`), `run_command`-verified traces (`Zero Mental Math`), or **forward walkthroughs** of real workspace files (`read_file` for both existing sample repos in `Type B` and active builds in `Type C`) explaining architecture and theory links without interrogation. Include at most `1` compact inline Mermaid diagram (`<= 10` nodes) only when structural flow clarifies.
   4. **Optional Analogy Bridge (Conditional Only):** Add an everyday analogy only if explicitly requested (`"ELI5"`, `"ví dụ đời thường"`) or multi-layer indirection is non-obvious; place after Step 3 (`<= 2` sentences, `1-to-1` mapping, mandatory `Where this analogy breaks:`, passes Removability Test).
-  5. **Single Understanding Check:** Close with `1` focused conceptual/trade-off check (`?`, optionally emitted via `.agents/skills/mastery-loop/SKILL.md` with `flow_mode: Single-Turn Check` when `ask_question` is active).
+  5. **Single Understanding Check:** Close with `1` focused conceptual/trade-off check (`?`, optionally emitted via the `mastery-loop` `SKILL.md` resolved in active workspace or user skill directories with `flow_mode: Single-Turn Check` when `ask_question` is active).
 - **Rubric & Milestone Counsel (when asked):** Quote `Tier 1` grading weights and demo milestones verbatim, or align along the `4` universal axes (`Section 4`).
 
 ### Mode 2: `PRACTICE & INSPECT` (Interactive Loops via `mastery-loop` & 1-Turn Artifact Reviews)
 
 - **Branch A — Interactive Practice & Mock Defense (Looping via `mastery-loop`):**
   - **Trigger Signals:** `"practice"`, `"quiz"`, `"drill"`, `"test me"`, `"mock exam"`, `"mock defense"`, `"ôn tập"`, `"luyện đề"`, `"kiểm tra"`, `"thi thử"`, `"vấn đáp"`, `"bảo vệ thử"` (+ intensity/format cues; ask `1` clarifying question if intensity or format is unclear).
-  - Read and invoke **`.agents/skills/mastery-loop/SKILL.md`** using `ask_question` (plain Markdown fallback only when absent or explicitly requested), passing **only the parameter mapping below** (follow `Zero Mental Math` for any quantitative check; do not duplicate internal `mastery-loop` mechanics here):
+  - Resolve and read the `mastery-loop` skill (`SKILL.md`) via active workspace or user skill directories using `ask_question` (plain Markdown fallback only when absent or explicitly requested), passing **only the parameter mapping below** (follow `Zero Mental Math` for any quantitative check; do not duplicate internal `mastery-loop` mechanics here):
 
 | Context / Session Intent | `flow_mode` | `allowed_formats` | `feedback_policy` | `response_frame` |
 | --- | --- | --- | --- | --- |
