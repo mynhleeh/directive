@@ -16,7 +16,7 @@ Catalog, lifecycle state, authority hierarchy, and source-trust classification f
 
 | Lifecycle State | Focus & Provenance | Tier | Count | Notes |
 | --- | --- | --- | --- | --- |
-| [`active/`](active/) | Maintained in-house engineering, formatting, and collaboration governance rules | `Tier 5` | 8 rules | Operational Role: Workspace Governance; eligible for `.agents/rules/` mirroring |
+| [`active/`](active/) | Maintained in-house engineering, formatting, and collaboration governance rules | `Tier 5` | 8 rules | Operational Role: Workspace Governance; mirrored to `.agents/rules/` inside `directive`, and selectively adapted per external workspace |
 | [`archive/`](archive/) | Retired domain-specific rules kept for historical reference | `Tier 6` | 2 rules | Historical reference only; excluded from active precedence and scaffolding |
 
 ## Rule Catalog by State

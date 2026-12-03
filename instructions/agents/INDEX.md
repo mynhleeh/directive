@@ -16,7 +16,7 @@ Catalog, lifecycle state, and source-trust classification for agent specificatio
 
 | Lifecycle State | Focus & Provenance | Tier | Count | Notes |
 | --- | --- | --- | --- | --- |
-| [`active/`](active/) | Maintained reusable base & role-specific agent personas | `Tier 5` | 3 agents | Operational Role: Workspace Governance; eligible as base patterns or `.agents/agents/` mirrors |
+| [`active/`](active/) | Maintained reusable base & role-specific agent personas | `Tier 5` | 3 agents | Operational Role: Workspace Governance; modular bases to select, extend, or adapt per target workspace (mirrored to `.agents/agents/` inside `directive` only) |
 | [`archive/`](archive/) | Retired standalone agent specifications kept for historical reference | `Tier 6` | 1 agent | Historical reference only; excluded from active workspace scaffolding |
 
 ## Agent Catalog by State
@@ -42,4 +42,4 @@ Catalog, lifecycle state, and source-trust classification for agent specificatio
 1. Register each new agent specification in `Agent Catalog by State` under its corresponding lifecycle state table (`active/` or `archive/`).
 2. Manage source tiers exclusively within this `INDEX.md` document (`Tier 5` for `active/`, `Tier 6` for `archive/`). Never record tier metadata inside individual `agent.md` files or frontmatter.
 3. Mirror `active/` agent definitions to `.agents/agents/` for `directive`'s own workspace; when deploying to external project or course workspaces, select, extend, or adapt base agents to fit the target domain (store complete coupled workspace bundles under `instructions/workspaces/`, and keep `archive/` definitions out of active scaffolding).
-4. Keep `Skill Families` and `Rules` strictly as workspace setup guidance (recommend matching skills/families from `instructions/skills/INDEX.md` for manual per-repo installation and copy special local or vendored families such as `active/` or `deeptutor-eduhub/` only when requested); operating agents must use runtime dynamic skill discovery with conflict suppression rather than reading static packaging columns as routing rules.
+4. Keep `Skill Families` and `Rules` strictly as workspace setup guidance (recommend matching skills/families from `instructions/skills/INDEX.md` for manual per-repo installation and copy special local or vendored families such as `active/` or approved `external/` bundles only when requested); operating agents must use runtime dynamic skill discovery with conflict suppression rather than reading static packaging columns as routing rules.
