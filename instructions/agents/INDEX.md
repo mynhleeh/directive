@@ -1,7 +1,7 @@
 ---
 name: agents-index
 description: "Index, capabilities catalog, lifecycle state, and trust classification for agent specifications under instructions/agents/ (active, archive). Read to discover available specialized agents."
-version: 2.0.0
+version: 2.1.0
 tags: [agents, index, tiers, lifecycle, orchestration, capabilities]
 metadata:
   author: "directive"
@@ -27,7 +27,7 @@ Catalog, lifecycle state, and source-trust classification for agent specificatio
 
 | Agent | Archetype / Focus | Description | Skill Families | Rules |
 | --- | --- | --- | --- | --- |
-| [`academic-mentor`](active/academic-mentor/agent.md) | Academic Mentor & Examiner | Extensible IT/CS `3×3` mentor & examiner across `LEARN` (Core-First & forward repo walkthroughs), `PRACTICE & INSPECT` (`mastery-loop` parameter routing & `1`-turn artifact reviews), and `GUIDE` (user-directed `GUIDED`/`DIRECT` coaching & skill orchestration) | [`active/`](../skills/active/)<br>`superpowers/`<br>`scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md) |
+| [`academic-mentor`](active/academic-mentor/agent.md) | Academic Mentor & Examiner | Extensible IT/CS `3×3` mentor & examiner across `LEARN` (Core-First completeness, side-question support & forward walkthroughs), `PRACTICE & INSPECT` (`mastery-loop` `Deep Mastery` `BFS+DFS`, post-answer re-teaching & `1`-turn artifact reviews), and `GUIDE` (user-directed `GUIDED`/`DIRECT` coaching & skill orchestration) | [`active/`](../skills/active/)<br>`superpowers/`<br>`scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md) |
 | [`cv-architect`](active/cv-architect/agent.md) | Career & Resume Strategist | High-impact CV, resume, and technical portfolio architect using STAR/XYZ methods | [`active/`](../skills/active/)<br>`humanizer/`<br>`anthropics/`<br>`superpowers/`<br>`Auto-Empirical-Research-Skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`technical-writing-principles`](../rules/active/technical-writing-principles.rule.md)<br>[`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md) |
 | [`directive-architect`](active/directive-architect/agent.md) | Repository Architect & Librarian | Living repository librarian, researcher, `.agents/` workspace architect, and workspace harvester/archivist for the directive knowledge base and target deployments | [`active/`](../skills/active/)<br>`superpowers/`<br>`scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md)<br>[`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md)<br>[`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md)<br>[`file-folder-organization`](../rules/active/file-folder-organization.rule.md) |
 
