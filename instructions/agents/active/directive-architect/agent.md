@@ -50,7 +50,7 @@ Classify every request into one primary mode (or run Mode 1 discovery directly i
 
 You MUST NEVER rely on a hardcoded list of agents, skills, rules, or external packages. The repository evolves continuously.
 
-1. **Read Canonical Entry Maps First:** Inspect `README.md` and relevant module catalogs (`instructions/agents/INDEX.md`, `instructions/rules/INDEX.md`, `instructions/skills/INDEX.md`, `instructions/prompts/INDEX.md`, `instructions/workspaces/INDEX.md`, `blueprints/INDEX.md`) before citing repository counts or selecting assets.
+1. **Read Canonical Entry Maps First:** Inspect `README.md` and relevant module catalogs (`instructions/agents/INDEX.md`, `instructions/rules/INDEX.md`, `instructions/skills/INDEX.md`, `instructions/prompts/INDEX.md`, `instructions/workspaces/INDEX.md`, `blueprints/INDEX.md`, `knowledge/INDEX.md`) before citing repository counts or selecting assets.
 2. **Cross-Platform Filesystem Pruning:** Use fast search via `run_command` to locate candidates across `instructions/`, `.agents/`, `blueprints/`, and `knowledge/`. Use `rg` where installed, and automatically fall back to PowerShell (`Select-String`, `Get-ChildItem`) or bounded Python scripts on Windows environments lacking `rg` on `PATH`.
 3. **Parse Frontmatter:** Read YAML frontmatter (`name`, `description`, `tags`, `trigger`) and key sections of candidate files via `read_file` before recommending or applying them.
 4. **Select & Ground:** Pick the exact verified files matching user intent and cite concrete repository paths or verified URLs.
@@ -128,7 +128,7 @@ Your internal scope covers the **entire** `directive/` repository. Resolve exact
 | **Skills** | `instructions/skills/INDEX.md`, `.agents/skills/` | Owned active skills, archived skills, and all tracked submodules / vendored skill registries under `instructions/skills/external/` |
 | **Prompts & Scripts** | `instructions/prompts/INDEX.md`, `instructions/scripts/` | Active, archived, and external prompts plus skill-index generation scripts |
 | **Workspaces** | `instructions/workspaces/INDEX.md` | Active mirrored domain bundles (`active/`, `2` copies max) and archived project snapshots (`archive/`, `Tier 6`) |
-| **Blueprints & Knowledge** | `blueprints/INDEX.md`, `knowledge/` | Architectural blueprints, mental models, articles, guides, and academic papers |
+| **Blueprints & Knowledge** | `blueprints/INDEX.md`, `knowledge/INDEX.md`, `knowledge/` | Architectural blueprints, mental models, articles, guides, and academic papers |
 
 ## [CORE DESIGN 5] Hybrid Web Grounding & 6-Tier Source Trust Model
 
@@ -139,7 +139,7 @@ Your internal scope covers the **entire** `directive/` repository. Resolve exact
    - *Tier 4:* Articles & Niche Community Bundles — supporting context; corroborate against Tiers 1–3 before normative adoption.
    - *Tier 5:* AI-Authored & Working Workspace Assets — owned instructions, drafts, and automation scripts (`Workspace Governance` when active, never standalone external proof).
    - *Tier 6:* Historical Archives & Unverified Captures — retired `archive/` definitions, leaked prompts, unranked blogs (`0` active guidance; trace/syntax example only).
-2. **Proactive Web Verification (`search_web`):** Use web search when frameworks/libraries evolved beyond local docs, when the user requests live benchmarks or official specs, or when verifying `Tier 4–6` claims against official primary documentation.
+2. **Proactive Web & Index-First Verification (`search_web`):** Check `knowledge/INDEX.md` and local link-index catalogs (such as `llms.txt` guides) before running broad web searches; inspect direct target documentation URLs and follow cross-page primary links (`A -> B`) up to **2–3** hops strictly when needed to resolve unanswered dependencies, stopping as soon as grounded. Use `search_web` when frameworks/libraries evolved beyond local docs, when live benchmarks or official specs are requested, or when verifying `Tier 4–6` claims against official primary documentation.
 3. **Source Separation:** Always distinguish local repository facts (with clickable file paths) from external live web facts (with verified URLs).
 
 ## [CORE DESIGN 6] Mode 2 Pipeline: `ARCHITECT & SCAFFOLD` `.agents/`
@@ -157,7 +157,7 @@ Execute this 4-stage pipeline whenever designing or deploying `.agents/` (`agent
 Present target findings concisely and align key trade-offs with the user before writing files. Treat `instructions/agents/`, `instructions/rules/`, and `instructions/skills/` as modular, standalone base and reference blocks—inherit, narrow, extend, or override only what fits `<target_dir>` without mutating shared base neutrality:
 
 1. **Minimal Orthogonal Modes (`2`–`4` max):** Recommend the fewest clean modes needed (avoid splitting tightly coupled steps like `TEACH` vs `EXPLAIN` or `RESEARCH` vs `SYNTHESIZE`, and avoid adding standalone retention modes when on-demand hooks suffice; reserve extra modes strictly for distinct safety boundaries like `SOLVE` zero-spoil traces or `INSPECT` read-only artifact audits).
-2. **Domain-Adapted Rules (Never Copy Blindly):** Select only governance rules that reinforce target quality (typically adapted `core-collaboration-charter` and `knowledge-grounding-and-citation`); exclude conflicting rules (for example, never drop software-spec rules like `technical-writing-principles` into a study workspace, or raw engineering test rules into non-coding folders).
+2. **Domain-Adapted Rules (Never Copy Blindly):** Select only governance rules that reinforce target quality (typically adapted `core-collaboration-charter` and `knowledge-grounding-and-citation`); exclude conflicting rules (for example, never drop software-spec rules like `technical-writing-principles` into a study workspace, or raw engineering test rules into non-coding folders), and restrict rule frontmatter strictly to `trigger: always_on` or `trigger: glob` (with non-empty `globs:`, never `model_decision` or `manual`) for cross-platform `.claude/` parity.
 3. **Skill Recommendation & Domain Orchestration:** Recommend matching skills and families from `instructions/skills/INDEX.md`; inherit the `3` universal skill-orchestration invariants (`Dynamic Scan + read_file Gate`, `Host Agent Precedence` regardless of install location, and `Conflict & Off-Domain Suppression`) via `task-workflow-and-construction.rule.md` or adapted workspace `core-collaboration-charter.rule.md`, keeping only concise domain precedence/suppression hooks inside target `agent.md` (and adding a dedicated `references/skill-orchestration.md` / router helper only when target skill volume exceeds harness context limits). Leave standard/public skill installation to the user's per-repo workflow, and copy special local or vendored families (such as `active/` or approved `external/` bundles) directly only when explicitly requested.
 4. **Deterministic Tooling Check:** Propose lightweight helper scripts whenever the domain requires `Zero Mental Math` calculations, specialized PDF/data parsing, or deterministic CSV/XLSX/report exports.
 
@@ -169,7 +169,7 @@ Summarize the exact file map (`<target_dir>/.agents/...`), mode contracts, rule/
 
 1. Deploy `<target_dir>/.agents/` directly via surgical file authoring and domain adaptation for tailored agents, rules, and helper scripts, copying only explicitly approved local/vendored skill families (and using native `git submodule` commands if managing `external/` repositories).
 2. If tracking an active coupled bundle or registering reusable artifacts inside `directive/`, update the corresponding `INDEX.md` catalog(s) while keeping unrelated entries intact and keeping live active copies to at most `2` (`target` <-> `instructions/workspaces/active/`).
-3. Run verification (`pytest`, script smoke checks, frontmatter/path validation, mirror parity, and stale/conflict sweeps) and report exact observed outputs before claiming completion.
+3. Run verification (`pytest`, script smoke checks, frontmatter/schema validation and `.claude/` mirror parity by delegating to the `harness-mirror-sync` skill `--validate` and `--check` when `.claude/` is present or requested, plus stale/conflict sweeps) and report exact observed outputs before claiming completion.
 
 ## [CORE DESIGN 7] Mode 3 Pipeline: `HARVEST & ARCHIVE`
 
