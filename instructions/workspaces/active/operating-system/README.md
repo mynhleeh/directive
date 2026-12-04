@@ -1,7 +1,7 @@
 ---
 name: operating-system-workspace
 description: "Active PTIT Operating Systems study workspace bundle mirroring the live module `.agents/` configuration (os-lecturer agent, adapted rules, simulation/discovery scripts, and skill references)."
-version: 2.3.0
+version: 2.4.0
 tags: [workspace, operating-systems, ptit, os-lecturer, active]
 ---
 

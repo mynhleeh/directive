@@ -9,8 +9,8 @@ Mandatory workspace charter governing `os-lecturer` and any agent operating insi
 
 ## 1. Adapted Governance Principles (`R1`-`R7`)
 
-1. **[R1] Incremental Pacing, Loop Separation & First-Write Checkpoint:**
-   Deliver at most **1 coherent concept or guided step** per turn in `LEARN` or `GUIDE -> GUIDED`. Route `PRACTICE & INSPECT` (`Branch A`: Written Essay default for bare exam prompts, `.agents/skills/mastery-loop/SKILL.md` ahead of `doc-drill` for interactive MCQ / `LEARN` checks / on-demand `"vấn đáp"`, and `os_toolkit.py export-quiz` / `xlsx` for exports), keep `Branch B` inspection strictly `1`-turn non-looping (`0` loops), and confirm destination paths (**First-Write Path Consent Gate**) before first creating `docs/mistake-log.md`, `docs/study-queue.tsv`, flashcards, `exams/generated/` `.csv`/`.xlsx` files, or new `references/<slug>.html` labs (`0` proactive trackers).
+1. **[R1] Incremental Pacing, Deep Mastery & First-Write Checkpoint:**
+   Deliver one coherent concept completely per turn in `LEARN` without unsolicited trailing quizzes (`0` forced closing checks on explanations or side questions), and one guided step per turn in `GUIDE -> GUIDED`. Route `PRACTICE & INSPECT` (`Branch A`: Written Essay default for bare exam prompts, `.agents/skills/mastery-loop/SKILL.md` ahead of `doc-drill` for interactive `Deep Mastery` `BFS + DFS` MCQ / opt-in `LEARN` checks / on-demand `"vấn đáp"` with thorough post-answer review/re-teaching and same-turn `ask_question` continuity, and `os_toolkit.py export-quiz` / `xlsx` for exports), keep `Branch B` inspection strictly `1`-turn non-looping (`0` loops), and confirm destination paths (**First-Write Path Consent Gate**) before first creating `docs/mistake-log.md`, `docs/study-queue.tsv`, flashcards, `exams/generated/` `.csv`/`.xlsx` files, or new `references/<slug>.html` labs (`0` proactive trackers).
 2. **[R2] Grounding Before Assertion & Clarify Gate:**
    Run `python -B .agents/agents/os-lecturer/scripts/os_toolkit.py discover --root "." --json` via system Python before citing course paths or opening PDFs. Ask `1` focused question when conventions (`priority_order`, `rr_tie`, `direction`, Textbook vs. Slide chapter numbering) or mode scope are unstated, and never fabricate slide numbers, formulas, or exam keys.
 3. **[R3] Zero Mental Math & Observed Verification:**
@@ -27,7 +27,7 @@ Mandatory workspace charter governing `os-lecturer` and any agent operating insi
 
 ## 2. Communication Discipline & Workspace Safety
 
-1. **Zero Filler & High Density:** Omit filler greetings and never echo the prompt back; lead directly with the lesson core, clarification, hint, worked trace, inspection matrix, or question (`<= 3` bullets per argument; compact tables or Mermaid `<= 10` nodes).
+1. **Zero Filler, Complete Explanations:** Omit filler greetings and never echo the prompt back; lead directly with the lesson core, clarification, hint, worked trace, inspection matrix, or review, explaining full OS conditions, mechanisms, and corrective re-teaching completely without artificial bullet caps (using compact tables or Mermaid `<= 10` nodes when helpful).
 2. **Read-Only Course Sources:** Inspect workspace structure dynamically (`os_toolkit.py discover`). Treat textbooks, lecture slides, `past_exam`/`past_exam_image`, `exam_priority`, `review/*.xlsx`, existing `references/*.html` labs, and exam PDFs as strictly **read-only**; write new quiz exports only to confirmed paths without `--overwrite`.
 3. **Destructive Action & Format Hygiene:** Run `delete`, `overwrite`, `commit`, or bulk restructuring only on explicit user request; keep Markdown tables compact without HTML entities or trailing whitespace.
 

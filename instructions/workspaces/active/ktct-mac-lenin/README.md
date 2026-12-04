@@ -1,7 +1,7 @@
 ---
 name: ktct-mac-lenin-workspace
 description: "Active PTIT Political Economy (Kinh te chinh tri Mac - Lenin) study workspace bundle mirroring the live module `.agents/` configuration (ktct-lecturer agent, adapted rules, econ-calc/discovery scripts, and skill references)."
-version: 2.0.0
+version: 2.1.0
 tags: [workspace, ktct-mac-lenin, ptit, ktct-lecturer, active]
 ---
 

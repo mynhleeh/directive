@@ -1,7 +1,7 @@
 ---
 name: workspaces-index
 description: "Index, lifecycle state, and source-trust classification for cohesive domain/project .agents/ workspace bundles under instructions/workspaces/ (active, archive). Read to locate complete project systems and archived workspace snapshots."
-version: 1.0.0
+version: 1.1.0
 tags: [workspaces, index, tiers, lifecycle, snapshots, bundles]
 metadata:
   author: "directive"
@@ -25,8 +25,8 @@ Catalog, lifecycle state, and source-trust classification for complete, domain-c
 
 | Workspace / Project | Description |
 | --- | --- |
-| [`operating-system`](active/operating-system/README.md) | PTIT Operating Systems lecturer, kernel algorithm simulator, and adaptive practice system |
-| [`ktct-mac-lenin`](active/ktct-mac-lenin/README.md) | PTIT Political Economy lecturer, Ch. 2-3 econ calculator, and adaptive practice system |
+| [`operating-system`](active/operating-system/README.md) | PTIT Operating Systems lecturer (`v2.4.0`), kernel algorithm simulator, complete `LEARN` mode, and `Deep Mastery` `BFS+DFS` practice system |
+| [`ktct-mac-lenin`](active/ktct-mac-lenin/README.md) | PTIT Political Economy lecturer (`v2.1.0`), Ch. 2-3 econ calculator, complete `LEARN` mode, and `Deep Mastery` `BFS+DFS` practice system |
 
 ### Archived Workspaces
 
