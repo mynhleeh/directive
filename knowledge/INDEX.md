@@ -1,7 +1,7 @@
 ---
 name: knowledge-index
 description: "Index and tier registry for curated learning and evidence documents under knowledge/ (papers, guides, articles). Read to resolve document tiers, evaluation rules, and current catalog entries."
-version: 1.2.0
+version: 1.8.0
 tags: [knowledge, index, tiers, papers, guides, articles, citations]
 metadata:
   author: "directive"
@@ -22,14 +22,18 @@ Catalog and source-trust classification for reference documents under `knowledge
 
 ## Document Catalog
 
-| Document | Category | Tier | Notes |
-| --- | --- | --- | --- |
-| [The Complete Guide to Building Skills for Claude](guides/the-complete-guide-to-building-skill-for-claude.pdf) | `guides/` | Tier 2 | Official Anthropic skill-authoring methodology guide (vendor PDF) |
+| Document | Category | Tier | Source | Updated | Notes |
+| --- | --- | --- | --- | --- | --- |
+| [The Complete Guide to Building Skills for Claude](guides/the-complete-guide-to-building-skill-for-claude.pdf) | `guides/` | Tier 2 | Local vendor PDF (Anthropic) | `2026-08-26` | Official Anthropic skill-authoring methodology guide |
+| [Claude Code Docs Index (llms.txt)](guides/claude-code-docs-index.md) | `guides/` | Tier 2 | [`code.claude.com/docs/llms.txt`](https://code.claude.com/docs/llms.txt) | `2026-12-03` | Master `.md` link directory; resolve direct pages and follow bounded cross-links when researching |
+| [Google Antigravity Docs Index (llms.txt)](guides/antigravity-docs-index.md) | `guides/` | Tier 2 | [`antigravity.google/llms.txt`](https://antigravity.google/llms.txt) | `2026-12-03` | Master link directory; resolve doc URLs and follow bounded cross-links when researching |
+| [Claude Code Tools Reference](guides/claude-code-tools-reference.md) | `guides/` | Tier 2 | [`code.claude.com/docs/en/tools-reference.md`](https://code.claude.com/docs/en/tools-reference.md) | `2026-12-03` | Official complete reference of Claude Code built-in tools, permission rules, and per-tool behavior |
+| [Antigravity Tools & CLI Reference](guides/antigravity-tools-reference.md) | `guides/` | Tier 5 | Synthesized from official [`antigravity.google/docs`](https://antigravity.google/docs/sdk/tools) pages | `2026-12-03` | Comprehensive synthesis of Antigravity SDK `BuiltinTools`, App/CLI runtime tools, IDE/legacy aliases, browser, permissions, hooks, sandbox, CLI flags, and slash commands |
 
 `papers/` and `articles/` currently contain no documents beyond `.gitkeep` placeholders.
 
 ## Maintenance Rules
 
-1. Register each new document in `Document Catalog` with its subfolder, verified Tier, and concise scope note.
+1. Register each new document in `Document Catalog` with its subfolder, verified Tier, primary `Source` link (or local provenance), `Updated` date (`YYYY-MM-DD`), and concise scope note.
 2. Manage source tiers exclusively within `Document Catalog` in this file. Never record tier metadata inside individual document files or frontmatter.
 3. Keep retired or superseded knowledge files only if historically needed; otherwise remove obsolete drafts cleanly.

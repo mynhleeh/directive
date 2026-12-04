@@ -33,7 +33,8 @@ Discover the active workspace layout dynamically at task start before citing art
 ## 3. External Knowledge Grounding & Ingestion Gate
 
 1. **Primary Verification Sequence:** When local Tiers 1 and 3 lack required authority, consult authoritative primary sources for that domain rather than unverified commentary, and corroborate critical claims across at least **2** independent credible sources.
-2. **Persistent Ingestion Proposal:** When an external authority will serve as a recurring baseline across multiple deliverables, propose saving it inside the workspace's shared reference area with full verifiable provenance (title, author or issuing body, date or version, and stable identifier or locator).
+2. **Index-First & Bounded Link Traversal:** When a local Tier 3 catalog or link-index document already maps authoritative primary URLs, resolve candidate URLs there and inspect the direct target documentation pages before running broad web searches. Follow cross-page primary links (`A -> B`) up to **2–3** hops strictly when needed to resolve unanswered dependencies, stopping as soon as the active claim is grounded.
+3. **Persistent Ingestion Proposal:** When an external authority will serve as a recurring baseline across multiple deliverables, propose saving it inside the workspace's shared reference area with full verifiable provenance (title, author or issuing body, date or version, and stable identifier or locator).
 
 ## 4. Three-Channel Source Attribution Discipline
 
