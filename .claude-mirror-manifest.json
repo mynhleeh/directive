@@ -7048,8 +7048,8 @@
     "skills/mastery-loop/SKILL.md": {
       "agents_path": ".agents/skills/mastery-loop/SKILL.md",
       "claude_path": ".claude/skills/mastery-loop/SKILL.md",
-      "agents_sha256": "207a1c965d540e8552813f83a7cf17170054056d884f32dfeb44cb0e049f816a",
-      "claude_sha256": "207a1c965d540e8552813f83a7cf17170054056d884f32dfeb44cb0e049f816a"
+      "agents_sha256": "2534c63b8b864dca0d909ef7ce8674edf125c9f8f74bae5099f52c0d931aae92",
+      "claude_sha256": "2534c63b8b864dca0d909ef7ce8674edf125c9f8f74bae5099f52c0d931aae92"
     },
     "skills/matchms/SKILL.md": {
       "agents_path": ".agents/skills/matchms/SKILL.md",
