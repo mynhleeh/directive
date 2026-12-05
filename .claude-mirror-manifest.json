@@ -2662,14 +2662,14 @@
     "skills/commit-slicer/SKILL.md": {
       "agents_path": ".agents/skills/commit-slicer/SKILL.md",
       "claude_path": ".claude/skills/commit-slicer/SKILL.md",
-      "agents_sha256": "5d90e671be0a4dbd4681e94aac94027cff016361d51cc6cab6616205ba023822",
-      "claude_sha256": "5d90e671be0a4dbd4681e94aac94027cff016361d51cc6cab6616205ba023822"
+      "agents_sha256": "9e5a63e48d29efce3f32c66c8c4786243ce4bc04d14b3eed6a19fcd06a2fbc20",
+      "claude_sha256": "9e5a63e48d29efce3f32c66c8c4786243ce4bc04d14b3eed6a19fcd06a2fbc20"
     },
     "skills/commit-slicer/references/grouping-heuristics.md": {
       "agents_path": ".agents/skills/commit-slicer/references/grouping-heuristics.md",
       "claude_path": ".claude/skills/commit-slicer/references/grouping-heuristics.md",
-      "agents_sha256": "ef1b8b3e8003b77c0217c81555c0c6220ef89616d1dd5a498284d3746ae86092",
-      "claude_sha256": "ef1b8b3e8003b77c0217c81555c0c6220ef89616d1dd5a498284d3746ae86092"
+      "agents_sha256": "49ebdb57ed09ded446fff7ce73c29c82df33d319b7942ebc3d57be2ebabb9cb0",
+      "claude_sha256": "49ebdb57ed09ded446fff7ce73c29c82df33d319b7942ebc3d57be2ebabb9cb0"
     },
     "skills/consciousness-council/SKILL.md": {
       "agents_path": ".agents/skills/consciousness-council/SKILL.md",
