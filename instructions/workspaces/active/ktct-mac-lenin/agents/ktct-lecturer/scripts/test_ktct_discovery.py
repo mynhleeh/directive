@@ -33,6 +33,23 @@ def test_discover_ignores_project_gdoc_and_hidden_dirs(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "mistake-log.md").write_text("# Log\n", encoding="utf-8")
     (tmp_path / "docs" / "study-queue.tsv").write_text("question\tanswer\n", encoding="utf-8")
+    (tmp_path / "knowledge-logs").mkdir()
+    (tmp_path / "knowledge-logs" / "c1-p1.md").write_text(
+        "---\nchapter: 1\npart: 1\ntitle: \"Phan 1\"\nstatus: verified\nverified_units: \"12/12\"\nlast_reviewed: 2026-12-03\n---\n"
+        "# Log\n\n## 3. Nhật ký Lỗi, Từ khóa & Cặp bẫy\n\n"
+        "| Ngày | Đơn vị | Loại lỗi | Lỗi | Chuẩn | Nguồn |\n| --- | --- | --- | --- | --- | --- |\n"
+        "| 2026-12-03 | K3 | Keyword | A | B | C1 |\n\n"
+        "### Cặp bẫy & So sánh\n\n| Bẫy | Bản chất |\n| --- | --- |\n| Trap 1 | Note 1 |\n",
+        encoding="utf-8",
+    )
+
+    (tmp_path / "knowledge-logs" / "c9-unclosed.md").write_text("---\nchapter: 9\nstatus: verified\n", encoding="utf-8")
+    (tmp_path / "knowledge-logs" / "c9-nulls.md").write_text(
+        "---\nchapter: 2\ntitle: null\ndepth_policy: ~\nstatus: verified\n---\n"
+        "# Empty Error Sec\n\n## 3. Nhật ký Lỗi\n\nChưa có lỗi.\n\n"
+        "### Bảng bẫy\n\n| Ngày | Lỗi |\n| --- | --- |\n| 2026-12-04 | Trap |\n",
+        encoding="utf-8",
+    )
 
     inv = discover_course(tmp_path)
     rels = {f["rel_path"]: f for f in inv["files"]}
@@ -40,8 +57,18 @@ def test_discover_ignores_project_gdoc_and_hidden_dirs(tmp_path):
     assert ".agents/rules/secret.md" not in rels
     assert "README.md" in rels
     assert "notes/chuong3.md" in rels
+    assert rels["knowledge-logs/c1-p1.md"]["category"] == "knowledge_log"
+    assert rels["knowledge-logs/c1-p1.md"]["status"] == "verified"
+    assert rels["knowledge-logs/c1-p1.md"]["error_count"] == 1
+    assert rels["knowledge-logs/c9-unclosed.md"]["status"] is None and rels["knowledge-logs/c9-unclosed.md"]["chapter"] is None
+    assert rels["knowledge-logs/c9-nulls.md"]["title"] is None and rels["knowledge-logs/c9-nulls.md"]["depth_policy"] is None
+    assert rels["knowledge-logs/c9-nulls.md"]["error_count"] == 0 and rels["knowledge-logs/c9-nulls.md"]["has_date_column"] is False
+    assert len(inv["knowledge_logs"]) == 3
     assert inv["mistake_log_path"].endswith("mistake-log.md")
     assert inv["study_queue_path"].endswith("study-queue.tsv")
+
+    summary = ktct_discovery.summarize_knowledge_logs(tmp_path)
+    assert summary["total_logs"] == 3 and summary["verified_count"] == 2 and summary["total_errors"] == 1
 
     assert _classify_pdf("coursebook.pdf", "GIAO TRINH KINH TE CHINH TRI", pages=263, chars_per_page=1400) == "textbook"
     assert _classify_pdf("689.pdf", "Cau 1. Thuat ngu?\na. 1610", rel_path="mcqs/689.pdf") == "exam_bank"
@@ -231,6 +258,74 @@ def test_render_cleanup_and_file_filter_isolation(tmp_path, monkeypatch):
     assert len(scoped_hits) == 1 and scoped_hits[0]["rel_path"] == "mcqs/bank.md"
     with pytest.raises(FileNotFoundError):
         search_course(tmp_path, "gia", file_filter="project.gdoc")
+
+
+def test_discover_classifies_markdown_mcq_banks_separately_from_notes(tmp_path):
+    (tmp_path / "mcqs" / "nqc").mkdir(parents=True)
+    (tmp_path / "mcqs" / "nqc" / "chapter1.md").write_text(
+        "---\nurl: https://azota.vn/de-thi/4th9xo\n---\n# Chuong 1\n\nCâu 1: Năm?\n*A. 1615\nB. 1610\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "coursebook").mkdir()
+    (tmp_path / "coursebook" / "coursebook.md").write_text("# Giao trinh\n", encoding="utf-8")
+
+    inv = discover_course(tmp_path)
+    by_rel = {item["rel_path"]: item for item in inv["files"]}
+    nqc = by_rel["mcqs/nqc/chapter1.md"]
+    assert nqc["category"] == "exam_bank"
+    assert nqc["format"] == "markdown_azota"
+    assert nqc["key_encoding"] == "markdown_asterisk"
+    assert "visual_key_advisory" not in nqc
+    assert by_rel["coursebook/coursebook.md"]["category"] == "markdown_note"
+
+
+def test_discover_and_summarize_chapter_level_logs(tmp_path):
+    kdir = tmp_path / "knowledge-logs"
+    kdir.mkdir()
+    (kdir / "chapter2.md").write_text(
+        "---\n"
+        "chapter: 2\n"
+        "title: \"Hàng hóa, thị trường\"\n"
+        "status: in-progress\n"
+        "verified_units: \"33/33 (Phần I: 18/18, Phần II: 15/15; Phần III chưa học)\"\n"
+        "depth_policy: Deep Mastery\n"
+        "last_reviewed: 2026-12-05\n"
+        "---\n# Chương 2\n\n## 3. Nhật ký Lỗi, Từ khóa & Cặp bẫy\n\n"
+        "| Ngày | Đơn vị | Loại lỗi | Lỗi | Chuẩn | Nguồn |\n| --- | --- | --- | --- | --- | --- |\n"
+        "| 2026-12-05 | P2-K2 | Keyword Trap | Sai | Đúng | C2 |\n\n"
+        "### Cặp bẫy & So sánh\n\n| Bẫy | Bản chất |\n| --- | --- |\n| B1 | N1 |\n",
+        encoding="utf-8",
+    )
+    (kdir / "chapter1.md").write_text(
+        "---\n"
+        "chapter: 1\n"
+        "title: \"Đối tượng, phương pháp\"\n"
+        "status: verified\n"
+        "verified_units: \"28/28\"\n"
+        "depth_policy: Deep Mastery\n"
+        "last_reviewed: 2026-12-03\n"
+        "---\n# Chương 1\n\n## 3. Nhật ký Lỗi, Từ khóa & Cặp bẫy\n\n"
+        "| Ngày | Đơn vị | Loại lỗi | Lỗi | Chuẩn | Nguồn |\n| --- | --- | --- | --- | --- | --- |\n"
+        "| 2026-12-03 | P1-K3 | Keyword | A | B | C1 |\n"
+        "| 2026-12-03 | P2-K4 | Concept | C | D | C1 |\n\n"
+        "### Cặp bẫy & So sánh\n\n| Bẫy | Bản chất |\n| --- | --- |\n| B2 | N2 |\n",
+        encoding="utf-8",
+    )
+
+    inv = discover_course(tmp_path)
+    assert [item["rel_path"] for item in inv["knowledge_logs"]] == [
+        "knowledge-logs/chapter1.md",
+        "knowledge-logs/chapter2.md",
+    ]
+    assert inv["knowledge_logs"][0]["part"] is None
+    assert inv["knowledge_logs"][1]["part"] is None
+
+    summary = ktct_discovery.summarize_knowledge_logs(tmp_path)
+    assert summary["total_logs"] == 2
+    assert summary["verified_count"] == 1
+    assert summary["in_progress_count"] == 1
+    assert summary["total_errors"] == 3
+    assert all(log["has_date_column"] is True for log in summary["logs"])
 
 
 def verify_pdf_with_pymupdf() -> None:

@@ -102,7 +102,17 @@ def test_cli_discovery_remaining_calc_and_stdin_utf8(tmp_path):
     (tmp_path / "mcqs").mkdir()
     (tmp_path / "mcqs" / "bank.md").write_text("Cau 1: gia tri thang du trong 689\n", encoding="utf-8")
 
-    assert json.loads(_run_cli("discover", "--root", str(tmp_path)).stdout)["file_count"] == 2
+    (tmp_path / "knowledge-logs").mkdir()
+    (tmp_path / "knowledge-logs" / "c2-p1.md").write_text(
+        "---\nchapter: 2\npart: 1\nstatus: in-progress\nverified_units: \"3/8\"\nlast_reviewed: 2026-12-04\n---\n# Log\n",
+        encoding="utf-8",
+    )
+
+    assert json.loads(_run_cli("discover", "--root", str(tmp_path)).stdout)["file_count"] == 3
+    log_res = json.loads(_run_cli("log-status", "--root", str(tmp_path), "--json").stdout)
+    assert log_res["total_logs"] == 1 and log_res["in_progress_count"] == 1
+    missing_log_res = _run_cli("log-status", "--root", str(tmp_path / "does-not-exist"), "--json")
+    assert missing_log_res.returncode != 0 and "Traceback" not in missing_log_res.stderr
     assert json.loads(_run_cli("search", "--root", str(tmp_path), "--query", "NSLD").stdout)[0]["rel_path"] == "notes/ch2.md"
     scoped = _run_cli("search", "--root", str(tmp_path), "--file", "mcqs/bank.md", "--query", "thang du")
     assert scoped.returncode == 0 and json.loads(scoped.stdout)[0]["rel_path"] == "mcqs/bank.md"
@@ -137,3 +147,30 @@ def test_cli_discovery_remaining_calc_and_stdin_utf8(tmp_path):
     assert res_stdin.returncode == 0
     assert json.loads(res_stdin.stdout)["exported"] == 1
     assert "Giá trị thặng dư" in stdin_csv.read_text(encoding="utf-8-sig")
+
+
+def test_cli_nqc_bank_and_error_exits(tmp_path):
+    nqc_dir = tmp_path / "mcqs" / "nqc"
+    nqc_dir.mkdir(parents=True)
+    (nqc_dir / "chapter1.md").write_text(
+        "---\nurl: https://azota.vn/de-thi/4th9xo\n---\n# Chương 1\n\n"
+        "Câu 1: Quy luật kinh tế?\n*A. Khách quan\nB. Chủ quan\n\n"
+        "Câu 2: Trừu tượng hóa?\n*A. Bền vững\nB. Ngẫu nhiên\n",
+        encoding="utf-8",
+    )
+
+    ok = _run_cli("nqc-bank", "--root", str(tmp_path), "--chapter", "1", "--sample", "1", "--seed", "7", "--json")
+    assert ok.returncode == 0
+    payload = json.loads(ok.stdout)
+    assert payload["matched_count"] == 2
+    assert payload["returned_count"] == 1
+    assert payload["questions"][0]["chapter"] == 1
+
+    for bad in [
+        ("nqc-bank", "--root", str(tmp_path), "--sample", "0"),
+        ("nqc-bank", "--root", str(tmp_path), "--file", "mcqs/nqc/missing.md"),
+    ]:
+        res = _run_cli(*bad)
+        assert res.returncode == 2
+        assert "Traceback" not in res.stderr
+        assert "Error:" in res.stderr

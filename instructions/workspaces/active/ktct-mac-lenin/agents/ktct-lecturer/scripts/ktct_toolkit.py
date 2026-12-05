@@ -20,7 +20,14 @@ from econ_calc import (
     calc_profit_rate,
     calc_surplus_value,
 )
-from ktct_discovery import discover_course, extract_pdf_pages, render_pdf_pages, search_course
+from ktct_discovery import (
+    discover_course,
+    extract_pdf_pages,
+    render_pdf_pages,
+    search_course,
+    summarize_knowledge_logs,
+)
+from ktct_nqc import query_nqc_bank
 from ktct_quiz import export_quiz
 
 
@@ -50,9 +57,13 @@ def _require_flag(val: Any, flag: str, calc_type: str) -> Any:
 
 
 def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
-    p_disc = sub.add_parser("discover", help="Discover course files and optional trackers under root")
+    p_disc = sub.add_parser("discover", help="Discover course files and knowledge logs under root")
     p_disc.add_argument("--root", required=True)
     p_disc.add_argument("--json", action="store_true", dest="as_json")
+
+    p_log = sub.add_parser("log-status", help="Summarize knowledge-logs progress and logged errors under root")
+    p_log.add_argument("--root", required=True)
+    p_log.add_argument("--json", action="store_true", dest="as_json")
 
     p_search = sub.add_parser("search", help="Search course PDFs, CSV/TSV, and Markdown files")
     p_search.add_argument("--root", required=True)
@@ -82,6 +93,16 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_eq.add_argument("--title", default=None)
     p_eq.add_argument("--overwrite", action="store_true")
     p_eq.add_argument("--json", action="store_true", dest="as_json")
+
+    p_nqc = sub.add_parser("nqc-bank", help="Parse, filter, and sample Azota Markdown MCQs in mcqs/nqc/*.md")
+    p_nqc.add_argument("--root", required=True)
+    p_nqc.add_argument("--file", default=None, help="Optional relative or exact NQC Markdown file path")
+    p_nqc.add_argument("--chapter", type=int, default=None)
+    p_nqc.add_argument("--query", default=None)
+    p_nqc.add_argument("--limit", type=int, default=None)
+    p_nqc.add_argument("--sample", type=int, default=None)
+    p_nqc.add_argument("--seed", type=int, default=None)
+    p_nqc.add_argument("--json", action="store_true", dest="as_json")
 
 
 def _add_econ_calc_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -161,6 +182,7 @@ def _build_parser() -> argparse.ArgumentParser:
 def _dispatch(args: argparse.Namespace) -> Any:
     handlers: dict[str, Any] = {
         "discover": lambda a: discover_course(a.root),
+        "log-status": lambda a: summarize_knowledge_logs(a.root),
         "search": lambda a: search_course(a.root, a.query, limit=a.limit, file_filter=a.file),
         "pages": lambda a: extract_pdf_pages(a.file, *_parse_page_range(a.page_range), max_pages=a.max_pages),
         "render-pages": lambda a: render_pdf_pages(
@@ -169,6 +191,15 @@ def _dispatch(args: argparse.Namespace) -> Any:
         "econ-calc": _handle_econ_calc,
         "export-quiz": lambda a: export_quiz(
             _load_json_arg(a.questions), a.out, fmt=a.fmt, overwrite=a.overwrite, title=a.title
+        ),
+        "nqc-bank": lambda a: query_nqc_bank(
+            a.root,
+            file_filter=a.file,
+            chapter=a.chapter,
+            query=a.query,
+            limit=a.limit,
+            sample=a.sample,
+            seed=a.seed,
         ),
     }
     handler = handlers.get(args.command)

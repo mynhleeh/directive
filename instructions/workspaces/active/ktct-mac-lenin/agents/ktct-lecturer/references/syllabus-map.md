@@ -1,20 +1,22 @@
 # KTCT Mac - Lenin Syllabus & Formula Map
 
-Reference map for PTIT course `kinh-te-chinh-tri-mac-lenin` (`scope: [ptit]`, `period: ay2627-sem01`), anchored to the 2021 Ministry of Education and Training (Bo GD&DT) textbook (`coursebook.pdf`, 263 PDF pages; 1:1 parity between printed page number and PDF 1-indexed page).
+Reference map for PTIT course `kinh-te-chinh-tri-mac-lenin` (`scope: [ptit]`, `period: ay2627-sem01`), anchored to the 2021 Ministry of Education and Training (Bo GD&DT) textbook (`coursebook/coursebook.pdf`, 263 PDF pages; 1:1 parity between printed page number and PDF 1-indexed page).
 
 ## 1. Course Workspace Sources & Authority Mapping
 
 | File | Category | Pages | Grounding Role | Usage Policy |
 | --- | --- | --- | --- | --- |
-| `coursebook.pdf` | `textbook` | 263 | Tier 1 Canonical Textbook Authority | Ground all definitions, laws, features, policies, and formulas here first |
-| `mcqs/689.pdf` | `exam_bank` | 124 | Tier 4 External Bank (Visual underline key) | Access ONLY on explicit learner request; cross-verify keys against Tier 1 `coursebook.pdf` / `econ-calc` |
-| `mcqs/1-6.pdf` | `exam_bank` | 112 | Tier 4 External Bank (Yellow highlight + red span key) | Access ONLY on explicit learner request; cross-verify keys via Tier 1 `coursebook.pdf` / `render-pages` |
+| `coursebook/coursebook.pdf` | `textbook` | 263 | Tier 1 Canonical Textbook Authority | Ground all definitions, laws, features, policies, and formulas here first |
+| `coursebook/coursebook.md` | `markdown_note` | - | Plain-text textbook companion (`0` page anchors) | Searchable text aid; always verify page numbers against `coursebook/coursebook.pdf` |
+| `mcqs/nqc/*.md` | `exam_bank` | - | Tier 4 Calibration Bank (Azota clone, `*`-marked keys) | Auto-accessible in background for exam scope, keyword traps & difficulty calibration; cross-verify typos/content against Tier 1 `coursebook/coursebook.pdf` |
+| `mcqs/689.pdf` | `exam_bank` | 124 | Tier 4 External Bank (Visual underline key) | Access ONLY on explicit learner request; cross-verify keys against Tier 1 `coursebook/coursebook.pdf` / `econ-calc` |
+| `mcqs/1-6.pdf` | `exam_bank` | 112 | Tier 4 External Bank (Yellow highlight + red span key) | Access ONLY on explicit learner request; cross-verify keys via Tier 1 `coursebook/coursebook.pdf` / `render-pages` |
 | `README.md` | `readme` | - | Workspace metadata (`scope: ptit`, `period: ay2627-sem01`) | Read at discovery |
 | `project.gdoc` | Excluded | - | Archival group-report pointer stub | Strictly ignored by `ktct_toolkit.py` and agent responses |
 
-Note on visual keys in external MCQ banks: text extraction strips underlines, background highlights, and color spans. When inspecting `mcqs/689.pdf` or `mcqs/1-6.pdf` upon explicit learner request, cross-check any disputed answer key against `coursebook.pdf`, `econ-calc`, or bounded `render-pages --max-pages 3`.
+Note on question banks: `mcqs/nqc/*.md` marks answers with explicit `*` prefixes (`key_encoding: markdown_asterisk`), whereas `mcqs/689.pdf` and `mcqs/1-6.pdf` encode keys visually (underlines, background highlights, color spans) that text extraction drops. Always cross-check disputed bank items against `coursebook/coursebook.pdf`, `econ-calc`, or bounded `render-pages --max-pages 3`.
 
-## 2. Six-Chapter Syllabus Map (`coursebook.pdf`, Bo GD&DT 2021)
+## 2. Six-Chapter Syllabus Map (`coursebook/coursebook.pdf`, Bo GD&DT 2021)
 
 | Chapter | Title (Bo GD&DT 2021) | PDF Range | Core Sections & Verified Page Anchors |
 | --- | --- | --- | --- |
@@ -61,16 +63,20 @@ Use system Python explicitly because it carries `pymupdf`:
 # 1. Discover files under module root (project.gdoc omitted automatically)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py discover --root "." --json
 
-# 2. Search across coursebook, optionally filtering to a single file (e.g., mcqs/689.pdf when explicitly requested)
+# 2. Search across coursebook/nqc, optionally filtering to a single file (e.g., mcqs/689.pdf when explicitly requested)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py search --root "." --query "tư bản khả biến" --json
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py search --root "." --file mcqs/689.pdf --query "giá trị thặng dư" --json
 
-# 3. Extract verified textbook pages (strictly cap <= 10 pages per call)
-python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py pages --file coursebook.pdf --range 89-91 --json
+# 3. Parse/sample Azota Markdown calibration bank (mcqs/nqc/*.md)
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py nqc-bank --root "." --chapter 1 --sample 5 --seed 42 --json
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py nqc-bank --root "." --query "trừu tượng hóa" --json
 
-# 4. Inspect visual equations or highlighted PDF bank pages (strictly cap <= 3 pages per call)
-python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py render-pages --file coursebook.pdf --range 62-63 --json
+# 4. Extract verified textbook pages (strictly cap <= 10 pages per call)
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py pages --file coursebook/coursebook.pdf --range 89-91 --json
 
-# 5. Deterministic workday-shift calculation example
+# 5. Inspect visual equations or highlighted PDF bank pages (strictly cap <= 3 pages per call)
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py render-pages --file coursebook/coursebook.pdf --range 62-63 --json
+
+# 6. Deterministic workday-shift calculation example
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py econ-calc --type surplus-value --t 4 --t-prime 4 --delta-workday 1 --labor-value-change-pct -25 --json
 ```

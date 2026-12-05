@@ -99,6 +99,90 @@ def _inspect_pdf(path: Path, name_lower: str, rel: str, pdf_mod: Any | None) -> 
         doc.close()
 
 
+def _strip_yaml_quotes(raw: str) -> str:
+    val = raw.strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in {"'", '"'}:
+        return val[1:-1]
+    if val.lower() in {"null", "~"}:
+        return ""
+    return val
+
+
+def _parse_int_or_none(raw: str | None) -> int | None:
+    if raw is None or not raw.strip():
+        return None
+    try:
+        return int(raw.strip())
+    except ValueError:
+        return None
+
+
+def parse_knowledge_log_metadata(path: Path) -> dict[str, Any]:
+    """Extract YAML frontmatter and error-log row statistics from a knowledge-logs/*.md file."""
+    text = path.read_text(encoding="utf-8-sig", errors="ignore")
+    lines = text.splitlines()
+    fm: dict[str, str] = {}
+    if lines and lines[0].strip() == "---":
+        close_idx = next((idx for idx in range(1, len(lines)) if lines[idx].strip() == "---"), None)
+        if close_idx is not None:
+            for line in lines[1:close_idx]:
+                if ":" in line:
+                    key, val = line.split(":", 1)
+                    fm[key.strip()] = _strip_yaml_quotes(val)
+
+    in_error_section = False
+    header_seen = False
+    delim_seen = False
+    has_date_column = False
+    error_count = 0
+    for line in lines:
+        s = line.strip()
+        if s.startswith("## "):
+            in_error_section = ("nhật ký lỗi" in s.lower()) or ("error log" in s.lower())
+            header_seen = False
+            delim_seen = False
+            continue
+        if in_error_section and s.startswith("#"):
+            in_error_section = False
+            continue
+        if not in_error_section:
+            continue
+        if not s.startswith("|"):
+            if delim_seen:
+                in_error_section = False
+            continue
+        if not header_seen:
+            header_seen = True
+            first_col = s.split("|")[1].strip().lower() if len(s.split("|")) > 1 else ""
+            has_date_column = first_col == "ngày"
+            continue
+        if not delim_seen and re.match(r"^\|\s*:?-{3,}:?\s*\|", s):
+            delim_seen = True
+            continue
+        if delim_seen:
+            error_count += 1
+
+    return {
+        "chapter": _parse_int_or_none(fm.get("chapter")),
+        "part": _parse_int_or_none(fm.get("part")),
+        "title": fm.get("title") or None,
+        "source": fm.get("source") or None,
+        "status": fm.get("status") or None,
+        "verified_units": fm.get("verified_units") or None,
+        "depth_policy": fm.get("depth_policy") or None,
+        "last_reviewed": fm.get("last_reviewed") or None,
+        "error_count": error_count,
+        "has_date_column": has_date_column,
+    }
+
+
+def _is_knowledge_log(rel_path: str, meta: dict[str, Any]) -> bool:
+    rel_lower = rel_path.lower()
+    return rel_lower.startswith("knowledge-logs/") or (
+        meta.get("chapter") is not None and meta.get("verified_units") is not None
+    )
+
+
 def _build_file_entry(path: Path, root_path: Path, pdf_mod: Any | None) -> dict[str, Any]:
     rel = str(path.relative_to(root_path)).replace("\\", "/")
     ext = path.suffix.lower()
@@ -129,20 +213,32 @@ def _build_file_entry(path: Path, root_path: Path, pdf_mod: Any | None) -> dict[
             entry["category"] = "quiz_csv" if {"question", "option_a"}.issubset(headers) else "tabular_data"
         else:
             entry["category"] = "tabular_data"
+    elif name_lower == "readme.md":
+        entry["category"] = "readme"
+    elif rel.lower().startswith("mcqs/"):
+        entry["category"] = "exam_bank"
+        entry["format"] = "markdown_azota"
+        entry["key_encoding"] = "markdown_asterisk"
     else:
-        entry["category"] = "readme" if name_lower == "readme.md" else "markdown_note"
+        meta = parse_knowledge_log_metadata(path)
+        if _is_knowledge_log(rel, meta):
+            entry["category"] = "knowledge_log"
+            entry.update(meta)
+        else:
+            entry["category"] = "markdown_note"
 
     return entry
 
 
 def discover_course(root: str | Path) -> dict[str, Any]:
-    """Recursively discover KTCT course materials and optional study trackers under root, excluding .gdoc files."""
+    """Recursively discover KTCT course materials and knowledge logs under root, excluding .gdoc files."""
     root_path = Path(root)
     if not root_path.is_dir():
         raise FileNotFoundError(f"Course root directory not found: {root_path}")
 
     pdf_mod = _open_pdf_backend()
     files: list[dict[str, Any]] = []
+    knowledge_logs: list[dict[str, Any]] = []
     mistake_log_path: str | None = None
     study_queue_path: str | None = None
 
@@ -154,15 +250,53 @@ def discover_course(root: str | Path) -> dict[str, Any]:
             mistake_log_path = str(path)
         elif entry["category"] == "study_queue" and study_queue_path is None:
             study_queue_path = str(path)
+        elif entry["category"] == "knowledge_log":
+            knowledge_logs.append(entry)
         files.append(entry)
+
+    klogs_dir_path = root_path / "knowledge-logs"
+    knowledge_logs_dir = str(klogs_dir_path) if klogs_dir_path.is_dir() else None
+    knowledge_logs.sort(key=lambda x: (x.get("chapter") or 999, x.get("part") or 999, x["rel_path"]))
 
     return {
         "root": str(root_path),
         "pdf_backend": "pymupdf" if pdf_mod is not None else None,
         "file_count": len(files),
+        "knowledge_logs_dir": knowledge_logs_dir,
+        "knowledge_logs": knowledge_logs,
         "mistake_log_path": mistake_log_path,
         "study_queue_path": study_queue_path,
         "files": files,
+    }
+
+
+def summarize_knowledge_logs(root: str | Path) -> dict[str, Any]:
+    """Summarize progress, review dates, and logged errors across all knowledge-logs/*.md files."""
+    root_path = Path(root)
+    if not root_path.is_dir():
+        raise FileNotFoundError(f"Course root directory not found: {root_path}")
+
+    logs: list[dict[str, Any]] = []
+    for path in _iter_course_files(root_path):
+        if path.suffix.lower() != ".md":
+            continue
+        rel = str(path.relative_to(root_path)).replace("\\", "/")
+        if path.name.lower() == "readme.md":
+            continue
+        meta = parse_knowledge_log_metadata(path)
+        if _is_knowledge_log(rel, meta):
+            logs.append({"rel_path": rel, **meta})
+
+    logs.sort(key=lambda x: (x.get("chapter") or 999, x.get("part") or 999, x["rel_path"]))
+    klogs_dir_path = root_path / "knowledge-logs"
+    return {
+        "root": str(root_path),
+        "knowledge_logs_dir": str(klogs_dir_path) if klogs_dir_path.is_dir() else None,
+        "total_logs": len(logs),
+        "verified_count": sum(1 for item in logs if item.get("status") == "verified"),
+        "in_progress_count": sum(1 for item in logs if item.get("status") == "in-progress"),
+        "total_errors": sum(int(item.get("error_count", 0)) for item in logs),
+        "logs": logs,
     }
 
 

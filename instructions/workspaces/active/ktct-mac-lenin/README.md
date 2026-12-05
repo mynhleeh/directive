@@ -1,7 +1,7 @@
 ---
 name: ktct-mac-lenin-workspace
-description: "Active PTIT Political Economy (Kinh te chinh tri Mac - Lenin) study workspace bundle mirroring the live module `.agents/` configuration (ktct-lecturer agent, adapted rules, econ-calc/discovery scripts, and skill references)."
-version: 2.1.0
+description: "Active PTIT Political Economy (Kinh te chinh tri Mac - Lenin) study workspace bundle mirroring the live module `.agents/` configuration (ktct-lecturer agent v2.5.0, chapter-by-chapter study & chapter<X>.md logs, MCQ-only default Review/Exam with dynamic multi-perspective dimension exhaustion via mcqs/nqc, adapted rules, econ-calc/discovery/nqc-bank scripts, and skill references)."
+version: 2.5.0
 tags: [workspace, ktct-mac-lenin, ptit, ktct-lecturer, active]
 ---
 
@@ -11,10 +11,10 @@ Active 1:1 mirror of the `.agents/` configuration deployed for the PTIT Marxist-
 
 ## Context & System Coupling
 
-- **Core Persona (`agents/ktct-lecturer/`):** Specializes `academic-mentor`'s symmetric 3-mode structure (`LEARN`, `PRACTICE & INSPECT`, `GUIDE` with forced-`GUIDED` default) for 2021 Bo GD&DT Political Economy theory, Chapter 2–3 quantitative economics, `mastery-loop` drills, and 1-turn essay inspections.
-- **Adapted Rules (`rules/`):** Inherits and tightens `core-collaboration-charter` and `knowledge-grounding-and-citation` around `coursebook.pdf` (263p, 1:1 parity) supremacy, `project.gdoc` exclusion, visual-key verification for `mcqs/689.pdf` and `mcqs/1-6.pdf`, and `Zero Mental Math`.
-- **Deterministic Tooling (`agents/ktct-lecturer/scripts/`):** Provides `ktct_toolkit.py` (`discover`, `search`, `pages`, `render-pages`, `econ-calc`, `export-quiz`) and paired `pytest` suites.
-- **External Course Assets (Read-Only at Runtime):** `coursebook.pdf`, `mcqs/689.pdf`, `mcqs/1-6.pdf`, and opt-in `docs/` trackers reside in the live course folder outside `directive/`.
+- **Core Persona (`agents/ktct-lecturer/`):** Specializes `academic-mentor`'s symmetric 3-mode structure (`LEARN`, `PRACTICE & INSPECT`, `GUIDE` with forced-`GUIDED` default) for 2021 Bo GD&DT Political Economy theory, Chapter 2–3 quantitative economics, `mastery-loop` drills locked by default to `[Single-select MCQ, Multi-select MCQ]` (`Oral-Only` opt-in), `mcqs/nqc/*.md` exam calibration, and 1-turn essay inspections.
+- **Adapted Rules (`rules/`):** Inherits and tightens `core-collaboration-charter` and `knowledge-grounding-and-citation` around `coursebook/coursebook.pdf` (263p, 1:1 parity) supremacy, `project.gdoc` exclusion, auto-accessible `mcqs/nqc/*.md` calibration (`coursebook`-verified), explicit-request visual-key verification for `mcqs/689.pdf` and `mcqs/1-6.pdf`, and `Zero Mental Math`.
+- **Deterministic Tooling (`agents/ktct-lecturer/scripts/`):** Provides `ktct_toolkit.py` (`discover`, `log-status`, `nqc-bank`, `search`, `pages`, `render-pages`, `econ-calc`, `export-quiz`) and paired `pytest` suites (supplemented by the stdlib `test_ktct_discovery.py` `__main__` verification in environments without `pytest`).
+- **External Course Assets (Read-Only at Runtime):** `coursebook/coursebook.pdf`, `coursebook/coursebook.md`, `mcqs/nqc/*.md`, `mcqs/689.pdf`, `mcqs/1-6.pdf`, canonical `knowledge-logs/chapter<X>.md` logs, and opt-in `docs/study-queue.tsv` flashcard exports reside in the live course folder outside `directive/`.
 
 ## Used Skills
 
