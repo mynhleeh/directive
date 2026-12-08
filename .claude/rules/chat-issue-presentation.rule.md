@@ -11,7 +11,7 @@ Exclusive governance for **how agents state problems, findings, explanations, an
 ## 2. Presentation Order (`Intuition -> Example -> Mechanics -> Evidence`)
 
 1. Present `1` concrete example, realistic number, or compact diagram (`<= 9` nodes) **before** diving into internals, stack traces, line numbers, or comparison tables.
-2. Put non-redundant chat pointers (`file:line`, section names, URLs) and verification summaries at the end of bullets or in a compact closing **`Evidence`** block (`<= 3` short lines), omitting the block entirely on trivial Q&A:
+2. Put non-redundant chat pointers (`file:line`, section names, URLs) and verification summaries at the end of bullets or in a compact closing **`Evidence`** block (`<= 3` short lines) for engineering, debugging, or audit reports, **omitting** `Evidence` and inline page/tool clutter entirely on trivial Q&A and active study/tutoring dialogues (`LEARN`, `Review Loop`, `GUIDE`) unless the user explicitly asks where something comes from or two sources conflict:
    - **Never re-narrate:** Omit prose recaps of body arguments, `4`-step reasoning walkthroughs, and exhaustive bibliographies of skimmed files from `Evidence`.
    - **Delta only:** Include only observed post-edit check counts (when commands or edits ran), `1` key assumption + invalidation condition + confidence (for non-routine decisions), and up to `1–3` primary target pointers.
 

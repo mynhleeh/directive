@@ -10,8 +10,8 @@
     "rules/chat-issue-presentation.rule.md": {
       "agents_path": ".agents/rules/chat-issue-presentation.rule.md",
       "claude_path": ".claude/rules/chat-issue-presentation.rule.md",
-      "agents_sha256": "834945cfdf7f5a0274f5fe2d4317b333beff8c1cc18e16713e37643d665a93fc",
-      "claude_sha256": "7210e8931019ef539a219ab125c7453719c6bdc81baa51b64974fa5a0096bbd5"
+      "agents_sha256": "335d916affa00b97eedf6c1fa2c8bad8a028643969791afc4de2333ff71ed286",
+      "claude_sha256": "7842f77ffa1dbd77fff2ab25e1ced4f067212759838e96bea2ac4dae6e8d974a"
     },
     "rules/clean-engineering-and-testing.rule.md": {
       "agents_path": ".agents/rules/clean-engineering-and-testing.rule.md",
