@@ -169,8 +169,44 @@ def test_cli_nqc_bank_and_error_exits(tmp_path):
     for bad in [
         ("nqc-bank", "--root", str(tmp_path), "--sample", "0"),
         ("nqc-bank", "--root", str(tmp_path), "--file", "mcqs/nqc/missing.md"),
+        ("side-summary", "--session", "missing-id", "--brain-dir", str(tmp_path)),
     ]:
         res = _run_cli(*bad)
         assert res.returncode == 2
         assert "Traceback" not in res.stderr
         assert "Error:" in res.stderr
+
+
+def test_cli_side_summary_by_session_id(tmp_path):
+    brain = tmp_path / "brain"
+    sid = "sess-42"
+    tpath = brain / sid / ".system_generated" / "logs" / "transcript.jsonl"
+    tpath.parent.mkdir(parents=True)
+    tpath.write_text(
+        "\n".join(
+            [
+                json.dumps({"type": "USER_INPUT", "content": "quiz C4 P1-K1"}),
+                json.dumps(
+                    {
+                        "type": "PLANNER_RESPONSE",
+                        "tool_calls": [
+                            {
+                                "name": "ask_question",
+                                "args": {"questions": json.dumps([{"question": "Q1?"}])},
+                            }
+                        ],
+                    }
+                ),
+                json.dumps({"type": "GENERIC", "content": "A1: Đáp án A"}),
+                json.dumps({"type": "PLANNER_RESPONSE", "tool_calls": [], "content": "**Chuẩn xác ✅**"}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    ok = _run_cli("side-summary", "--session", sid, "--brain-dir", str(brain), "--json")
+    assert ok.returncode == 0
+    payload = json.loads(ok.stdout)
+    assert payload["answered_count"] == 1
+    assert payload["counts"]["correct"] == 1
+    assert payload["ended_cleanly"] is True

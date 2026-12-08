@@ -29,6 +29,7 @@ from ktct_discovery import (
 )
 from ktct_nqc import query_nqc_bank
 from ktct_quiz import export_quiz
+from ktct_side_summary import summarize_side_session
 
 
 def _parse_page_range(raw: str) -> tuple[int, int]:
@@ -103,6 +104,11 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_nqc.add_argument("--sample", type=int, default=None)
     p_nqc.add_argument("--seed", type=int, default=None)
     p_nqc.add_argument("--json", action="store_true", dest="as_json")
+
+    p_ss = sub.add_parser("side-summary", help="Summarize a side-question transcript JSONL read-only")
+    p_ss.add_argument("--session", required=True, help="Antigravity session UUID or path to transcript.jsonl")
+    p_ss.add_argument("--brain-dir", default=None, help="Override Antigravity brain root directory")
+    p_ss.add_argument("--json", action="store_true", dest="as_json")
 
 
 def _add_econ_calc_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -201,6 +207,7 @@ def _dispatch(args: argparse.Namespace) -> Any:
             sample=a.sample,
             seed=a.seed,
         ),
+        "side-summary": lambda a: summarize_side_session(a.session, brain_dir=a.brain_dir),
     }
     handler = handlers.get(args.command)
     if handler is None:
