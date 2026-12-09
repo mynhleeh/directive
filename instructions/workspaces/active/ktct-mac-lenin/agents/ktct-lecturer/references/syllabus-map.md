@@ -8,13 +8,14 @@ Reference map for PTIT course `kinh-te-chinh-tri-mac-lenin` (`scope: [ptit]`, `p
 | --- | --- | --- | --- | --- |
 | `coursebook/coursebook.pdf` | `textbook` | 263 | Tier 1 Canonical Textbook Authority | Ground all definitions, laws, features, policies, and formulas here first |
 | `coursebook/coursebook.md` & `coursebook/imgs/` | `markdown_note` | - | OCR Markdown textbook companion (`0` page anchors) & extracted diagram images | Fast search & LaTeX formula aid (`read_file` for linked `coursebook/imgs/`); always verify exact phrasing, OCR typos, formula symbols (`T'=T+Δt`, `V`), and page numbers against `coursebook/coursebook.pdf` + `econ-calc` |
-| `mcqs/nqc/*.md` | `exam_bank` | - | Tier 4 Calibration Bank (Azota clone, `*`-marked keys) | Auto-accessible in background for exam scope, keyword traps & difficulty calibration; cross-verify typos/content against Tier 1 `coursebook/coursebook.pdf` |
-| `mcqs/689.pdf` | `exam_bank` | 124 | Tier 4 External Bank (Visual underline key) | Access ONLY on explicit learner request; cross-verify keys against Tier 1 `coursebook/coursebook.pdf` / `econ-calc` |
-| `mcqs/1-6.pdf` | `exam_bank` | 112 | Tier 4 External Bank (Yellow highlight + red span key) | Access ONLY on explicit learner request; cross-verify keys via Tier 1 `coursebook/coursebook.pdf` / `render-pages` |
+| `mcqs/nqc/*.md` | `exam_bank` | - | Tier 4 Calibration Bank (Azota clone, `*`-marked keys) | Auto-accessible in background via `nqc-bank` / `mcq-bank` for exam scope, keyword traps & distractors; cross-verify typos/content against Tier 1 `coursebook/coursebook.pdf` + `econ-calc` |
+| `mcqs/465.pdf` | `exam_bank` | 101 | Tier 4 Calibration Bank (`ĐÁP ÁN CHƯƠNG 1..6` tables) | Auto-accessible in background via `mcq-bank --sources 465` (`465` chaptered items); cross-verify against Tier 1 `coursebook/coursebook.pdf` + `econ-calc` |
+| `mcqs/689.pdf` | `exam_bank` | 124 | Tier 4 Calibration Bank (Visual underline key) | Auto-accessible in background via `mcq-bank --sources 689` (`689` flat items; use `--query` or `--include-unmapped`); cross-verify extracted keys via `coursebook/coursebook.pdf` / `econ-calc` / `render-pages` |
+| `mcqs/1-6.pdf` | `exam_bank` | 112 | Tier 4 Calibration Bank (Yellow highlight + red span key) | Auto-accessible in background via `mcq-bank --sources 1-6` (`449` chaptered items); cross-verify extracted keys via `coursebook/coursebook.pdf` / `econ-calc` / `render-pages` |
 | `README.md` | `readme` | - | Workspace metadata (`scope: ptit`, `period: ay2627-sem01`) | Read at discovery |
 | `project.gdoc` | Excluded | - | Archival group-report pointer stub | Strictly ignored by `ktct_toolkit.py` and agent responses |
 
-Note on question banks: `mcqs/nqc/*.md` marks answers with explicit `*` prefixes (`key_encoding: markdown_asterisk`), whereas `mcqs/689.pdf` and `mcqs/1-6.pdf` encode keys visually (underlines, background highlights, color spans) that text extraction drops. Always cross-check disputed bank items against `coursebook/coursebook.pdf`, `econ-calc`, or bounded `render-pages --max-pages 3`.
+Note on question banks: All `4` PDFs (`coursebook.pdf`, `465.pdf`, `689.pdf`, `1-6.pdf`) already carry UTF-8 Vietnamese text layers (`0` OCR needed). `mcq-bank` extracts `mcqs/nqc/*.md` (`*` keys), `mcqs/465.pdf` (`ĐÁP ÁN CHƯƠNG 1..6` tables), `mcqs/689.pdf` (black underline vectors), and `mcqs/1-6.pdf` (yellow highlight boxes + red text spans) directly; always cross-check disputed bank items against `coursebook/coursebook.pdf`, `econ-calc`, or bounded `render-pages --max-pages 3`.
 
 ## 2. Six-Chapter Syllabus Map (`coursebook/coursebook.pdf`, Bo GD&DT 2021)
 
@@ -48,8 +49,8 @@ Use **local per-part numbering** resetting `K` at `1` in every Part across all n
 | **Ch. 5 — Phần I** (`tr. 152-167`, `5` units) | `P1-K1` Khái niệm KTTT ĐHXHCN & Hộp 5.1 (`153-155`) • `P1-K2` 3 lý do tất yếu khách quan (`155-158`) • `P1-K3` Đặc trưng mục tiêu (`159-160`) • `P1-K4` Đặc trưng quan hệ sở hữu & thành phần KT (`160-164`) • `P1-K5` Đặc trưng quản lý, phân phối & gắn tăng trưởng–công bằng (`164-167`) |
 | **Ch. 5 — Phần II** (`tr. 168-175`, `3` units) | `P2-K1` Thể chế KTTT ĐHXHCN, 3 lý do tất yếu & Hộp 5.2 (`168-171`) • `P2-K2` Hoàn thiện thể chế sở hữu, thành phần KT & chủ thể (`171-173`) • `P2-K3` Đồng bộ yếu tố thị trường, gắn tăng trưởng với công bằng, hội nhập & lãnh đạo Đảng/HTCT (`174-175`) |
 | **Ch. 5 — Phần III** (`tr. 176-199`, `4` units) | `P3-K1` Lợi ích KT: khái niệm, bản chất, biểu hiện, vai trò & Hộp 5.3 (`176-180`) • `P3-K2` Quan hệ lợi ích KT: thống nhất/mâu thuẫn & 4 nhân tố (`181-185`) • `P3-K3` 4 quan hệ lợi ích cơ bản & 2 phương thức thực hiện (`185-192`) • `P3-K4` 4 vai trò Nhà nước bảo đảm hài hòa & xử lý mâu thuẫn, Hộp 5.4 (`192-198`) |
-| **Ch. 6 — Phần I** (`tr. 202-232`, `5` units) | `P1-K1` Khái niệm & 4 cuộc CMCN 1.0 -> 4.0, Hộp 6.1 (`202-206`) • `P1-K2` 3 vai trò CMCN đối với phát triển, Hộp 6.2 (`206-216`) • `P1-K3` Công nghiệp hóa & 3 mô hình CNH tiêu biểu (`217-220`) • `P1-K4` Tính tất yếu CNH, HĐH ở VN (`220-222`) • `P1-K5` Nội dung CNH, HĐH ở VN & thích ứng CMCN 4.0 (`223-232`) |
-| **Ch. 6 — Phần II** (`tr. 233-257`, `3` units) | `P2-K1` Khái niệm, 2 lý do tất yếu & 2 nội dung hội nhập KTQT, Hộp 6.3 (`233-237`) • `P2-K2` Tác động tích cực & tiêu cực hội nhập KTQT (`237-241`) • `P2-K3` Phương hướng nâng cao hiệu quả hội nhập KTQT, Hộp 6.4 (`241-255`) |
+| **Ch. 6 — Phần I** (`tr. 202-233`, `8` units) | `P1-K1` Khái niệm & `4` cuộc CMCN (`1.0 -> 4.0`, Hộp 6.1) (`202-206`) • `P1-K2` Vai trò `1` & `2` CMCN: LLSX (`tư bản cố định`) & QHSX (`206-212`) • `P1-K3` Vai trò `3` CMCN: quản trị & tác động `4.0`, Hộp 6.2 (`212-217`) • `P1-K4` CNH & `3` mô hình CNH tiêu biểu (`217-220`) • `P1-K5` Khái niệm, `2` lý do tất yếu & `4` đặc điểm CNH–HĐH VN (`220-223`) • `P1-K6` Nội dung `1`: tạo điều kiện, máy cái (Lênin) & KT tri thức (`223-227`) • `P1-K7` Nội dung `2`: chuyển dịch cơ cấu KT & hoàn thiện QHSX (`227-229`) • `P1-K8` Nội dung `3`: thích ứng `4.0` & `4` nhiệm vụ ứng phó (`229-233`) |
+| **Ch. 6 — Phần II** (`tr. 233-255`, `6` units) | `P2-K1` Khái niệm Hội nhập KTQT & `2` lý do tất yếu, Hộp 6.3 (`233-236`) • `P2-K2` Nội dung hội nhập: `5` điều kiện, hình thức & `5` mức độ (`PTA -> LM KT-TT`) (`236-237`) • `P2-K3` Tác động hội nhập: `3` tích cực & `7` tiêu cực (`237-241`) • `P2-K4` Phương hướng `a, b, c`: nhận thức, chiến lược–lộ trình & Hộp 6.4 (`241-247`) • `P2-K5` Phương hướng `d, đ`: thể chế–luật pháp & năng lực cạnh tranh DN (`247-250`) • `P2-K6` Phương hướng `e`: nền KT độc lập, tự chủ (`5` biện pháp) & biện chứng hội nhập (`250-255`) |
 
 ## 3. Ch. 2-3 Formula Matrix & `ktct_toolkit.py econ-calc` Bindings
 
@@ -87,23 +88,29 @@ Use system Python explicitly because it carries `pymupdf`:
 # 1. Discover files under module root (project.gdoc omitted automatically)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py discover --root "." --json
 
-# 2. Search across coursebook/nqc, optionally filtering to a single file (e.g., mcqs/689.pdf when explicitly requested)
+# 2. Search across coursebook/mcqs, optionally filtering to a single file (e.g., mcqs/689.pdf or mcqs/465.pdf)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py search --root "." --query "tư bản khả biến" --json
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py search --root "." --file mcqs/689.pdf --query "giá trị thặng dư" --json
 
-# 3. Parse/sample Azota Markdown calibration bank (mcqs/nqc/*.md)
+# 3. Parse/sample unified multi-bank MCQs (nqc/*.md, 465.pdf, 689.pdf, 1-6.pdf) or nqc-only
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py mcq-bank --root "." --chapter 1 --sample 5 --seed 42 --json
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py mcq-bank --root "." --sources 465,689 --query "địa tô" --limit 5 --json
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py nqc-bank --root "." --chapter 1 --sample 5 --seed 42 --json
-python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py nqc-bank --root "." --query "trừu tượng hóa" --json
 
-# 4. Extract verified textbook pages (strictly cap <= 10 pages per call)
+# 4. Read logged errors and manage opt-in Leitner spaced-repetition queue (init only after consent)
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py error-bank --root "." --chapter 3 --unit P2-K2 --json
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py review-queue due --root "." --limit 10 --json
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py review-queue record --root "." --id <item_id> --outcome correct --session <sid> --json
+
+# 5. Extract verified textbook pages (strictly cap <= 10 pages per call)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py pages --file coursebook/coursebook.pdf --range 89-91 --json
 
-# 5. Inspect visual equations or highlighted PDF bank pages (strictly cap <= 3 pages per call)
+# 6. Inspect visual equations or highlighted PDF bank pages (strictly cap <= 3 pages per call)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py render-pages --file coursebook/coursebook.pdf --range 62-63 --json
 
-# 6. Deterministic workday-shift calculation example
+# 7. Deterministic workday-shift calculation example
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py econ-calc --type surplus-value --t 4 --t-prime 4 --delta-workday 1 --labor-value-change-pct -25 --json
 
-# 7. Read-only side-question session summary ingestion
+# 8. Read-only side-question session summary ingestion
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py side-summary --session <uuid_or_jsonl_path> --json
 ```

@@ -27,6 +27,13 @@ from ktct_discovery import (
     search_course,
     summarize_knowledge_logs,
 )
+from ktct_error_bank import (
+    get_due_items,
+    init_review_queue,
+    query_error_bank,
+    record_review_outcome,
+)
+from ktct_mcq_bank import query_mcq_bank
 from ktct_nqc import query_nqc_bank
 from ktct_quiz import export_quiz
 from ktct_side_summary import summarize_side_session
@@ -110,6 +117,58 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_ss.add_argument("--brain-dir", default=None, help="Override Antigravity brain root directory")
     p_ss.add_argument("--json", action="store_true", dest="as_json")
 
+    p_mb = sub.add_parser("mcq-bank", help="Query, filter, and sample across nqc/*.md, 465.pdf, 689.pdf, and 1-6.pdf")
+    p_mb.add_argument("--root", required=True)
+    p_mb.add_argument("--sources", default=None, help="Comma-separated banks from nqc,465,689,1-6")
+    p_mb.add_argument("--chapter", type=int, default=None)
+    p_mb.add_argument("--include-unmapped", action="store_true")
+    p_mb.add_argument("--query", default=None)
+    p_mb.add_argument("--limit", type=int, default=None)
+    p_mb.add_argument("--sample", type=int, default=None)
+    p_mb.add_argument("--seed", type=int, default=None)
+    p_mb.add_argument("--json", action="store_true", dest="as_json")
+
+    p_eb = sub.add_parser("error-bank", help="Read and filter logged mistakes from knowledge-logs/chapter*.md")
+    p_eb.add_argument("--root", required=True)
+    p_eb.add_argument("--chapter", type=int, default=None)
+    p_eb.add_argument("--unit", default=None)
+    p_eb.add_argument("--error-type", default=None)
+    p_eb.add_argument("--sample", type=int, default=None)
+    p_eb.add_argument("--seed", type=int, default=None)
+    p_eb.add_argument("--json", action="store_true", dest="as_json")
+
+    p_rq = sub.add_parser("review-queue", help="Manage opt-in Leitner spaced-repetition queue in knowledge-logs/review-queue.json")
+    rq_sub = p_rq.add_subparsers(dest="rq_action", required=True)
+
+    rq_init = rq_sub.add_parser("init", help="Initialize or idempotently merge review-queue.json from error-bank")
+    rq_init.add_argument("--root", required=True)
+    rq_init.add_argument("--queue-path", default=None)
+    rq_init.add_argument("--side-session", default=None)
+    rq_init.add_argument("--chapter", type=int, default=None)
+    rq_init.add_argument("--brain-dir", default=None)
+    rq_init.add_argument("--json", action="store_true", dest="as_json")
+
+    rq_due = rq_sub.add_parser("due", help="List prioritized non-graduated items from review-queue.json")
+    rq_due.add_argument("--root", required=True)
+    rq_due.add_argument("--queue-path", default=None)
+    rq_due.add_argument("--chapter", type=int, default=None)
+    rq_due.add_argument("--unit", default=None)
+    rq_due.add_argument("--error-type", default=None)
+    rq_due.add_argument("--limit", type=int, default=10)
+    rq_due.add_argument("--session", default=None)
+    rq_due.add_argument("--include-graduated", action="store_true")
+    rq_due.add_argument("--json", action="store_true", dest="as_json")
+
+    rq_rec = rq_sub.add_parser("record", help="Record a review outcome for one item in review-queue.json")
+    rq_rec.add_argument("--root", required=True)
+    rq_rec.add_argument("--queue-path", default=None)
+    rq_rec.add_argument("--id", required=True, dest="item_id")
+    rq_rec.add_argument("--outcome", required=True, choices=["correct", "partial", "incorrect", "unsure"])
+    rq_rec.add_argument("--session", default=None)
+    rq_rec.add_argument("--date", default=None, dest="review_date")
+    rq_rec.add_argument("--note", default=None)
+    rq_rec.add_argument("--json", action="store_true", dest="as_json")
+
 
 def _add_econ_calc_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p_ec = sub.add_parser("econ-calc", help="Run deterministic Ch 2-3 political economy calculation")
@@ -177,6 +236,39 @@ def _handle_econ_calc(a: argparse.Namespace) -> dict[str, Any]:
     return handler()
 
 
+def _handle_review_queue(a: argparse.Namespace) -> dict[str, Any]:
+    if a.rq_action == "init":
+        return init_review_queue(
+            a.root,
+            queue_path=a.queue_path,
+            side_session=a.side_session,
+            chapter=a.chapter,
+            brain_dir=a.brain_dir,
+        )
+    if a.rq_action == "due":
+        return get_due_items(
+            a.root,
+            queue_path=a.queue_path,
+            chapter=a.chapter,
+            unit=a.unit,
+            error_type=a.error_type,
+            limit=a.limit,
+            session=a.session,
+            include_graduated=a.include_graduated,
+        )
+    if a.rq_action == "record":
+        return record_review_outcome(
+            a.root,
+            item_id=a.item_id,
+            outcome=a.outcome,
+            session=a.session,
+            review_date=a.review_date,
+            note=a.note,
+            queue_path=a.queue_path,
+        )
+    raise ValueError(f"Unsupported review-queue action: {a.rq_action}")
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="KTCT Mac - Lenin deterministic toolkit")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -208,6 +300,25 @@ def _dispatch(args: argparse.Namespace) -> Any:
             seed=a.seed,
         ),
         "side-summary": lambda a: summarize_side_session(a.session, brain_dir=a.brain_dir),
+        "mcq-bank": lambda a: query_mcq_bank(
+            a.root,
+            sources=[a.sources] if a.sources else None,
+            chapter=a.chapter,
+            include_unmapped=a.include_unmapped,
+            query=a.query,
+            limit=a.limit,
+            sample=a.sample,
+            seed=a.seed,
+        ),
+        "error-bank": lambda a: query_error_bank(
+            a.root,
+            chapter=a.chapter,
+            unit=a.unit,
+            error_type=a.error_type,
+            sample=a.sample,
+            seed=a.seed,
+        ),
+        "review-queue": _handle_review_queue,
     }
     handler = handlers.get(args.command)
     if handler is None:

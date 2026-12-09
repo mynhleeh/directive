@@ -210,3 +210,70 @@ def test_cli_side_summary_by_session_id(tmp_path):
     assert payload["answered_count"] == 1
     assert payload["counts"]["correct"] == 1
     assert payload["ended_cleanly"] is True
+
+
+def test_cli_mcq_bank_error_bank_and_review_queue(tmp_path):
+    nqc_dir = tmp_path / "mcqs" / "nqc"
+    nqc_dir.mkdir(parents=True)
+    (nqc_dir / "chapter1.md").write_text(
+        "# Chương 1\n\nCâu 1: Năm 1615?\n*A. Montchrétien\nB. Smith\n",
+        encoding="utf-8",
+    )
+    mb = _run_cli("mcq-bank", "--root", str(tmp_path), "--sources", "nqc", "--chapter", "1", "--json")
+    assert mb.returncode == 0
+    assert json.loads(mb.stdout)["by_bank"]["nqc"] == 1
+
+    bad_mb = _run_cli("mcq-bank", "--root", str(tmp_path), "--sources", "bogus")
+    assert bad_mb.returncode == 2 and "Traceback" not in bad_mb.stderr
+
+    kdir = tmp_path / "knowledge-logs"
+    kdir.mkdir()
+    (kdir / "chapter3.md").write_text(
+        "---\nchapter: 3\n---\n## 3. Nhật ký Lỗi\n\n"
+        "| Ngày | Đơn vị | Loại lỗi | Lỗi đã vấp | Chuẩn hóa | Nguồn |\n"
+        "| --- | --- | --- | --- | --- | --- |\n"
+        "| `2026-12-06` | `P2-K15` | `Keyword Trap` | Sót ý | Đủ ý | C3 |\n",
+        encoding="utf-8",
+    )
+    eb = _run_cli("error-bank", "--root", str(tmp_path), "--chapter", "3", "--unit", "P2-K2", "--json")
+    assert eb.returncode == 0
+    eb_json = json.loads(eb.stdout)
+    assert eb_json["matched_count"] == 1
+    iid = eb_json["items"][0]["item_id"]
+
+    rq_missing = _run_cli("review-queue", "due", "--root", str(tmp_path))
+    assert rq_missing.returncode == 2 and "Traceback" not in rq_missing.stderr
+
+    rq_init = _run_cli("review-queue", "init", "--root", str(tmp_path), "--json")
+    assert rq_init.returncode == 0 and json.loads(rq_init.stdout)["total_items"] == 1
+
+    rq_rec = _run_cli("review-queue", "record", "--root", str(tmp_path), "--id", iid, "--outcome", "correct", "--session", "s1", "--json")
+    assert rq_rec.returncode == 0 and json.loads(rq_rec.stdout)["item"]["box"] == 2
+
+    rq_due = _run_cli("review-queue", "due", "--root", str(tmp_path), "--json")
+    assert rq_due.returncode == 0 and json.loads(rq_due.stdout)["due_count"] == 1
+
+    rq_filtered = _run_cli(
+        "review-queue",
+        "due",
+        "--root",
+        str(tmp_path),
+        "--unit",
+        "P2-K2",
+        "--error-type",
+        "keyword",
+        "--json",
+    )
+    assert rq_filtered.returncode == 0 and json.loads(rq_filtered.stdout)["due_count"] == 1
+
+    rq_miss = _run_cli(
+        "review-queue",
+        "due",
+        "--root",
+        str(tmp_path),
+        "--unit",
+        "P1-K1",
+        "--json",
+    )
+    assert rq_miss.returncode == 0 and json.loads(rq_miss.stdout)["due_count"] == 0
+
