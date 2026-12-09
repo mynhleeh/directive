@@ -1,7 +1,7 @@
 ---
 name: mastery-loop
 description: "Use when running continuous interactive quizzes, side-question single-unit or part drills, mastery loops, exam simulations, single-turn understanding checks, or oral viva and defense loops via ask_question across courses or projects. Trigger on interactive drill, review, quiz, mock exam, viva/defense, or unit-locked side-quiz requests ('quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', 'vấn đáp') while enforcing Host Precedence. Do NOT trigger for passive assignment/code authoring, standalone CSV/XLSX export without interactive questioning, or plain multi-paragraph essay grading."
-version: 1.3.0
+version: 1.3.1
 tags:
   - mastery-loop
   - interactive
@@ -77,12 +77,12 @@ Do NOT activate when requesting static CSV/XLSX file creation only, plain multi-
 
 ### Step 1: Silent Grounding Lookup, Scope Initialization & Side-Gap Injection
 
-1. **Turn-1 Silent Grounding Lookup:** Whenever exact source facts, exam-bank traps, or quantitative values for the requested unit/Part/topic are not verified verbatim in active context (standalone, side thread, or post-compaction `CHECKPOINT`), silently consult workspace references (syllabus/reference maps via `read_file`) and host CLI tools (`discover`, `search`, `pages`, `nqc-bank`) **before** asking the learner or firing Question `1` (`0` guessed facts). Ask `1` concise text question **only** if exhaustive workspace/CLI lookup still cannot identify the target scope.
+1. **Turn-1 Silent Grounding Lookup:** Whenever exact source facts, exam-bank traps, or quantitative values for the requested unit/Part/topic are not verified verbatim in active context (standalone, side thread, or post-compaction `CHECKPOINT`), silently consult workspace references (syllabus/reference maps via `read_file`) and host CLI tools (`discover`, `search`, `pages`, or bank queries such as `mcq-bank`) **before** asking the learner or firing Question `1` (`0` guessed facts). Ask `1` concise text question **only** if exhaustive workspace/CLI lookup still cannot identify the target scope.
 2. **Scope Construction:**
-   - Under `Full Scope`: decompose the chapter/topic into atomic `K1..Km` nodes (`1` concept/formula/law per `K<i>`; `0` coarse multi-page buckets).
+   - Under `Full Scope`: decompose the requested scope—whether a full chapter/topic OR a host-/learner-filtered queue (e.g., `error-bank` items for one chapter)—into atomic `K1..Km` nodes (`1` concept/formula/law/trap per `K<i>`; `0` coarse multi-page buckets, `0` unrequested units outside the filtered queue, and `0` new `Chapter Lock` enum).
    - Under `Single-Unit Lock`: lock onto that `1` target unit + its internal `DFS` child nodes (`K<i>.1..`) only (`0` sibling units).
    - Under `Part Lock`: lock strictly to `K1..Kn` within that named Part (`0` crossing to the next Part).
-3. **Side-Question Gap Injection (`A1..An`):** Under `Full Scope`, append learner-named or in-context side gaps into the queue without resetting verified `K<i>` units.
+3. **Side-Question Gap Injection (`A1..An`):** Under `Full Scope` (excluding host-filtered `error-bank` queues), append learner-named or in-context side gaps into the queue without resetting verified `K<i>` units.
 4. **Turn-1 Zero-Preamble Shape Contract:** On Turn 1 of `Review Loop` (especially side quizzes), emit **either `0` body prose OR max `1` scope-confirm line** paired **directly with `1` `ask_question` tool call in the exact same response**. Never emit a multi-line roadmap or standalone `"qua bảng chọn bên dưới"` message without `ask_question`.
 
 ### Step 2: Execute Flow Mode (`Zero-Drop Turn-Termination Lock`)
@@ -103,6 +103,7 @@ Do NOT activate when requesting static CSV/XLSX file creation only, plain multi-
    - **Rung 2 — Distinction, Mechanism & Multi-Perspective Breadth:** Probe all natural independent dimensions (near-miss keyword swaps, `Multi-select` de-bundling, thresholds, causal links) across multiple distinct angles (`probed -> consolidated`).
    - **Rung 3 — Applied Scenarios & Quantitative Checks:** Test realistic applications and `Zero Mental Math` verified calculations.
    - **Verification Gate (`Spaced Recall`):** Every `3–5` turns (or `1–2` turns for `flagged` misses), interleave `1` fresh-angle spaced-recall variation on an earlier `consolidated` unit (`0` verbatim repeats); clear this `Verification Gate` to promote `consolidated -> verified`.
+   - **Zero Verbatim Repeats (In-Session & `error-bank`):** Apply `0 verbatim repeats` across both in-session spaced recall AND session-level/historical `error-bank` items—always re-test the same trap/concept via a fresh stem, scenario, numbers, or distractors unless the host/learner explicitly requests verbatim past-paper replay.
 2. **Mechanical `ask_question` Widget Contract:**
    - `Single-select MCQ`: `is_multi_select: false`; `3–4` unnumbered plausible options omitting `'Other'`; localized `Not sure` / `Skip` last; randomize correct index uniformly across `[0..N-1]`.
    - `Multi-select MCQ`: `is_multi_select: true`; `3–4` unnumbered plausible options omitting `'Other'`; `1..N` correct items in `[0..N-1]`; localized `Not sure` / `Skip` last; `0` `"select all"` / `"chọn tất cả"` hints in stems.
@@ -117,7 +118,7 @@ Do NOT activate when requesting static CSV/XLSX file creation only, plain multi-
 
 ### Step 4: Post-Answer Review, Intuition-First Re-Teaching & `DFS` Drilldown
 
-- **On `Correct`:** State verdict (`Chuẩn xác ✅` / `Correct ✅`), reinforce plain intuition + why key distractors fail + brief `Mẹo nhớ nhanh:`, then attach the next `ask_question` (or emit the closure summary if exiting).
+- **On `Correct`:** State verdict (`Chuẩn xác ✅` / `Correct ✅`), reinforce plain intuition + why key distractors fail + brief `Mẹo nhớ nhanh:`, and attach the next `ask_question` in the exact same turn (emit `## Tổng kết phiên quiz` / `## Quiz Session Summary` ONLY when an authorized exit rule in `Step 2.1` triggers—never stop on praise alone awaiting `"tiếp tục"`).
 - **On `Partial` / `Incorrect` / `Uncertain` (`Immediate Diagnosis`):** State verdict + `error_type` + what was right vs. missed -> re-teach **Intuition First -> Canonical Core & Traps -> `Mẹo nhớ nhanh:`** -> split `K<i>` into `DFS` child nodes (`K<i>.1..`), flag `K<i>` for `1–2`-turn spaced recall, and attach `1` simple `DFS` `ask_question` in the exact same turn (respecting `Socratic Probe First` or `Host Custom Hold` when configured by the host).
 
 ### Step 5: Mandatory Closure Summary & Fallbacks
@@ -135,14 +136,16 @@ Do NOT activate when requesting static CSV/XLSX file creation only, plain multi-
 - **Exam Batch Turn:** `[5–10 item ask_question batch]` (`0` mid-exam keys) -> post-`"nộp bài"`, `[Score + Verified Breakdown + Re-Teaching]`.
 - **Exit (`Review Loop` / `Exam Batch`):** `[Final answer grade if applicable] + ## Tổng kết phiên quiz (or ## Quiz Session Summary)` (obeying host file-consent gates before any tracker writes).
 - **`Single-Turn Check` Completion:** `[1 answer grade + brief re-teaching]` -> return control cleanly (`0` follow-up `ask_question`, `0` full `## Tổng kết phiên quiz` session-exit block).
+- **Pre-Send Tool Gate (`Review Loop`):** Before ending any `Review Loop` turn (unless plain-text fallback or a Turn-1 `Step 1.1` / `Language Policy` clarifying question is authorized), verify strictly `1` holds: **(a)** `1` `ask_question` tool call is attached in the same response, OR **(b)** an authorized closure block (`## Tổng kết phiên quiz` / `## Quiz Session Summary`) is emitted (`0` praise-only turns awaiting `"tiếp tục"`).
 
 ## Anti-Examples & Red Flags
 
 | Avoid | Prefer | Why |
 | --- | --- | --- |
 | Writing `"Bắt đầu ngay từ câu đầu tiên qua bảng chọn bên dưới nhé!"` with `0` `ask_question` | Emit `0–1` line + attach `ask_question` in the same response | Prevents Turn-1 and mid-loop drops |
+| Emitting multi-line `**Chuẩn xác ✅**` + `Mẹo nhớ nhanh:` with `0` `ask_question` after a crisp Rung 2/3 answer (waiting for `"tiếp tục"`) | Append the next `ask_question` in the exact same response | Prevents post-praise mid-loop drops |
 | Jumping from Unit 1 to Unit 2 (or switching in-place on `"chuyển đơn vị"`) inside a locked unit side quiz | Keep `Single-Unit Lock` / `Part Lock` strict; exit with `## Tổng kết phiên quiz` on `"chuyển đơn vị"` | Preserves two-session isolation |
 | Skipping workspace reference maps or calculation CLIs because parent lecture or mental math looks easy | Silently run workspace lookup / `Zero Mental Math` CLI before Turn-1 or numeric options | Prevents hallucinated numbers/facts post-compaction |
 | Exiting right after a single grade line without a structured tally block | Always append the structured closure summary on every exit | Enables accurate return handoff and tracking |
 
-**Red Flags:** `0` `ask_question` calls on Turn 1 or mid-loop; promising `"qua bảng chọn bên dưới"` without calling `ask_question`; drifting outside `Single-Unit Lock` / `Part Lock`; ignoring `"nếu verified hãy dừng"` in `Other`; skipping `Zero Mental Math` in side sessions; exiting without `## Tổng kết phiên quiz`; `(Recommended)` or `"chọn nhiều đáp án"` in UI text.
+**Red Flags:** `0` `ask_question` calls on Turn 1 or mid-loop; ending a `Review Loop` turn on praise-only text awaiting `"tiếp tục"`; promising `"qua bảng chọn bên dưới"` without calling `ask_question`; verbatim replay of `error-bank` items; inventing a `Chapter Lock` enum or drifting outside a filtered error queue; drifting outside `Single-Unit Lock` / `Part Lock`; ignoring `"nếu verified hãy dừng"` in `Other`; skipping `Zero Mental Math` in side sessions; exiting without `## Tổng kết phiên quiz`; `(Recommended)` or `"chọn nhiều đáp án"` in UI text.
