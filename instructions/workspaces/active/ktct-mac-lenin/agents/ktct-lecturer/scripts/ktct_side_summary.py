@@ -136,32 +136,84 @@ def _is_standalone_stop_command(text: str) -> bool:
     return bool(_STANDALONE_STOP_RE.match(text))
 
 
+_CANONICAL_ERROR_TYPES = (
+    "Concept Confusion",
+    "Formula / Sign Error",
+    "Policy / Historical Slip",
+    "Keyword Trap",
+)
+
+
+_DIAG_STOP_RE = re.compile(
+    r"^(?:#{1,6}\s+(?:Tổng kết\b|Quiz Session Summary\b)|(?:Câu\s+\d+|Q\d+)\s*[:.]|[-*_]{3,}$)",
+    re.IGNORECASE,
+)
+
+
+def _collect_diagnosis_lines(lines: list[str], *, max_lines: int = 12) -> list[str]:
+    if not lines:
+        return []
+    collected = [lines[0]]
+    for ln in lines[1:max_lines]:
+        if _DIAG_STOP_RE.match(ln):
+            break
+        collected.append(ln)
+    return collected
+
+
+def _extract_canonical_paren_errors(header_lines: list[str]) -> str | None:
+    snippet = "\n".join(header_lines)
+    found: list[tuple[int, str]] = []
+    lowered = snippet.lower()
+    for canonical in _CANONICAL_ERROR_TYPES:
+        idx = lowered.find(canonical.lower())
+        if idx != -1:
+            found.append((idx, canonical))
+    if not found:
+        return None
+    found.sort(key=lambda item: item[0])
+    return " + ".join(label for _, label in found)
+
+
 def _parse_verdict_and_error(content: str) -> tuple[str | None, str | None, str]:
     lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
     if not lines:
         return None, None, ""
     head = lines[0]
     head_lower = head.lower()
+    head_clean = re.sub(r"^[`*_#\s]+", "", head_lower)
 
     verdict: str | None = None
     if "đúng một phần" in head_lower:
         verdict = "partial"
     elif "chưa chắc" in head_lower:
         verdict = "unsure"
-    elif any(neg in head_lower for neg in ("chưa chuẩn xác", "không chuẩn xác", "chưa đúng", "không đúng", "sai", "vấp bẫy")) or "❌" in head:
-        verdict = "incorrect"
-    elif "chuẩn xác" in head_lower or "✅" in head:
+    elif "⚠️" in head:
+        verdict = "partial"
+    elif (
+        head_clean.startswith(("chuẩn xác", "correct"))
+        or ("✅" in head and "❌" not in head)
+    ):
         verdict = "correct"
+    elif (
+        "❌" in head
+        or any(neg in head_lower for neg in ("chưa chuẩn xác", "không chuẩn xác", "chưa đúng", "không đúng", "vấp bẫy"))
+        or re.match(r"^(?:sai(?:\s+rồi)?|incorrect)(?:\b|[:—(\s])", head_clean)
+    ):
+        verdict = "incorrect"
 
     if verdict is None:
         return None, None, ""
 
+    diag_lines = _collect_diagnosis_lines(lines, max_lines=12)
     err_match = re.search(
         r"(?:Loại\s+lỗi|Lỗi|Error\s+type)\s*[*]*\s*:\s*[*]*\s*(?:`([^`]+)`|([^—|\n*)]+))",
-        "\n".join(lines[:8]),
+        "\n".join(diag_lines),
         flags=re.IGNORECASE,
     )
     error_type = (err_match.group(1) or err_match.group(2) or "").strip() if err_match else None
+    if not error_type and verdict in {"partial", "incorrect"}:
+        error_type = _extract_canonical_paren_errors(diag_lines)
     return verdict, (error_type or None), head
 
 

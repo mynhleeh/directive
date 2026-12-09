@@ -347,3 +347,71 @@ def test_prefers_transcript_full_over_truncated_transcript_for_session_id(tmp_pa
     assert res_dir["transcript_path"].endswith("transcript_full.jsonl")
     assert "`verified`" in (res_dir["mastery_verdict"] or "")
 
+
+def test_positive_diagnosis_containing_sai_and_parenthesized_error_tags(tmp_path):
+    jsonl = _write_jsonl(
+        tmp_path / "pos_sai.jsonl",
+        [
+            {"type": "USER_INPUT", "content": "quiz C6 P2-K6"},
+            _ask_turn("Q1: Đặc trưng tự chủ?"),
+            _generic_answer("Không bị lệ thuộc đường lối"),
+            _ask_turn_graded(
+                "Q2: Cách mạng công nghiệp là nhảy vọt yếu tố nào?",
+                "**Chuẩn xác ✅** — Đúng bản chất. Ba phương án kia sai vì tự cung tự cấp làm suy yếu nội lực.",
+            ),
+            _generic_answer("Hình thức sở hữu TLSX"),
+            _ask_turn_graded(
+                "Q3: Phân biệt yếu tố sai?",
+                "**Sai ❌** (`Concept Confusion` + `Keyword Trap` — `P1-K5`) — Nhầm LLSX với QHSX.",
+            ),
+            _generic_answer("Suy nghĩ lại"),
+            {
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [],
+                "content": "**`Chuẩn xác ✅`** (`P1-K1` — Không phải sai lầm)\n\n## Tổng kết phiên quiz",
+            },
+        ],
+    )
+    res = ktct_side_summary.summarize_side_session(jsonl)
+    assert res["counts"] == {"correct": 2, "partial": 0, "incorrect": 1, "unsure": 0, "skipped": 0, "stopped": 0}
+    assert res["error_types"] == {"Concept Confusion + Keyword Trap": 1}
+    assert res["missed_items"][0]["error_type"] == "Concept Confusion + Keyword Trap"
+
+
+def test_wrapped_diagnosis_beyond_three_lines_and_summary_tag_isolation(tmp_path):
+    jsonl = _write_jsonl(
+        tmp_path / "wrapped_diag.jsonl",
+        [
+            {"type": "USER_INPUT", "content": "quiz C2 P2-K2"},
+            _ask_turn("Q1: Tính tỷ suất giá trị thặng dư khi kéo dài ngày lao động?"),
+            _generic_answer("Giữ nguyên m'"),
+            _ask_turn_graded(
+                "Q2: Công thức giá trị mới?",
+                "**Chưa chuẩn xác ❌**\n"
+                "Đáp án bạn chọn đang giữ nguyên tỷ lệ cũ.\n"
+                "- Bản chất: Khi thời gian lao động thặng dư tăng thêm t' thay đổi trực tiếp.\n"
+                "- Lưu ý dấu hiệu: Câu hỏi đổi từ NSLĐ sang kéo dài ngày lao động.\n"
+                "- Nhãn chuẩn (`Formula / Sign Error` + `Keyword Trap` — `P2-K2`) — Cần tính lại `m' = t'/t`.",
+            ),
+            _generic_answer("Ghi nhầm kết luận"),
+            {
+                "type": "PLANNER_RESPONSE",
+                "tool_calls": [],
+                "content": (
+                    "**Sai ❌**\n"
+                    "Chưa đối chiếu đúng điều kiện.\n\n"
+                    "## Tổng kết phiên quiz **`P2-K2`**\n\n"
+                    "- Các lỗi chính: Q1 (`Concept Confusion`) — nhắc lại bài cũ.\n"
+                    "- **Phán quyết kiểm chứng:** `in-progress`"
+                ),
+            },
+        ],
+    )
+    res = ktct_side_summary.summarize_side_session(jsonl)
+    assert res["counts"] == {"correct": 0, "partial": 0, "incorrect": 2, "unsure": 0, "skipped": 0, "stopped": 0}
+    assert res["missed_items"][0]["error_type"] == "Formula / Sign Error + Keyword Trap"
+    assert res["missed_items"][1]["error_type"] is None
+    assert res["error_types"] == {"Formula / Sign Error + Keyword Trap": 1}
+
+
+
