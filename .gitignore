@@ -16,3 +16,8 @@ canvas-fonts/
 *.tmp
 
 docs/superpowers/
+
+# Local agent configuration
+/.claude/
+/.codex/
+/AGENTS.md
