@@ -3337,6 +3337,54 @@
       "agents_sha256": "00b3751db627bc90cc53fe37a9af8194077eac9ce0e16491368655ddd6bbb44b",
       "claude_sha256": "00b3751db627bc90cc53fe37a9af8194077eac9ce0e16491368655ddd6bbb44b"
     },
+    "skills/deep-system-optimizer/SKILL.md": {
+      "agents_path": ".agents/skills/deep-system-optimizer/SKILL.md",
+      "claude_path": ".claude/skills/deep-system-optimizer/SKILL.md",
+      "agents_sha256": "f93a351232e73390fb75c47e81606c9845936f77f4b37c005380cb974c51daee",
+      "claude_sha256": "f93a351232e73390fb75c47e81606c9845936f77f4b37c005380cb974c51daee"
+    },
+    "skills/deep-system-optimizer/evals/evals.json": {
+      "agents_path": ".agents/skills/deep-system-optimizer/evals/evals.json",
+      "claude_path": ".claude/skills/deep-system-optimizer/evals/evals.json",
+      "agents_sha256": "1ffc4d4ea61640e1cd8176e4fbe44c6fd5c3f3218ec2841a09fa223651df1b9d",
+      "claude_sha256": "1ffc4d4ea61640e1cd8176e4fbe44c6fd5c3f3218ec2841a09fa223651df1b9d"
+    },
+    "skills/deep-system-optimizer/references/autonomous-and-readonly-contract.md": {
+      "agents_path": ".agents/skills/deep-system-optimizer/references/autonomous-and-readonly-contract.md",
+      "claude_path": ".claude/skills/deep-system-optimizer/references/autonomous-and-readonly-contract.md",
+      "agents_sha256": "f96293f2174590f9b7926d06abbe70f1177c46119c46398406dc32b4344ece7b",
+      "claude_sha256": "f96293f2174590f9b7926d06abbe70f1177c46119c46398406dc32b4344ece7b"
+    },
+    "skills/deep-system-optimizer/references/domain-lenses.md": {
+      "agents_path": ".agents/skills/deep-system-optimizer/references/domain-lenses.md",
+      "claude_path": ".claude/skills/deep-system-optimizer/references/domain-lenses.md",
+      "agents_sha256": "c5f60eed407d53f87c44b6e39a1d91c4eb3446711bd8367df86f8958989e2f04",
+      "claude_sha256": "c5f60eed407d53f87c44b6e39a1d91c4eb3446711bd8367df86f8958989e2f04"
+    },
+    "skills/deep-system-optimizer/references/output-schemas-and-dashboard.md": {
+      "agents_path": ".agents/skills/deep-system-optimizer/references/output-schemas-and-dashboard.md",
+      "claude_path": ".claude/skills/deep-system-optimizer/references/output-schemas-and-dashboard.md",
+      "agents_sha256": "f5d88e08ff7cfd571373ed178940e4eb0fee1864e041e60185f01970ffe853fd",
+      "claude_sha256": "f5d88e08ff7cfd571373ed178940e4eb0fee1864e041e60185f01970ffe853fd"
+    },
+    "skills/deep-system-optimizer/references/subagent-and-sandbox-protocol.md": {
+      "agents_path": ".agents/skills/deep-system-optimizer/references/subagent-and-sandbox-protocol.md",
+      "claude_path": ".claude/skills/deep-system-optimizer/references/subagent-and-sandbox-protocol.md",
+      "agents_sha256": "b149d509ced0610d639e1f5fb29578626f26b76fc0702c0210403d2c1cace2c9",
+      "claude_sha256": "b149d509ced0610d639e1f5fb29578626f26b76fc0702c0210403d2c1cace2c9"
+    },
+    "skills/deep-system-optimizer/scripts/burn_engine.py": {
+      "agents_path": ".agents/skills/deep-system-optimizer/scripts/burn_engine.py",
+      "claude_path": ".claude/skills/deep-system-optimizer/scripts/burn_engine.py",
+      "agents_sha256": "2a7386dc4bbd9be376c9df974c00732ea5501a5a9e9942f87ae1c2eadb0ac1b7",
+      "claude_sha256": "2a7386dc4bbd9be376c9df974c00732ea5501a5a9e9942f87ae1c2eadb0ac1b7"
+    },
+    "skills/deep-system-optimizer/tests/test_burn_engine.py": {
+      "agents_path": ".agents/skills/deep-system-optimizer/tests/test_burn_engine.py",
+      "claude_path": ".claude/skills/deep-system-optimizer/tests/test_burn_engine.py",
+      "agents_sha256": "f890660ea917eba005cf371af0493d76fc4ef1b13d7a44466c5f8d76d2f10727",
+      "claude_sha256": "f890660ea917eba005cf371af0493d76fc4ef1b13d7a44466c5f8d76d2f10727"
+    },
     "skills/deepchem/SKILL.md": {
       "agents_path": ".agents/skills/deepchem/SKILL.md",
       "claude_path": ".claude/skills/deepchem/SKILL.md",
