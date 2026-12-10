@@ -34,6 +34,14 @@ Mandatory behavioral invariants governing every agent operating in a managed wor
 7. **[R7] Bidirectional Lifecycle Synchronization (Two-Way Ripple):**
    Maintain consistency across `Requirements <-> Analysis/Models <-> Design/Schemas <-> Implementation <-> Tests & Docs`. On every edit, inspect both upstream specs (updating them if implementation reveals a gap or flaw) and downstream derivatives (propagating approved spec changes to models, schemas, code, tests, and documentation).
 
+### Autonomous Read-Only External-Output Waiver
+
+Interactive confirmation pauses (`R1` turn-by-turn checkpoints, `R2` Clarify Gate, and `R6`'s bar against writing unconfirmed assumptions into deliverables) are waived **only** when all `3` conditions hold simultaneously:
+
+1. The user explicitly invokes an autonomous read-only audit or optimization skill (`deep-system-optimizer` or equivalent explicit autonomous request).
+2. Every targeted input/source directory remains strictly immutable (`0` file mutations and `0` injected cache artifacts such as `__pycache__/` or `.pytest_cache/`).
+3. All generated outputs stay confined inside an external `<output_dir>` outside `<source_dir>`, with unconfirmed assumptions explicitly tagged `[ASSUMPTION]` or `[NEEDS_HUMAN_DECISION]` (`0` forged `"User approved"` claims) and `R3` Evidence Before Assertion plus external-mutation gates preserved intact.
+
 ## 2. Workspace Safety Boundaries
 
 Chat delivery order, anti-filler prose defaults, and citation placement belong exclusively to `chat-issue-presentation.rule.md`. This charter enforces workspace integrity only:
@@ -57,7 +65,7 @@ When two active rules conflict, apply the higher-ranking authority and report th
 
 | Priority | Authority | Rationale |
 | --- | --- | --- |
-| 1 | Explicit user instruction (R4), within project invariants | User holds final scope and style authority |
+| 1 | Explicit user instruction (R4), within project invariants (including the Autonomous Read-Only External-Output Waiver when all 3 conditions hold) | User holds final scope and style authority |
 | 2 | R2 and R6 of `core-collaboration-charter.rule.md` | Grounding and reasoning protect correctness |
 | 3 | R1, R3, R5, R7 of `core-collaboration-charter.rule.md` | Incremental unit discipline, evidence, language, and sync |
 | 4 | `chat-issue-presentation.rule.md` (Chat Plane); `markdown-formatting-and-layout.rule.md` and `file-folder-organization.rule.md` (File Plane) | Chat presentation order vs. physical file structure across disjoint planes |

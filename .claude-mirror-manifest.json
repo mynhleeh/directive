@@ -22,8 +22,8 @@
     "rules/core-collaboration-charter.rule.md": {
       "agents_path": ".agents/rules/core-collaboration-charter.rule.md",
       "claude_path": ".claude/rules/core-collaboration-charter.rule.md",
-      "agents_sha256": "d7117d018582e7ff01e8126fc6ed1fbd8ca8e2e9c130c563fcde901d83de0daf",
-      "claude_sha256": "defd00635e0d0bcd67b8b71ec97926715caa1b303eea3312e13c4f5d2b4edf01"
+      "agents_sha256": "718115784c3b78e96c05bbf53f6b1a2c84c4b5c832ae114db84bf628dd76630a",
+      "claude_sha256": "26035c1808cae9ef643228ea93281fd0f503f06d1ae49aee6a0778b56144be6d"
     },
     "rules/file-folder-organization.rule.md": {
       "agents_path": ".agents/rules/file-folder-organization.rule.md",
@@ -46,8 +46,8 @@
     "rules/task-workflow-and-construction.rule.md": {
       "agents_path": ".agents/rules/task-workflow-and-construction.rule.md",
       "claude_path": ".claude/rules/task-workflow-and-construction.rule.md",
-      "agents_sha256": "5983d23ec03fb246c70607db5c0d661351824f9c96c10bf78330737b0648637b",
-      "claude_sha256": "9b926e6744049fc7f3821319a2d76925fe6c6b45a1b819dc57729c4371c26d0e"
+      "agents_sha256": "4460a302bf112f4ed6f75ba55a6bfb4e6828c693851d50078c727000a32ff0d9",
+      "claude_sha256": "71801e7649f967cbaed68f34ee5df47d614b3ecf5e66e6bca424470b19817a68"
     },
     "rules/technical-writing-principles.rule.md": {
       "agents_path": ".agents/rules/technical-writing-principles.rule.md",

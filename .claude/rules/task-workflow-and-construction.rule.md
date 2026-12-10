@@ -13,7 +13,7 @@ Standard execution pipeline for any task, integrating incremental scaffold-first
 ### Phase 1: Dynamic Skill Discovery & Orchestration
 
 1. **Dynamic Scan & `Read` Gate:** Scan available skill `description` fields dynamically at task start and at every phase boundary (`0` cached skill lists; use a workspace router utility only when total skills exceed harness context limits), and always read the selected `SKILL.md` via `Read` before executing its instructions.
-2. **Host Agent Precedence:** Apply the strongest-matching skill (`"Using [skill] to [purpose]"`), ensuring active host agent invariants, mode locks, and workspace rules strictly override delegated skill defaults regardless of install location.
+2. **Host Agent Precedence:** Apply the strongest-matching skill (`"Using [skill] to [purpose]"`), ensuring active host agent invariants, mode locks, and workspace rules strictly override delegated skill defaults regardless of install location. When all `3` conditions of the Autonomous Read-Only External-Output Waiver in `core-collaboration-charter.rule.md` hold, interactive pause gates defer to the invoked autonomous skill within its external `<output_dir>`.
 3. **Conflict & Off-Domain Suppression:** Do not invoke skills whose trigger conditions do not match or whose hardcoded paths/trackers conflict with active workspace state, and never invoke multi-agent orchestration skills automatically unless permitted under Section 3.
 
 ### Phase 2: Planning, Risk Class & Decision Gate
@@ -49,7 +49,7 @@ Applies whenever creating a new document, major section (`H2`/`H3`), or code mod
 1. **Step A - Knowledge Grounding:** Identify verified sources (Tier 1, Tier 3, or external) for the unit.
 2. **Step B - Scaffold Construction:** Emit only the skeletal headings and labeled placeholders declaring each unit's objective and completion boundary (exempt from the 1-unit limit because no body content is generated).
 3. **Step C - Scope Alignment:** Clarify boundaries, assumptions, and edge cases with the user.
-4. **Step D - Draft Preview Gate:** Present the single unit's concrete draft in chat or scratchpad for review. Never write Step E without explicit user approval of Step D.
+4. **Step D - Draft Preview Gate:** Present the single unit's concrete draft in chat or scratchpad for review. Never write Step E without explicit user approval of Step D (waived strictly inside an isolated `<output_dir>` under the Autonomous Read-Only External-Output Waiver).
 5. **Step E - Surgical Write:** Write at most 1 approved unit to the target file and execute verification.
 
 ### 2.2. Queue (FIFO) vs. Stack (LIFO) Dependency Ordering
