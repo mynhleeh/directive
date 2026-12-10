@@ -18,6 +18,5 @@ canvas-fonts/
 docs/superpowers/
 
 # Local agent configuration
-/.claude/
-/.codex/
-/AGENTS.md
+.claude/skills/
+.agents/skills/

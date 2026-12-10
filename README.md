@@ -97,8 +97,10 @@ Target `.agents/` workspaces are designed, adapted, deployed, and harvested back
 ```bash
 python instructions/scripts/generate_skill_index.py --write
 python instructions/scripts/generate_skill_index.py --check
-python -m pytest instructions/scripts/tests/test_generate_skill_index.py -v
+python -m pytest -q
 ```
+
+`pytest.ini` scopes the default test run to `instructions/scripts/tests` and `.codex/hooks`, so a bare `pytest` skips the vendored `external/` trees.
 
 ### Frontmatter Convention
 
