@@ -1408,4 +1408,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    successor = Path(__file__).resolve().parents[2] / "agent-harness-sync/scripts/sync_claude_mirror.py"
+    if successor.is_file():
+        import runpy
+        runpy.run_path(str(successor), run_name="__main__")
+    else:
+        raise SystemExit(main())

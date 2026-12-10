@@ -21,7 +21,7 @@ compatibility: "Python 3.10+ standard library; platform-agnostic across agent ha
 Activate when the user points to a repository, `.agents/` workspace, knowledge vault, or data folder (or invokes `/deep-system-optimizer`) asking for deep unattended auditing, token/quota utilization, system-wide improvement proposals, or multi-session resumable optimization.
 
 - Keywords: `"đốt token"`, `"burn quota"`, `"idle tokens"`, `"unattended"`, `"deep audit"`, `"tối ưu hệ thống"`, `"resumable"`, `"read-only audit"`.
-- **Do NOT activate for:** interactive coding/PR edits directly on source files, single-bug troubleshooting without full-system optimization intent, interactive quizzing/tutoring (`mastery-loop`, `tech-mentor`), or standalone `.agents/` <-> `.claude/` mirror maintenance (`harness-mirror-sync`).
+- **Do NOT activate for:** interactive coding/PR edits directly on source files, single-bug troubleshooting without full-system optimization intent, interactive quizzing/tutoring (`mastery-loop`, `tech-mentor`), or standalone `.agents/` <-> `.claude/` mirror maintenance (`agent-harness-sync`).
 
 ## Overview
 

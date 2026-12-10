@@ -1,6 +1,6 @@
 ---
 name: harness-mirror-sync
-description: "Two-way .agents/ <-> .claude/ workspace synchronization and cross-harness frontmatter validation using a baseline hash manifest. Trigger whenever mirroring .agents/ and .claude/, resolving mirror conflicts, or validating agent, rule, and SKILL.md frontmatter across repositories. Do NOT trigger for designing new .agents/ workspace architectures or updating instructions/ catalogs."
+description: "Use when invoking the legacy harness-mirror-sync commands for Antigravity and Claude Code, or locating their agent-harness-sync successor."
 version: 1.0.0
 tags:
   - mirror
@@ -13,6 +13,8 @@ compatibility: "Python 3.10+ standard library (.agents/ and .claude/ repositorie
 ---
 
 # Harness Mirror Sync
+
+For Codex, native subagents, or multi-system source selection, follow the [agent-harness-sync workflow](../agent-harness-sync/SKILL.md) when installed. For standalone two-system installations, use the legacy commands below.
 
 Deterministic, manifest-driven two-way synchronization and frontmatter validation between `.agents/` (Antigravity) and `.claude/` (Claude Code) in any repository.
 

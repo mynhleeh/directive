@@ -169,7 +169,7 @@ Summarize the exact file map (`<target_dir>/.agents/...`), mode contracts, rule/
 
 1. Deploy `<target_dir>/.agents/` directly via surgical file authoring and domain adaptation for tailored agents, rules, and helper scripts, copying only explicitly approved local/vendored skill families (and using native `git submodule` commands if managing `external/` repositories).
 2. If tracking an active coupled bundle or registering reusable artifacts inside `directive/`, update the corresponding `INDEX.md` catalog(s) while keeping unrelated entries intact and keeping live active copies to at most `2` (`target` <-> `instructions/workspaces/active/`).
-3. Run verification (`pytest`, script smoke checks, frontmatter/schema validation and `.claude/` mirror parity by delegating to the `harness-mirror-sync` skill `--validate` and `--check` when `.claude/` is present or requested, plus stale/conflict sweeps) and report exact observed outputs before claiming completion.
+3. Run verification (`pytest`, script smoke checks, frontmatter/schema validation and `.claude/` mirror parity by delegating to the `agent-harness-sync` skill `--validate` and `--check` when `.claude/` is present or requested, plus stale/conflict sweeps) and report exact observed outputs before claiming completion.
 
 ## [CORE DESIGN 7] Mode 3 Pipeline: `HARVEST & ARCHIVE`
 

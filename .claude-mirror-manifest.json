@@ -4,8 +4,8 @@
     "agents/directive-architect/agent.md": {
       "agents_path": ".agents/agents/directive-architect/agent.md",
       "claude_path": ".claude/agents/directive-architect/agent.md",
-      "agents_sha256": "ab292bbaaf4b2f14c5ba2c1f21179fa467a3ff1a5e8aea307bfc3eb856098b84",
-      "claude_sha256": "7da14fa4d2496eb52cb86a6af0f656fb7bbb484ae447218b30069418294478c8"
+      "agents_sha256": "d98f3da138c12613e451dd85edffec02476442b01caa142394f0a00d97a9ec27",
+      "claude_sha256": "c3ece01565f809a72d61cefc0d736839b71ef5b7f1567b9a34282980a124ccc3"
     },
     "rules/chat-issue-presentation.rule.md": {
       "agents_path": ".agents/rules/chat-issue-presentation.rule.md",
@@ -246,6 +246,48 @@
       "claude_path": ".claude/skills/aeon/references/transformations.md",
       "agents_sha256": "de39470cc17df1293bbc2772013261ca1ff28fd780176f77114760488f933c54",
       "claude_sha256": "de39470cc17df1293bbc2772013261ca1ff28fd780176f77114760488f933c54"
+    },
+    "skills/agent-harness-sync/SKILL.md": {
+      "agents_path": ".agents/skills/agent-harness-sync/SKILL.md",
+      "claude_path": ".claude/skills/agent-harness-sync/SKILL.md",
+      "agents_sha256": "93e720ad3b68df5deddede2a20bdacbbebd155ad19d2318630e5131d0621c78f",
+      "claude_sha256": "93e720ad3b68df5deddede2a20bdacbbebd155ad19d2318630e5131d0621c78f"
+    },
+    "skills/agent-harness-sync/references/decisions.md": {
+      "agents_path": ".agents/skills/agent-harness-sync/references/decisions.md",
+      "claude_path": ".claude/skills/agent-harness-sync/references/decisions.md",
+      "agents_sha256": "ef4d01c7c228872ad116c7e96c0beeb79041e58a193cfada3e8b87e65dab3d32",
+      "claude_sha256": "ef4d01c7c228872ad116c7e96c0beeb79041e58a193cfada3e8b87e65dab3d32"
+    },
+    "skills/agent-harness-sync/references/schema-and-tool-mapping.md": {
+      "agents_path": ".agents/skills/agent-harness-sync/references/schema-and-tool-mapping.md",
+      "claude_path": ".claude/skills/agent-harness-sync/references/schema-and-tool-mapping.md",
+      "agents_sha256": "73c029b4937f0003190fd2d46e68214f7f7dd2cd3880cec4936e30b5251ffea4",
+      "claude_sha256": "73c029b4937f0003190fd2d46e68214f7f7dd2cd3880cec4936e30b5251ffea4"
+    },
+    "skills/agent-harness-sync/scripts/codex_agents.py": {
+      "agents_path": ".agents/skills/agent-harness-sync/scripts/codex_agents.py",
+      "claude_path": ".claude/skills/agent-harness-sync/scripts/codex_agents.py",
+      "agents_sha256": "89c0177f2f03f36c2db39a35963fb2f8be4923a7e7731f1c6e11b7a37abe1121",
+      "claude_sha256": "89c0177f2f03f36c2db39a35963fb2f8be4923a7e7731f1c6e11b7a37abe1121"
+    },
+    "skills/agent-harness-sync/scripts/sync_claude_mirror.py": {
+      "agents_path": ".agents/skills/agent-harness-sync/scripts/sync_claude_mirror.py",
+      "claude_path": ".claude/skills/agent-harness-sync/scripts/sync_claude_mirror.py",
+      "agents_sha256": "e02c9a424c3e67ad05a6fa4c9cf97851f9ce177af5dfd06a1c14c777f05ed009",
+      "claude_sha256": "e02c9a424c3e67ad05a6fa4c9cf97851f9ce177af5dfd06a1c14c777f05ed009"
+    },
+    "skills/agent-harness-sync/scripts/sync_harness.py": {
+      "agents_path": ".agents/skills/agent-harness-sync/scripts/sync_harness.py",
+      "claude_path": ".claude/skills/agent-harness-sync/scripts/sync_harness.py",
+      "agents_sha256": "d69254f68b4ed7f470cdcc9ca6cbda2f145dc6bf631a2c9aed30c6bce2f99a92",
+      "claude_sha256": "d69254f68b4ed7f470cdcc9ca6cbda2f145dc6bf631a2c9aed30c6bce2f99a92"
+    },
+    "skills/agent-harness-sync/tests/test_sync_harness.py": {
+      "agents_path": ".agents/skills/agent-harness-sync/tests/test_sync_harness.py",
+      "claude_path": ".claude/skills/agent-harness-sync/tests/test_sync_harness.py",
+      "agents_sha256": "90c31a5425e6943929c169b88ffc40ff504d164186eae11a4393e354483827d2",
+      "claude_sha256": "90c31a5425e6943929c169b88ffc40ff504d164186eae11a4393e354483827d2"
     },
     "skills/algorithmic-art/LICENSE.txt": {
       "agents_path": ".agents/skills/algorithmic-art/LICENSE.txt",
@@ -3340,8 +3382,8 @@
     "skills/deep-system-optimizer/SKILL.md": {
       "agents_path": ".agents/skills/deep-system-optimizer/SKILL.md",
       "claude_path": ".claude/skills/deep-system-optimizer/SKILL.md",
-      "agents_sha256": "f93a351232e73390fb75c47e81606c9845936f77f4b37c005380cb974c51daee",
-      "claude_sha256": "f93a351232e73390fb75c47e81606c9845936f77f4b37c005380cb974c51daee"
+      "agents_sha256": "04ddf3c888d6169b807bcaaa1165139cfd199f4c25bf2bbfc6b0d9ad6d89ffb6",
+      "claude_sha256": "04ddf3c888d6169b807bcaaa1165139cfd199f4c25bf2bbfc6b0d9ad6d89ffb6"
     },
     "skills/deep-system-optimizer/evals/evals.json": {
       "agents_path": ".agents/skills/deep-system-optimizer/evals/evals.json",
@@ -3358,8 +3400,8 @@
     "skills/deep-system-optimizer/references/domain-lenses.md": {
       "agents_path": ".agents/skills/deep-system-optimizer/references/domain-lenses.md",
       "claude_path": ".claude/skills/deep-system-optimizer/references/domain-lenses.md",
-      "agents_sha256": "c5f60eed407d53f87c44b6e39a1d91c4eb3446711bd8367df86f8958989e2f04",
-      "claude_sha256": "c5f60eed407d53f87c44b6e39a1d91c4eb3446711bd8367df86f8958989e2f04"
+      "agents_sha256": "552364ffbf85b429dd960e58b4344803d52c38adacd96e6b3874a133ec210afe",
+      "claude_sha256": "552364ffbf85b429dd960e58b4344803d52c38adacd96e6b3874a133ec210afe"
     },
     "skills/deep-system-optimizer/references/output-schemas-and-dashboard.md": {
       "agents_path": ".agents/skills/deep-system-optimizer/references/output-schemas-and-dashboard.md",
@@ -5356,8 +5398,8 @@
     "skills/harness-mirror-sync/SKILL.md": {
       "agents_path": ".agents/skills/harness-mirror-sync/SKILL.md",
       "claude_path": ".claude/skills/harness-mirror-sync/SKILL.md",
-      "agents_sha256": "1cccc39eac742d757e1d52d9a551a079bb67c64542445639a680e8baa88b7788",
-      "claude_sha256": "1cccc39eac742d757e1d52d9a551a079bb67c64542445639a680e8baa88b7788"
+      "agents_sha256": "8cf55875f1cd5f8c1b06b5667e2dfea97431c1f5828d7f33dbd4f3ea08a0b83f",
+      "claude_sha256": "8cf55875f1cd5f8c1b06b5667e2dfea97431c1f5828d7f33dbd4f3ea08a0b83f"
     },
     "skills/harness-mirror-sync/references/schema-and-tool-mapping.md": {
       "agents_path": ".agents/skills/harness-mirror-sync/references/schema-and-tool-mapping.md",
@@ -5368,8 +5410,8 @@
     "skills/harness-mirror-sync/scripts/sync_claude_mirror.py": {
       "agents_path": ".agents/skills/harness-mirror-sync/scripts/sync_claude_mirror.py",
       "claude_path": ".claude/skills/harness-mirror-sync/scripts/sync_claude_mirror.py",
-      "agents_sha256": "b1c7cf3f91c49e5d2b0f83e7aeb089437df86364c628ae4aae7b72a209dfcb10",
-      "claude_sha256": "b1c7cf3f91c49e5d2b0f83e7aeb089437df86364c628ae4aae7b72a209dfcb10"
+      "agents_sha256": "9d1abf80aea24b0fe56d024f98b3a4f9d9a3182fd067ea9e857bb254a3115538",
+      "claude_sha256": "9d1abf80aea24b0fe56d024f98b3a4f9d9a3182fd067ea9e857bb254a3115538"
     },
     "skills/harness-mirror-sync/tests/test_sync_claude_mirror.py": {
       "agents_path": ".agents/skills/harness-mirror-sync/tests/test_sync_claude_mirror.py",
