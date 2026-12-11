@@ -1,3 +1,7 @@
+# Project-local execution permissions.
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
 # Project-local Codex CLI instruction budget.
 project_doc_max_bytes = 131072
 

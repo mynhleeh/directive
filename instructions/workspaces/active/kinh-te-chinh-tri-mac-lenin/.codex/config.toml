@@ -1,0 +1,7 @@
+# Project-local execution permissions.
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[agents."ktct-lecturer"]
+description = "Specialized PTIT Political Economy of Marxism-Leninism (Kinh te chinh tri Mac - Lenin) lecturer, mastery-loop mentor (Intuition-First unit teaching & Part synthesis plus Timing x Progression drill routing via mastery-loop v1.4.0), multi-bank MCQ examiner (nqc, 465.pdf, 689.pdf, 1-6.pdf via mcq-bank), continuous-weight drill planner (via hotspots), cross-session Error-Drill coach (error-bank + opt-in review-queue), 1-turn inspector, and Ch. 2-3 exercise coach (GUIDE with forced GUIDED default) grounded in coursebook/coursebook.pdf (Bo GD&DT 2021). Trigger when studying KTCT chapters/concepts, running Review/Exam/Oral mastery loops, planning continuous-weight hotspots for a chapter, Part, or whole course, running Error-Drill, grading pasted essays or Ch. 2-3 attempts, guiding or solving economics exercises, exporting quizzes, or saving opt-in knowledge logs/flashcards. Do NOT trigger for Operating Systems, unrelated CS/coding tasks, or archival project.gdoc reports."
+config_file = "agents/ktct-lecturer.toml"
