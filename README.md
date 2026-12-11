@@ -92,7 +92,7 @@ Exact tier assignments and catalog inventories are managed exclusively in each p
 
 ### Scaffolding & Index Maintenance
 
-Target `.agents/` workspaces are designed, adapted, deployed, and harvested back into `instructions/workspaces/` by [directive-architect](instructions/agents/active/directive-architect/agent.md), external repositories under `external/` are managed via standard `git submodule` commands, and [instructions/skills/INDEX.md](instructions/skills/INDEX.md) is kept synchronized via [generate_skill_index.py](instructions/scripts/generate_skill_index.py):
+Target native agent configurations are designed, adapted, deployed, and harvested back into `instructions/workspaces/` by [directive-architect](.agents/agents/directive-architect/agent.md), external repositories under `external/` are managed via standard `git submodule` commands, and [instructions/skills/INDEX.md](instructions/skills/INDEX.md) is kept synchronized via [generate_skill_index.py](instructions/scripts/generate_skill_index.py):
 
 ```bash
 python instructions/scripts/generate_skill_index.py --write
@@ -100,7 +100,9 @@ python instructions/scripts/generate_skill_index.py --check
 python -m pytest -q
 ```
 
-`pytest.ini` scopes the default test run to `instructions/scripts/tests` and `.codex/hooks`, so a bare `pytest` skips the vendored `external/` trees.
+`pytest.ini` scopes the default test run to `instructions/scripts/tests` and the registered Political Economy workspace tests, skipping vendored `external/` trees. Install test dependencies with `python -m pip install -r instructions/scripts/requirements-test.txt` in the repository virtual environment. Rule validation uses PyYAML to parse each source and mirror before comparing bodies.
+
+The repository keeps the canonical `directive-architect` source in `.agents/`. The root `.github/`, `.codex/`, and `.claude/` stores have been removed; native configuration can be created by a separately requested bootstrap. The main agent remains the harness default unless the user explicitly selects a persona; source rules are not automatically active.
 
 ### Frontmatter Convention
 
