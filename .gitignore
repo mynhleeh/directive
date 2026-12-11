@@ -20,3 +20,4 @@ docs/superpowers/
 # Local agent configuration
 .claude/skills/
 .agents/skills/
+.github/skills/
