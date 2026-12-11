@@ -16,7 +16,12 @@ SCRIPT = Path(__file__).with_name("ktct_toolkit.py")
 
 
 def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, "-B", str(SCRIPT), *args], capture_output=True, text=True)
+    return subprocess.run(
+        [sys.executable, "-B", str(SCRIPT), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
 
 
 def test_quiz_exporter_csv_and_validation(tmp_path):
@@ -276,4 +281,36 @@ def test_cli_mcq_bank_error_bank_and_review_queue(tmp_path):
         "--json",
     )
     assert rq_miss.returncode == 0 and json.loads(rq_miss.stdout)["due_count"] == 0
+
+
+def test_cli_mcq_bank_unit_and_balanced(tmp_path):
+    nqc_dir = tmp_path / "mcqs" / "nqc"
+    nqc_dir.mkdir(parents=True)
+    (nqc_dir / "chapter3.md").write_text(
+        "# Chương 3\n\nCâu 1: Tư bản bất biến là gì?\n*A. c\nB. v\n\n"
+        "Câu 2: Tư bản khả biến là gì?\nA. c\n*B. v\n",
+        encoding="utf-8",
+    )
+
+    unit = _run_cli("mcq-bank", "--root", str(tmp_path), "--sources", "nqc", "--unit", "C3 P1-K5", "--json")
+    assert unit.returncode == 0
+    assert json.loads(unit.stdout)["matched_count"] == 2
+
+    balanced = _run_cli(
+        "mcq-bank",
+        "--root",
+        str(tmp_path),
+        "--sources",
+        "nqc",
+        "--unit",
+        "C3 P1-K5",
+        "--balanced",
+        "--sample",
+        "2",
+        "--seed",
+        "1",
+        "--json",
+    )
+    assert balanced.returncode == 0
+    assert json.loads(balanced.stdout)["returned_count"] == 2
 

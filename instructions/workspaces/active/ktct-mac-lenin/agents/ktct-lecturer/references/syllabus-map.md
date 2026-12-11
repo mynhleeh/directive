@@ -97,6 +97,13 @@ python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py mcq-bank --root "." 
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py mcq-bank --root "." --sources 465,689 --query "địa tô" --limit 5 --json
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py nqc-bank --root "." --chapter 1 --sample 5 --seed 42 --json
 
+# 3b. Sample across banks for one unit. A bare unit ID requires --chapter.
+python -B .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py mcq-bank --root "." --include-unmapped --balanced --unit "C3 P1-K5" --sample 6 --seed 3 --json
+
+# 3c. Continuous-weight drill ordering (Progression = Cuốn chiếu vs Rải đều)
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py hotspots --root "." --chapter 2 --order sequential --json
+python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py hotspots --root "." --chapter 2 --order priority --sample 8 --stratified --seed 3 --format markdown
+
 # 4. Read logged errors and manage opt-in Leitner spaced-repetition queue (init only after consent)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py error-bank --root "." --chapter 3 --unit P2-K2 --json
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py review-queue due --root "." --limit 10 --json
@@ -111,6 +118,6 @@ python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py render-pages --file 
 # 7. Deterministic workday-shift calculation example
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py econ-calc --type surplus-value --t 4 --t-prime 4 --delta-workday 1 --labor-value-change-pct -25 --json
 
-# 8. Read-only side-question session summary ingestion
+# 8. On-demand drill session summary ingestion (learner returns to a prior drill)
 python .agents/agents/ktct-lecturer/scripts/ktct_toolkit.py side-summary --session <uuid_or_jsonl_path> --json
 ```

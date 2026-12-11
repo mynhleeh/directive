@@ -26,7 +26,7 @@ Catalog, lifecycle state, and source-trust classification for complete, domain-c
 | Workspace / Project | Description |
 | --- | --- |
 | [`operating-system`](active/operating-system/README.md) | PTIT Operating Systems lecturer (`v2.4.0`), kernel algorithm simulator, complete `LEARN` mode, and `Deep Mastery` `BFS+DFS` practice system |
-| [`ktct-mac-lenin`](active/ktct-mac-lenin/README.md) | PTIT Political Economy lecturer (`v2.8.0`), Dual-Session Main Teach & Part Synthesis <-> Side-Question unit/Part quiz (`mastery-loop v1.3.1`), 6-chapter local `P<part>-K<n>` map (Ch. `6` = `14` units), `mcq-bank` (`nqc`/`465`/`689`/`1-6`), `error-bank` & opt-in Leitner `review-queue`, `side-summary` CLI, and `econ-calc` |
+| [`ktct-mac-lenin`](active/ktct-mac-lenin/README.md) | PTIT Political Economy lecturer (`v2.9.0`), one continuous session with an explicit User Scope — teach then drill the same scope (`mastery-loop v1.4.0` Timing × Progression routing), continuous-weight `hotspots` drill ordering, 6-chapter local `P<part>-K<n>` map (Ch. `6` = `14` units), `mcq-bank` (`nqc`/`465`/`689`/`1-6`, `--unit`/`--balanced`), `error-bank` & opt-in Leitner `review-queue`, `side-summary` CLI, and `econ-calc` |
 
 ### Archived Workspaces
 

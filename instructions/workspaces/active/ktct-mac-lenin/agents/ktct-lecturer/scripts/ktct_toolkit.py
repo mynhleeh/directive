@@ -33,6 +33,7 @@ from ktct_error_bank import (
     query_error_bank,
     record_review_outcome,
 )
+from ktct_hotspots import compute_hotspots, render_markdown
 from ktct_mcq_bank import query_mcq_bank
 from ktct_nqc import query_nqc_bank
 from ktct_quiz import export_quiz
@@ -123,6 +124,8 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_mb.add_argument("--chapter", type=int, default=None)
     p_mb.add_argument("--include-unmapped", action="store_true")
     p_mb.add_argument("--query", default=None)
+    p_mb.add_argument("--unit", default=None, help="Unit scope like 'C3 P1-K5' (bare 'P1-K5' needs --chapter)")
+    p_mb.add_argument("--balanced", action="store_true", help="Deal sampled items round-robin across source banks")
     p_mb.add_argument("--limit", type=int, default=None)
     p_mb.add_argument("--sample", type=int, default=None)
     p_mb.add_argument("--seed", type=int, default=None)
@@ -136,6 +139,18 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_eb.add_argument("--sample", type=int, default=None)
     p_eb.add_argument("--seed", type=int, default=None)
     p_eb.add_argument("--json", action="store_true", dest="as_json")
+
+    p_hs = sub.add_parser("hotspots", help="Rank syllabus units by a continuous weight from logged errors, queue state, and bank inventory")
+    p_hs.add_argument("--root", required=True)
+    p_hs.add_argument("--chapter", type=int, default=None)
+    p_hs.add_argument("--part", type=int, default=None)
+    p_hs.add_argument("--order", choices=["priority", "sequential"], default="priority")
+    p_hs.add_argument("--sample", type=int, default=None)
+    p_hs.add_argument("--stratified", action="store_true")
+    p_hs.add_argument("--session", default=None)
+    p_hs.add_argument("--seed", type=int, default=None)
+    p_hs.add_argument("--format", dest="fmt", choices=["json", "markdown"], default="json")
+    p_hs.add_argument("--json", action="store_true", dest="as_json")
 
     p_rq = sub.add_parser("review-queue", help="Manage opt-in Leitner spaced-repetition queue in knowledge-logs/review-queue.json")
     rq_sub = p_rq.add_subparsers(dest="rq_action", required=True)
@@ -309,6 +324,8 @@ def _dispatch(args: argparse.Namespace) -> Any:
             limit=a.limit,
             sample=a.sample,
             seed=a.seed,
+            unit=a.unit,
+            balanced=a.balanced,
         ),
         "error-bank": lambda a: query_error_bank(
             a.root,
@@ -319,6 +336,16 @@ def _dispatch(args: argparse.Namespace) -> Any:
             seed=a.seed,
         ),
         "review-queue": _handle_review_queue,
+        "hotspots": lambda a: compute_hotspots(
+            a.root,
+            chapter=a.chapter,
+            part=a.part,
+            order=a.order,
+            sample=a.sample,
+            stratified=a.stratified,
+            session=a.session,
+            seed=a.seed,
+        ),
     }
     handler = handlers.get(args.command)
     if handler is None:
@@ -339,6 +366,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
     indent = 2 if getattr(args, "as_json", False) else None
+    if args.command == "hotspots" and args.fmt == "markdown":
+        print(render_markdown(result))
+        return 0
     print(json.dumps(result, ensure_ascii=False, indent=indent))
     return 0
 

@@ -221,3 +221,22 @@ def test_extended_unit_ids_ranges_comma_lists_and_failure_resets_sessions_passed
     due_type = get_due_items(tmp_path, error_type="keyword")
     assert due_type["due_count"] == 2
 
+
+def test_record_sets_last_session_and_keeps_reset_rule(tmp_path):
+    _write_sample_logs(tmp_path)
+    q_init = init_review_queue(tmp_path)
+    ch5_item = next(item for item in q_init["items"] if item["chapter"] == 5)
+    assert ch5_item["last_session"] is None
+    assert all(item["last_session"] is None for item in q_init["items"])
+
+    first = record_review_outcome(tmp_path, item_id=ch5_item["item_id"], outcome="correct", session="s1")
+    assert first["item"]["last_session"] == "s1"
+
+    second = record_review_outcome(tmp_path, item_id=ch5_item["item_id"], outcome="incorrect", session="s2")
+    assert second["item"]["last_session"] == "s2"
+    assert second["item"]["box"] == 1 and second["item"]["streak"] == 0
+    assert second["item"]["sessions_passed"] == [] and second["item"]["graduated"] is False
+
+    third = record_review_outcome(tmp_path, item_id=ch5_item["item_id"], outcome="correct")
+    assert third["item"]["last_session"] == "s2"
+

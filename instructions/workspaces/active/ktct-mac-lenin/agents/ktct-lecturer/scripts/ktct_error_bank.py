@@ -265,6 +265,7 @@ def _new_queue_entry(item: dict[str, Any], *, source: str) -> dict[str, Any]:
         "wrong_count": 1,
         "sessions_passed": [],
         "graduated": False,
+        "last_session": None,
         "last_reviewed": item.get("date") or date.today().isoformat(),
         "notes": [],
     }
@@ -438,6 +439,8 @@ def record_review_outcome(
         target["graduated"] = False
 
     target["last_reviewed"] = rev_date
+    if session and session.strip():
+        target["last_session"] = session.strip()
     if note and note.strip():
         notes = list(target.get("notes") or [])
         notes.append(f"{rev_date}: {note.strip()}")

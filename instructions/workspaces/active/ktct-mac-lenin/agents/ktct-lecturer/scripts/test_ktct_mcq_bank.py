@@ -221,6 +221,49 @@ def test_unsorted_lines_punctuation_inline_dual_options_stroked_underlines_and_4
     assert r16[2]["correct_answers"] == ["C"]
 
 
+def test_unit_filter_comma_or_and_balanced(tmp_path):
+    nqc_dir = tmp_path / "mcqs" / "nqc"
+    nqc_dir.mkdir(parents=True)
+    (nqc_dir / "chapter3.md").write_text(
+        "# Chương 3\n\nCâu 1: Tư bản bất biến là gì?\n*A. c\nB. v\n\n"
+        "Câu 2: Tư bản khả biến là gì?\nA. c\n*B. v\n\n"
+        "Câu 3: Địa tô tuyệt đối?\n*A. x\nB. y\n",
+        encoding="utf-8",
+    )
+
+    comma = query_mcq_bank(tmp_path, sources=["nqc"], query="tư bản bất biến,tư bản khả biến")
+    assert comma["matched_count"] == 2
+
+    with pytest.raises(ValueError):
+        query_mcq_bank(tmp_path, sources=["nqc"], unit="C3 P1-K5", chapter=2)
+
+    unit = query_mcq_bank(tmp_path, sources=["nqc"], unit="C3 P1-K5")
+    assert unit["matched_count"] == 2
+    assert all(question["chapter"] == 3 for question in unit["questions"])
+
+    bare = query_mcq_bank(tmp_path, sources=["nqc"], unit="P1-K5", chapter=3)
+    assert bare["matched_count"] == unit["matched_count"]
+
+    with pytest.raises(ValueError):
+        query_mcq_bank(tmp_path, sources=["nqc"], unit="C9 P9-K9")
+
+    zero_keyword = query_mcq_bank(tmp_path, sources=["nqc"], unit="C3 P1-K11")
+    assert zero_keyword["matched_count"] == 0 and zero_keyword["returned_count"] == 0
+
+    balanced = query_mcq_bank(tmp_path, sources=["nqc"], sample=2, seed=1, balanced=True)
+    assert balanced["returned_count"] == 2
+
+
+def test_balanced_sample_gives_small_bank_its_share():
+    items: list[dict[str, Any]] = [{"source_bank": "nqc", "question_number": n} for n in range(10)]
+    items += [{"source_bank": "689", "question_number": n} for n in range(2)]
+
+    picked = ktct_mcq_bank._balanced_sample(items, 4, seed=1)
+
+    assert len(picked) == 4
+    assert sum(1 for item in picked if item["source_bank"] == "689") == 2
+
+
 if __name__ == "__main__":
     live_root = Path(r"G:\My Drive\02-modules\kinh-te-chinh-tri-mac-lenin")
     res_all = query_mcq_bank(live_root)
