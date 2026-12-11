@@ -13,7 +13,7 @@ def test_codex_directives_are_independent_physical_copies():
         copy = target / rule.name
         assert copy.is_file()
         assert not copy.samefile(rule)
-        assert copy.read_text(encoding="utf-8") == rule.read_text(encoding="utf-8")
+        assert copy.read_bytes() == rule.read_bytes()
     original = ROOT / ".agents/agents/directive-architect/agent.md"
     role = ROOT / ".codex/directives/agents/directive-architect/agent.md"
     assert role.is_file()

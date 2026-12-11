@@ -73,7 +73,7 @@ def normalize_vscode_rule(ref: ArtifactRef, raw: bytes) -> NormalizedArtifact:
     return NormalizedArtifact("rule", Path(ref.path).stem, {
         "trigger": "glob", "paths": json.dumps(paths),
         "description": parsed.fields.get("description", ""),
-        "developer_instructions": parsed.body,
+        "developer_instructions": parsed.body.strip("\n") + "\n",
     }, None)
 
 
@@ -96,9 +96,15 @@ def render_vscode(ref: ArtifactRef, artifact: NormalizedArtifact, existing: byte
             raise ValueError("VS Code always-on or unsupported rule mapping is unverified")
         parsed = mirror.parse_markdown(existing.decode("utf-8")) if existing else None
         fields = dict(parsed.fields) if parsed else {}
-        fields.update(applyTo=", ".join(paths), description=artifact.fields.get("description", ""))
-        result = mirror.render_markdown(list(fields.items()), parsed.raw_blocks if parsed else {},
-                                        artifact.fields["developer_instructions"], parsed.eol if parsed else "\n")
+        body = artifact.fields["developer_instructions"]
+        description = mirror.resolve_rule_description(artifact.fields, fields, body, Path(ref.path).stem)
+        fields.update(applyTo=", ".join(paths), description=description)
+        result = mirror.render_markdown(
+            list(fields.items()),
+            parsed.raw_blocks if parsed else {},
+            mirror.rule_render_body(body),
+            parsed.eol if parsed else "\n",
+        )
         return result.encode("utf-8")
     if artifact.kind != "agent":
         raise ValueError(f"VS Code {artifact.kind} mapping is unverified")

@@ -1,8 +1,13 @@
 from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[3]
 BASE = ROOT / "instructions/rules/active"
+SKILLS = ROOT / "instructions/skills/active"
 RULES = sorted(p.name for p in BASE.glob("*.rule.md"))
 STORES = {
     ".agents": (ROOT / ".agents/rules", "{stem}.rule.md"),
@@ -10,6 +15,14 @@ STORES = {
     ".claude": (ROOT / ".claude/rules", "{stem}.rule.md"),
     ".github": (ROOT / ".github/instructions/rules", "{stem}.instructions.md"),
 }
+MECHANICS_MARKERS = [f"{store}/" for store in STORES] + [
+    "--decisions",
+    ".json",
+    "applyTo",
+    "`read_file`",
+    "`Read`",
+]
+CLI = "instructions/skills/active/agent-harness-sync/scripts/sync_harness.py"
 
 
 def _stem(name):
@@ -69,16 +82,6 @@ def test_base_is_byte_identical_to_agents():
 
 
 def test_rule_bodies_carry_no_harness_mechanics():
-    markers = [
-        ".github/",
-        ".claude/",
-        ".codex/",
-        "--decisions",
-        ".json",
-        "applyTo",
-        "`read_file`",
-        "`Read`",
-    ]
     filenames = [
         _stem(name) + suffix
         for name in RULES
@@ -88,17 +91,39 @@ def test_rule_bodies_carry_no_harness_mechanics():
     for name in RULES:
         for store in STORES:
             text = _body(_store_path(store, name))
-            for marker in markers + filenames:
+            for marker in MECHANICS_MARKERS + filenames:
                 if marker in text:
                     offenders.append(f"{store}/{name}: {marker}")
     assert offenders == []
 
 
-def test_rule_bodies_name_no_skill():
-    skills = sorted(
-        p.name for p in (ROOT / ".agents/skills").iterdir() if p.is_dir() and "-" in p.name
+def test_mechanics_markers_cover_every_store():
+    covered = {marker for marker in MECHANICS_MARKERS if marker.endswith("/")}
+    missing = {f"{store}/" for store in STORES} - covered
+    assert missing == set(), f"unchecked stores: {sorted(missing)}"
+
+
+def test_flag_markers_are_live_cli_flags():
+    source = (ROOT / CLI).read_text(encoding="utf-8")
+    for marker in MECHANICS_MARKERS:
+        if marker.startswith("--"):
+            assert marker in source, f"{marker} is not a live CLI flag"
+
+
+def test_skill_inventory_directory_is_tracked():
+    if not shutil.which("git"):
+        pytest.skip("git is unavailable")
+    proc = subprocess.run(
+        ["git", "-C", str(ROOT), "check-ignore", "-q", str(SKILLS)],
+        capture_output=True,
+        text=True,
     )
-    assert skills, "no hyphenated skill directories found; this guard would pass vacuously"
+    assert proc.returncode != 0, f"{SKILLS} is git-ignored; a clean checkout would fail"
+
+
+def test_rule_bodies_name_no_skill():
+    skills = sorted(p.name for p in SKILLS.iterdir() if p.is_dir())
+    assert skills, "no skill directories found; this guard would pass vacuously"
     offenders = []
     for name in RULES:
         for store in STORES:

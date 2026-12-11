@@ -65,5 +65,5 @@ When two active rules conflict, apply the higher-ranking authority and report th
 | 2 | R2 and R6 of `this charter` | Grounding and reasoning protect correctness |
 | 3 | R1, R3, R5, R7 of `this charter` | Incremental unit discipline, evidence, language, and sync |
 | 4 | `Chat Issue Presentation` (Chat Plane); `Markdown Formatting & Layout Standards` and `File and Folder Organization Rules` (File Plane) | Chat presentation order vs. physical file structure across disjoint planes |
-| 5 | Domain rules (`Knowledge Grounding & Source Attribution`, `Universal Technical Writing Principles`, `Clean Engineering & Testing Discipline`) | Sourcing, prose discipline, and engineering |
+| 5 | Domain rules (`Knowledge Grounding & Source Attribution`, `Universal Technical Writing and Engineering Documentation Principles`, `Clean Engineering & Testing Discipline`) | Sourcing, prose discipline, and engineering |
 | 6 | `Task Workflow & Construction Lifecycle` | Pipeline orchestration serving all rules above |

@@ -101,16 +101,13 @@ def normalize_agent(raw: bytes, system_id: str) -> NormalizedArtifact:
 
 def normalize_rule(ref: ArtifactRef, raw: bytes, system_id: str) -> NormalizedArtifact:
     trigger, paths, body = mirror.extract_canonical_rule(raw.decode("utf-8"), system_id)
-    if system_id == "agents":
-        description = mirror._parse_agents_rule(raw.decode("utf-8"))[2]
-    else:
-        description = mirror._derive_rule_description(body, Path(ref.path).stem)
     fields = {
         "trigger": trigger,
         "paths": json.dumps(paths),
-        "description": description,
         "developer_instructions": body,
     }
+    if system_id == "agents":
+        fields["description"] = mirror._parse_agents_rule(raw.decode("utf-8"))[2]
     return NormalizedArtifact("rule", Path(ref.path).stem, fields, None)
 
 
@@ -200,7 +197,8 @@ def render_rule(ref: ArtifactRef, artifact: NormalizedArtifact, existing: bytes 
     rendered_body = mirror.translate_body_tools(body, to_claude=system_id == "claude")
     if system_id == "agents":
         props = dict(parsed.fields) if parsed else {}
-        props.update(trigger=trigger, description=fields.get("description", ""))
+        description = mirror.resolve_rule_description(fields, props, body, Path(ref.path).stem)
+        props.update(trigger=trigger, description=description)
         if trigger == "glob":
             props["globs"] = paths
         else:
@@ -214,7 +212,7 @@ def render_rule(ref: ArtifactRef, artifact: NormalizedArtifact, existing: bytes 
     result = mirror.render_markdown(
         list(props.items()),
         parsed.raw_blocks if parsed else {},
-        rendered_body,
+        mirror.rule_render_body(rendered_body) if props else rendered_body.lstrip("\n"),
         parsed.eol if parsed else "\n",
         raw_inline=parsed.raw_inline if parsed else {},
     ).encode()

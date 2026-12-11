@@ -1886,6 +1886,45 @@ def test_vscode_project_guidance_cannot_map_back_to_rule(tmp_path):
     assert "unverified" in error.lower()
     assert not (tmp_path / target).exists()
 
+def test_vscode_rule_with_blank_line_after_frontmatter_maps_to_agents(tmp_path):
+    source = ".github/instructions/all.instructions.md"
+    target = ".agents/rules/all.rule.md"
+    put(tmp_path, source, "---\ndescription: Everywhere\napplyTo: '**'\n---\n\n# Always On\n\nApply everywhere.\n")
+    apply_vscode(tmp_path, source, target)
+    result = (tmp_path / target).read_text(encoding="utf-8")
+    assert result.endswith("---\n\n# Always On\n\nApply everywhere.\n")
+
+
+def test_rule_render_keeps_one_blank_line_after_frontmatter(tmp_path):
+    source = ".agents/rules/all.rule.md"
+    target = ".github/instructions/all.instructions.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs: '**'\ndescription: Everywhere\n---\n\n# Always On\n\nApply everywhere.\n")
+    apply_vscode(tmp_path, source, target)
+    result = (tmp_path / target).read_text(encoding="utf-8")
+    assert "\n---\n\n# Always On" in result
+
+
+def test_claude_rule_propagation_keeps_the_vscode_description(tmp_path):
+    source = ".claude/rules/docs.md"
+    target = ".github/instructions/docs.instructions.md"
+    put(tmp_path, source, "---\npaths: docs/**\n---\n\n# Docs\n\nReview docs.\n")
+    put(
+        tmp_path,
+        target,
+        "---\ndescription: Curated documentation rule\napplyTo: docs/**\n---\n\n# Docs\n\nReview docs.\n",
+    )
+    choices = put(
+        tmp_path,
+        "choices.json",
+        json.dumps({"systems": ["claude", "vscode"], "changes": [decision(tmp_path, source, target)]}),
+    )
+    cli(tmp_path, "apply", "--decisions", str(choices))
+    result = (tmp_path / target).read_text(encoding="utf-8")
+    assert "Curated documentation rule" in result
+    assert 'description: "Docs"' not in result
+    assert "Review docs." in result
+
+
 def test_claude_rule_round_trip_preserves_glob_and_always_on(tmp_path):
     always, claude_always = ".agents/rules/all.rule.md", ".claude/rules/all.md"
     scoped, claude_scoped = ".agents/rules/docs.rule.md", ".claude/rules/docs.md"

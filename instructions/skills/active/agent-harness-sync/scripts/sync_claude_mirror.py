@@ -437,6 +437,22 @@ def _derive_rule_description(body: str, fallback_name: str) -> str:
     return fallback_name or "Workspace rule"
 
 
+def rule_render_body(body: str) -> str:
+    """Separate rule frontmatter from the body with the single blank line every store uses."""
+    return "\n" + body.lstrip("\n")
+
+
+def resolve_rule_description(
+    fields: Dict[str, str], existing_fields: Dict[str, str], body: str, fallback_name: str
+) -> str:
+    """Prefer the source description, keep the destination's curated one, else derive a title."""
+    return (
+        fields.get("description")
+        or existing_fields.get("description")
+        or _derive_rule_description(body, fallback_name)
+    )
+
+
 def transform_rule_to_claude(agents_text: str, existing_claude_text: Optional[str] = None) -> str:
     """Convert an Antigravity rule (always_on or glob) into a Claude Code rule."""
     trigger_val, globs, _, parsed = _parse_agents_rule(agents_text)
