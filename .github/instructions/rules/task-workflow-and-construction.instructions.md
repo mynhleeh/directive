@@ -12,13 +12,13 @@ Standard execution pipeline for any task, integrating incremental scaffold-first
 ### Phase 0: Classification & Grounding
 
 1. Classify the request into one primary type: `SPECIFY`, `DESIGN`, `CODE`, `REVIEW`, `RESEARCH`, `EXPLAIN`, `MAINTAIN`, or `MIXED` (split `MIXED` into typed units).
-2. Resolve the active workspace scope (`ACTIVE_SCOPE`) and rank available grounding sources using the workspace's source hierarchy and attribution discipline.
+2. Resolve the active workspace scope (`ACTIVE_SCOPE`) and rank available grounding sources per the `Knowledge Grounding & Source Attribution` rule.
 3. If an authoritative source is missing or requirements are ambiguous, stop and ask 1 focused question per message (R2); otherwise proceed immediately.
 
 ### Phase 1: Dynamic Skill Discovery & Orchestration
 
-1. **Dynamic Scan & `read_file` Gate:** Scan available skill `description` fields dynamically at task start and at every phase boundary (`0` cached skill lists; use a workspace router utility only when total skills exceed harness context limits), and always read the selected `SKILL.md` via `read_file` before executing its instructions.
-2. **Host Agent Precedence:** Apply the strongest-matching skill (`"Using [skill] to [purpose]"`), ensuring active host agent invariants, mode locks, and workspace rules strictly override delegated skill defaults regardless of install location. When all `3` conditions of the autonomous read-only external-output waiver are met, interactive pause gates defer to the invoked autonomous skill within its external `<output_dir>`.
+1. **Dynamic Scan & Read Gate:** Scan available skill `description` fields dynamically at task start and at every phase boundary (`0` cached skill lists; use a workspace router utility only when total skills exceed harness context limits), and always read the selected `SKILL.md` in full before executing its instructions.
+2. **Host Agent Precedence:** Apply the strongest-matching skill (`"Using [skill] to [purpose]"`), ensuring active host agent invariants, mode locks, and workspace rules strictly override delegated skill defaults regardless of install location. When all `3` conditions of the Autonomous Read-Only External-Output Waiver in the `Core Collaboration Charter` hold, interactive pause gates defer to the invoked autonomous skill within its external `<output_dir>`.
 3. **Conflict & Off-Domain Suppression:** Do not invoke skills whose trigger conditions do not match or whose hardcoded paths/trackers conflict with active workspace state, and never invoke multi-agent orchestration skills automatically unless permitted under Section 3.
 
 ### Phase 2: Planning, Risk Class & Decision Gate
@@ -28,7 +28,7 @@ Standard execution pipeline for any task, integrating incremental scaffold-first
    - Low Risk: alters only formatting, cross-references, table alignment, or lint hygiene.
 2. Perform a Two-Way Ripple Check (R7) on every planned unit to identify upstream spec impacts and downstream derivative impacts.
 3. Request user plan approval before Phase 3 whenever the plan adds, removes, or renames an identifier or exceeds **3 units**. Small low-decision plans start immediately.
-4. Include 4 content elements whenever presenting an unsettled policy, formula, or scope choice: `(a) the issue to decide, (b) concrete numeric/date example, (c) candidate options and trade-offs, (d) grounded recommendation`. In chat, lead with plain language, keep the explanation concise, and place non-redundant evidence after the explanation. Never record a recommendation as a decision before user confirmation.
+4. Include 4 content elements whenever presenting an unsettled policy, formula, or scope choice: `(a) the issue to decide, (b) concrete numeric/date example, (c) candidate options and trade-offs, (d) grounded recommendation` (chat ordering and layout follow the `Chat Issue Presentation` rule). Never record a recommendation as a decision before user confirmation.
 
 ### Phase 3: Unit Execution Loop
 
@@ -39,7 +39,7 @@ Execute 1 unit per turn (R1), applying the Scaffold-First Construction Protocol 
 1. After all units finish, search the entire active workspace scope for every modified or deprecated identifier and term; unhandled matches MUST equal **0** (keep command + count as evidence).
 2. Report out-of-scope matches to the user without silently modifying unrelated files.
 3. On environments where POSIX `rg` or `awk` are unavailable in `PATH` (such as native Windows PowerShell), implement multi-file sweeps and parity checks using pure Python scripts or native shell utilities (`Select-String`) rather than failing on missing UNIX binaries.
-4. Re-run all applicable Markdown formatting and layout checks across every Markdown file created or edited in the session, since later edits can invalidate earlier passes.
+4. Re-run all checks of the `Markdown Formatting & Layout Standards` across every Markdown file created or edited in the session, since later edits can invalidate earlier passes.
 
 ### Phase 5: Handover
 
