@@ -174,7 +174,7 @@ def test_compute_hotspots_rejects_bad_arguments(tmp_path):
 
 
 def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
-    script = Path(__file__).resolve().parent / "ktct_toolkit.py"
+    script = Path(__file__).resolve().parents[1] / "scripts" / "ktct_toolkit.py"
     return subprocess.run(
         [sys.executable, "-B", str(script), *args],
         capture_output=True,

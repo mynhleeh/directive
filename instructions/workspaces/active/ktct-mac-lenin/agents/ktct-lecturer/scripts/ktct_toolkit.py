@@ -65,7 +65,7 @@ def _require_flag(val: Any, flag: str, calc_type: str) -> Any:
     return val
 
 
-def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _add_course_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p_disc = sub.add_parser("discover", help="Discover course files and knowledge logs under root")
     p_disc.add_argument("--root", required=True)
     p_disc.add_argument("--json", action="store_true", dest="as_json")
@@ -95,6 +95,8 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_rnd.add_argument("--dpi", type=int, default=150)
     p_rnd.add_argument("--json", action="store_true", dest="as_json")
 
+
+def _add_export_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p_eq = sub.add_parser("export-quiz", help="Export MCQ quiz questions to UTF-8 BOM CSV")
     p_eq.add_argument("--questions", required=True, help="JSON list/object (@file.json, or @- stdin) of quiz items")
     p_eq.add_argument("--out", required=True, help="Output .csv file path")
@@ -103,6 +105,8 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     p_eq.add_argument("--overwrite", action="store_true")
     p_eq.add_argument("--json", action="store_true", dest="as_json")
 
+
+def _add_practice_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p_nqc = sub.add_parser("nqc-bank", help="Parse, filter, and sample Azota Markdown MCQs in mcqs/nqc/*.md")
     p_nqc.add_argument("--root", required=True)
     p_nqc.add_argument("--file", default=None, help="Optional relative or exact NQC Markdown file path")
@@ -183,6 +187,12 @@ def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.Argume
     rq_rec.add_argument("--date", default=None, dest="review_date")
     rq_rec.add_argument("--note", default=None)
     rq_rec.add_argument("--json", action="store_true", dest="as_json")
+
+
+def _add_course_and_quiz_parsers(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    _add_course_parsers(sub)
+    _add_export_parser(sub)
+    _add_practice_parsers(sub)
 
 
 def _add_econ_calc_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

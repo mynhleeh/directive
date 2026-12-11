@@ -12,7 +12,7 @@ import pytest
 
 import ktct_quiz
 
-SCRIPT = Path(__file__).with_name("ktct_toolkit.py")
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ktct_toolkit.py"
 
 
 def _run_cli(*args: str) -> subprocess.CompletedProcess[str]:
