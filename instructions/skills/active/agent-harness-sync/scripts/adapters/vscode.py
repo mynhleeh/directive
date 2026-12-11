@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 from adapter_contract import ArtifactRef, HarnessAdapter, NormalizedArtifact
 import codex_agents as agent_mapping
@@ -46,6 +47,9 @@ def resolve_vscode_path(path: str) -> ArtifactRef | None:
 
 
 def validate_vscode(ref: ArtifactRef, raw: bytes) -> None:
+    if ref.kind == "rule":
+        normalize_vscode_rule(ref, raw)
+        return
     if ref.kind != "agent":
         raise ValueError(f"VS Code {ref.kind} mapping is unverified")
     parsed = mirror.parse_markdown(raw.decode("utf-8"))
@@ -56,7 +60,26 @@ def validate_vscode(ref: ArtifactRef, raw: bytes) -> None:
     agent_mapping.reject_unmapped_restrictions(parsed)
 
 
+def normalize_vscode_rule(ref: ArtifactRef, raw: bytes) -> NormalizedArtifact:
+    parsed = mirror.parse_markdown(raw.decode("utf-8"))
+    if set(parsed.fields) - {"applyTo", "description"} or parsed.raw_blocks:
+        raise ValueError("VS Code rule contains unverified fields")
+    pattern = parsed.fields.get("applyTo")
+    if not isinstance(pattern, str) or not pattern.strip():
+        raise ValueError("VS Code rule without an applyTo pattern is unverified")
+    paths = [part.strip() for part in pattern.split(",")]
+    if any(not part or "{" in part or "}" in part for part in paths):
+        raise ValueError("Unsupported VS Code rule patterns")
+    return NormalizedArtifact("rule", Path(ref.path).stem, {
+        "trigger": "glob", "paths": json.dumps(paths),
+        "description": parsed.fields.get("description", ""),
+        "developer_instructions": parsed.body,
+    }, None)
+
+
 def normalize_vscode(ref: ArtifactRef, raw: bytes) -> NormalizedArtifact:
+    if ref.kind == "rule":
+        return normalize_vscode_rule(ref, raw)
     if ref.kind != "agent":
         return NormalizedArtifact(ref.kind, None, {}, raw)
     validate_vscode(ref, raw)
@@ -65,6 +88,18 @@ def normalize_vscode(ref: ArtifactRef, raw: bytes) -> NormalizedArtifact:
 
 
 def render_vscode(ref: ArtifactRef, artifact: NormalizedArtifact, existing: bytes | None) -> bytes:
+    if artifact.kind == "rule":
+        paths = json.loads(artifact.fields.get("paths", "[]"))
+        if artifact.fields.get("trigger") != "glob" or not paths or any(
+            not isinstance(path, str) or not path or any(c in path for c in ",{}") for path in paths
+        ):
+            raise ValueError("VS Code always-on or unsupported rule mapping is unverified")
+        parsed = mirror.parse_markdown(existing.decode("utf-8")) if existing else None
+        fields = dict(parsed.fields) if parsed else {}
+        fields.update(applyTo=", ".join(paths), description=artifact.fields.get("description", ""))
+        result = mirror.render_markdown(list(fields.items()), parsed.raw_blocks if parsed else {},
+                                        artifact.fields["developer_instructions"], parsed.eol if parsed else "\n")
+        return result.encode("utf-8")
     if artifact.kind != "agent":
         raise ValueError(f"VS Code {artifact.kind} mapping is unverified")
     fields = artifact.fields

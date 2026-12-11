@@ -40,10 +40,24 @@ def manifest_baseline(root, checked):
 
 
 def preflight(source_side, source_kind, target_side, target_kind):
-    if "vscode" in (source_side, target_side) and (
-        source_kind != "agent" or target_kind != "agent"
+    if "vscode" in (source_side, target_side) and (source_kind, target_kind) not in (
+        ("agent", "agent"), ("rule", "rule"), ("rule", "guidance")
     ):
         raise ValueError("VS Code rule and skill conversion is unverified")
+
+
+def guard_vscode_guidance(source_side, source_kind, dst, raw, content):
+    """Only a reviewed always-on rule may become VS Code project guidance."""
+    if dst != ".github/copilot-instructions.md":
+        raise ValueError("Unknown VS Code project guidance destination")
+    if source_kind != "rule":
+        raise ValueError("VS Code project guidance requires an always_on rule")
+    source_format = "agents" if source_side == "codex" else source_side
+    trigger = mirror.extract_canonical_rule(raw.decode("utf-8"), source_format)[0]
+    if trigger != "always_on":
+        raise ValueError("VS Code project guidance requires an always_on rule")
+    if not content.strip():
+        raise ValueError("VS Code project guidance requires reviewed content")
 
 
 def convert(root, choice, raw, old, adapters, source_adapter, source_ref,
@@ -51,6 +65,44 @@ def convert(root, choice, raw, old, adapters, source_adapter, source_ref,
     src, dst = choice["source"], choice["target"]
     source_side, source_kind = source_adapter.system_id, source_ref.kind
     target_side, target_kind = target_adapter.system_id, target_ref.kind
+    if {source_kind, target_kind} == {"agent", "main_agent"}:
+        if {source_side, target_side} != {"agents", "codex"}:
+            raise ValueError("Main agent mapping requires verified Markdown formats")
+        source = mirror.parse_markdown(raw.decode("utf-8"))
+        if not source.has_frontmatter or not source.fields.get("name") or not source.fields.get("description"):
+            raise ValueError("Main agent requires a name and description")
+        target_path = Path(dst)
+        target_identity = target_path.parent.name if target_path.name == "agent.md" else target_path.stem
+        if source.fields["name"] != target_identity:
+            raise ValueError("Main agent destination identity does not match its name")
+        reviewed = choice.get("content")
+        if reviewed is not None:
+            if not isinstance(reviewed, str):
+                raise ValueError("Reviewed content must be text")
+            candidate = mirror.parse_markdown(reviewed)
+            if candidate.fields.get("name") != source.fields["name"]:
+                raise ValueError("Different agent identities at source and target")
+            if candidate.fields.get("tools") != source.fields.get("tools"):
+                raise ValueError("Main agent tool restrictions need review")
+        else:
+            candidate = source
+        if target_side == "codex" and any(path in candidate.body for path in (
+                ".agents/agents/", ".agents/rules/", ".claude/agents/", ".claude/rules/",
+                ".github/agents/", ".github/instructions/")):
+            raise ValueError("Potential foreign runtime dependency requires reviewed adaptation")
+        if target_side != "codex" and ".codex/directives/" in candidate.body:
+            raise ValueError("Potential foreign runtime dependency requires reviewed adaptation")
+        if old is None:
+            return reviewed.encode("utf-8") if reviewed is not None else raw
+        target = mirror.parse_markdown(old.decode("utf-8"))
+        if target.fields.get("name") != source.fields["name"]:
+            raise ValueError("Different agent identities at source and target")
+        if source.fields.get("tools") != target.fields.get("tools"):
+            raise ValueError("Main agent tool restrictions need review")
+        fields = dict(target.fields)
+        fields["description"] = candidate.fields["description"]
+        return mirror.render_markdown(list(fields.items()), target.raw_blocks, candidate.body,
+                                      target.eol, raw_inline=target.raw_inline).encode("utf-8")
     if source_kind == target_kind == "agent":
         validate_transfer = getattr(source_adapter, "validate_transfer", None)
         if validate_transfer is not None:
@@ -70,10 +122,19 @@ def convert(root, choice, raw, old, adapters, source_adapter, source_ref,
             mirror._validate_skill_frontmatter(Path(dst).parent.name, raw.decode(), dst)
         return raw
     if source_kind == target_kind == "rule" and "content" not in choice:
+        if "codex" in (source_side, target_side):
+            from adapters.agents import normalize_rule, render_rule
+            source_format = "agents" if source_side == "codex" else source_side
+            target_format = "agents" if target_side == "codex" else target_side
+            artifact = normalize_rule(source_ref, raw, source_format)
+            return render_rule(target_ref, artifact, old, target_format)
         convert = mirror.transform_rule_to_claude if target_side == "claude" else mirror.transform_rule_to_agents
         return convert(raw.decode(), old.decode() if old else None).encode()
     if {source_kind, target_kind} <= {"rule", "policy", "hook", "guidance"} and isinstance(choice.get("content"), str):
         result = choice["content"]
+        if target_side == "vscode":
+            guard_vscode_guidance(source_side, source_kind, dst, raw, result)
+            return result.encode()
         if "policy" in (source_kind, target_kind):
             if {src, dst}.isdisjoint({".claude/settings.json"}):
                 raise ValueError("Only command permissions can map to a command policy")

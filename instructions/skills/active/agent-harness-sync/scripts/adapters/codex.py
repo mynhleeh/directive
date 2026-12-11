@@ -6,6 +6,7 @@ import tomllib
 from adapter_contract import ArtifactRef, HarnessAdapter, NormalizedArtifact
 import codex_agents as agent_format
 import sync_claude_mirror as mirror
+from adapters.agents import normalize_rule, render_rule, validate_markdown, validate_transfer_tools
 
 
 _CODEX_OWNED_FIELDS = {"model", "model_reasoning_effort", "nickname_candidates"}
@@ -32,6 +33,8 @@ def validate_codex_agent(raw: bytes) -> dict[str, object]:
 def discover_codex(root: Path) -> tuple[ArtifactRef, ...]:
     root = Path(root)
     refs = list(_discover_files(root, root / ".codex" / "agents", "agent", ".toml"))
+    refs.extend(_discover_files(root, root / ".codex" / "directives" / "agents", "main_agent", ".md"))
+    refs.extend(_discover_files(root, root / ".codex" / "directives" / "rules", "rule", ".rule.md"))
     refs.extend(_discover_files(root, root / ".codex" / "rules", "policy", ".rules"))
     refs.extend(_discover_files(root, root / ".codex" / "hooks", "hook", ""))
     hooks = root / ".codex" / "hooks.json"
@@ -61,6 +64,10 @@ def resolve_codex_path(path: str) -> ArtifactRef | None:
     parts = path.split("/")
     if len(parts) < 3 or parts[0] != ".codex":
         return None
+    if len(parts) >= 4 and parts[1:3] == ["directives", "agents"] and parts[-1].endswith(".md"):
+        return ArtifactRef(path, "main_agent", ("codex",))
+    if len(parts) >= 4 and parts[1:3] == ["directives", "rules"] and parts[-1].endswith(".rule.md"):
+        return ArtifactRef(path, "rule", ("codex",))
     group = parts[1]
     if group == "agents" and len(parts) == 3 and parts[-1].endswith(".toml"):
         return ArtifactRef(path, "agent", ("codex",))
@@ -74,6 +81,10 @@ def resolve_codex_path(path: str) -> ArtifactRef | None:
 class CodexAdapter:
     legacy_agent_conversion = True
     system_id = "codex"
+
+    def validate_transfer(self, ref: ArtifactRef, raw: bytes) -> None:
+        if ref.kind == "main_agent":
+            validate_transfer_tools(mirror.parse_markdown(raw.decode("utf-8")), "agents")
 
     def semantic_value(self, ref: ArtifactRef, raw: bytes):
         if ref.kind == "agent":
@@ -115,6 +126,8 @@ class CodexAdapter:
         return resolve_codex_path(path)
 
     def normalize(self, ref: ArtifactRef, raw: bytes) -> NormalizedArtifact:
+        if ref.kind == "rule":
+            return normalize_rule(ref, raw, "agents")
         if ref.kind != "agent":
             return NormalizedArtifact(ref.kind, None, {}, raw)
         data = validate_codex_agent(raw)
@@ -122,6 +135,8 @@ class CodexAdapter:
         return NormalizedArtifact("agent", data["name"], fields, None)
 
     def render(self, ref: ArtifactRef, artifact: NormalizedArtifact, existing: bytes | None) -> bytes:
+        if ref.kind == "rule":
+            return render_rule(ref, artifact, existing, "agents")
         if artifact.kind != "agent":
             if artifact.payload is None:
                 raise ValueError("Opaque artifact payload is required")
@@ -138,6 +153,8 @@ class CodexAdapter:
     def validate(self, ref: ArtifactRef, raw: bytes) -> None:
         if ref.kind == "agent":
             validate_codex_agent(raw)
+        elif ref.kind == "rule":
+            validate_markdown(ref, raw, "agents")
 
 
 ADAPTER: HarnessAdapter = CodexAdapter()

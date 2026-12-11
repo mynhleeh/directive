@@ -108,10 +108,10 @@ def test_inspect_vscode_customizations_with_existing_manifest(tmp_path):
         assert report["files"][path]["status"] == "unbased"
 
 
-def test_unverified_vscode_conversion_does_not_write(tmp_path):
+def test_unverified_vscode_always_on_conversion_does_not_write(tmp_path):
     target = ".github/instructions/docs.instructions.md"
     source = ".agents/rules/docs.rule.md"
-    put(tmp_path, source, "---\ntrigger: glob\nglobs: 'docs/**'\n---\nRead docs.\n")
+    put(tmp_path, source, "---\ntrigger: always_on\n---\nRead docs.\n")
     choices = {"systems": ["agents", "vscode"],
                "changes": [decision(tmp_path, source, target)]}
     file = put(tmp_path, "choices.json", json.dumps(choices))
@@ -1000,14 +1000,14 @@ def test_semantic_hash_uses_adapter_legacy_representation(monkeypatch):
     assert first == second
 
 
-def test_legacy_conversion_rejects_unverified_vscode_rule(monkeypatch):
+def test_legacy_conversion_rejects_unverified_vscode_skill(monkeypatch):
     monkeypatch.syspath_prepend(str(CLI.parent))
     try:
         conversion = importlib.import_module("legacy_conversion")
     except ModuleNotFoundError as error:
         pytest.fail(f"Legacy conversion helper unavailable: {error}")
     with pytest.raises(ValueError, match="unverified"):
-        conversion.preflight("agents", "rule", "vscode", "rule")
+        conversion.preflight("agents", "skill", "vscode", "skill")
 
 
 @pytest.mark.parametrize(("name", "raw", "expected"), [
@@ -1626,3 +1626,281 @@ def test_fanout_error_reports_target_written_before_concurrent_source_edit(tmp_p
     assert report["pending"][0]["targets"] == [CLAUDE, CODEX]
     assert "Source changed" in report["pending"][0]["reason"]
     assert "Source changed" in output.err
+
+
+def test_inspect_discovers_codex_main_agent_and_behavioral_rules(tmp_path):
+    main = ".codex/directives/agents/directive-architect/agent.md"
+    rule = ".codex/directives/rules/docs.rule.md"
+    put(tmp_path, main, "---\nname: directive-architect\ndescription: Project role\n---\nGuide work.\n")
+    put(tmp_path, rule, "---\ntrigger: glob\nglobs: docs/**\n---\nReview docs.\n")
+    report = cli(tmp_path, "inspect")
+    assert report["files"][main]["systems"] == ["codex"]
+    assert report["files"][rule]["systems"] == ["codex"]
+
+
+def test_codex_adapter_resolves_discovered_directive_paths(tmp_path, monkeypatch):
+    main = ".codex/directives/agents/directive-architect/agent.md"
+    rule = ".codex/directives/rules/docs.rule.md"
+    put(tmp_path, main, MARKDOWN)
+    put(tmp_path, rule, "---\ntrigger: always_on\n---\nFollow rules.\n")
+    adapter, _ = load_adapter("codex", monkeypatch)
+    discovered = {ref.path: ref for ref in adapter.discover(tmp_path)}
+    assert adapter.resolve_path(tmp_path, main) == discovered[main]
+    assert adapter.resolve_path(tmp_path, rule) == discovered[rule]
+    assert adapter.resolve_path(tmp_path, ".codex/directives/rules/docs.rules") is None
+
+
+def test_codex_behavior_rule_sync_round_trip(tmp_path):
+    source = ".agents/rules/docs.rule.md"
+    target = ".codex/directives/rules/docs.rule.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs: docs/**\ndescription: Documentation\n---\nReview docs.\n")
+    apply(tmp_path, decision(tmp_path, source, target))
+    assert "Review docs." in (tmp_path / target).read_text(encoding="utf-8")
+    put(tmp_path, target, "---\ntrigger: glob\nglobs: docs/**\ndescription: Documentation\n---\nReview changed docs.\n")
+    apply(tmp_path, decision(tmp_path, target, source))
+    assert "Review changed docs." in (tmp_path / source).read_text(encoding="utf-8")
+
+
+def test_codex_main_agent_sync_round_trip(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    apply(tmp_path, decision(tmp_path, source, target))
+    assert "Review work" in (tmp_path / target).read_text(encoding="utf-8")
+    put(tmp_path, target, MARKDOWN.replace("Review work", "Review revisions"))
+    apply(tmp_path, decision(tmp_path, target, source))
+    assert "Review revisions" in (tmp_path / source).read_text(encoding="utf-8")
+
+
+def test_codex_main_agent_preserves_destination_fields_and_blocks_tool_changes(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    original = MARKDOWN.replace("---\nCheck", "custom: retained\n---\nCheck")
+    put(tmp_path, target, original)
+    apply(tmp_path, decision(tmp_path, source, target))
+    assert "custom: retained" in (tmp_path / target).read_text(encoding="utf-8")
+    put(tmp_path, source, MARKDOWN.replace("---\nCheck", "tools: [read_file]\n---\nCheck"))
+    before = (tmp_path / target).read_bytes()
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "tool restrictions need review" in error
+    assert (tmp_path / target).read_bytes() == before
+
+
+def test_codex_rule_fanout_preserves_glob_and_body(tmp_path):
+    source = ".codex/directives/rules/docs.rule.md"
+    target = ".agents/rules/docs.rule.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs: docs/**\ndescription: Documentation\n---\nReview docs.\n")
+    apply_targets(tmp_path, source, [target], ["codex", "agents"])
+    result = (tmp_path / target).read_text(encoding="utf-8")
+    assert "docs/**" in result
+    assert "Review docs." in result
+
+
+def test_codex_main_agent_sync_blocks_foreign_runtime_dependencies(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN + "Load .agents/rules/ for startup.\n")
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "foreign runtime dependency" in error
+    assert not (tmp_path / target).exists()
+
+
+def test_codex_main_agent_sync_accepts_reviewed_independent_content(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN + "Load .agents/rules/ for startup.\n")
+    reviewed = MARKDOWN + "Load .codex/directives/rules/ for startup.\n"
+    apply(tmp_path, decision(tmp_path, source, target, content=reviewed))
+    assert (tmp_path / target).read_text(encoding="utf-8") == reviewed
+
+
+def test_codex_main_agent_sync_reviews_inherited_restrictions(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    put(tmp_path, ".codex/config.toml", 'sandbox_mode = "read-only"\n')
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "Review inherited restrictions" in error
+    assert not (tmp_path / target).exists()
+
+
+def test_codex_main_agent_rejects_unverified_tools_on_new_target(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN.replace("---\nCheck", "tools: [mystery_tool]\n---\nCheck"))
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "Unverified agent tools" in error
+    assert not (tmp_path / target).exists()
+
+
+def test_codex_main_agent_sync_blocks_codex_references_in_other_harness(tmp_path):
+    source = ".codex/directives/agents/reviewer/agent.md"
+    target = ".agents/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN + "Load .codex/directives/rules/ for startup.\n")
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "foreign runtime dependency" in error
+    assert not (tmp_path / target).exists()
+
+
+def test_codex_main_agent_rejects_mismatched_destination_identity(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/unrelated/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "identity" in error.lower()
+    assert not (tmp_path / target).exists()
+
+
+def test_codex_main_agent_rejects_unverified_tools_when_exported(tmp_path):
+    source = ".codex/directives/agents/reviewer/agent.md"
+    target = ".agents/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN.replace("---\nCheck", "tools: [mystery_tool]\n---\nCheck"))
+    error = apply(tmp_path, decision(tmp_path, source, target), ok=False)
+    assert "Unverified agent tools" in error
+    assert not (tmp_path / target).exists()
+
+
+def test_codex_main_agent_fanout_supports_mixed_agent_kinds(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    apply_targets(tmp_path, source, [target], ["agents", "codex"])
+    assert "Review work" in (tmp_path / target).read_text(encoding="utf-8")
+
+
+def test_codex_main_agent_fanout_exports_to_agents(tmp_path):
+    source = ".codex/directives/agents/reviewer/agent.md"
+    target = ".agents/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    apply_targets(tmp_path, source, [target], ["agents", "codex"])
+    assert "Review work" in (tmp_path / target).read_text(encoding="utf-8")
+
+
+def test_codex_main_agent_fanout_blocks_partial_field_writes(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN.replace('Check "quoted" paths.', 'New body.'))
+    original = MARKDOWN.replace('Check "quoted" paths.', 'Keep body.')
+    put(tmp_path, target, original)
+    error = apply_targets(tmp_path, source, [target], ["agents", "codex"], ok=False, fields=["description"])
+    assert "partial" in error.lower()
+    assert (tmp_path / target).read_text(encoding="utf-8") == original
+
+
+def test_codex_main_agent_fanout_rejects_merged_fields(tmp_path):
+    source = ".agents/agents/reviewer/agent.md"
+    target = ".codex/directives/agents/reviewer/agent.md"
+    put(tmp_path, source, MARKDOWN)
+    error = apply_targets(tmp_path, source, [target], ["agents", "codex"], ok=False, merged_fields={"description": "Merged reviewed"})
+    assert "partial" in error.lower()
+    assert not (tmp_path / target).exists()
+
+
+def test_vscode_glob_rule_round_trip(tmp_path):
+    source = ".agents/rules/docs.rule.md"
+    target = ".github/instructions/docs.instructions.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs: docs/**\ndescription: Documentation\n---\nReview docs.\n")
+    apply_vscode(tmp_path, source, target)
+    content = (tmp_path / target).read_text(encoding="utf-8")
+    assert "docs/**" in content and "Review docs." in content
+    put(tmp_path, target, content.replace("Review docs.", "Review revised docs."))
+    apply_vscode(tmp_path, target, source)
+    assert "Review revised docs." in (tmp_path / source).read_text(encoding="utf-8")
+
+
+def test_vscode_rule_rejects_unmapped_restrictions(tmp_path):
+    source = ".github/instructions/docs.instructions.md"
+    target = ".agents/rules/docs.rule.md"
+    put(tmp_path, source, "---\napplyTo: docs/**\nexcludeAgent: code-review\n---\nReview docs.\n")
+    error = apply_vscode(tmp_path, source, target, ok=False)
+    assert "unverified" in error.lower()
+    assert not (tmp_path / target).exists()
+
+
+def test_vscode_rule_rejects_existing_unmapped_restrictions(tmp_path):
+    source = ".agents/rules/docs.rule.md"
+    target = ".github/instructions/docs.instructions.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs: docs/**\n---\nReview docs.\n")
+    old = "---\napplyTo: docs/**\nexcludeAgent: code-review\n---\nOld.\n"
+    put(tmp_path, target, old)
+    error = apply_vscode(tmp_path, source, target, ok=False)
+    assert "unverified" in error.lower()
+    assert (tmp_path / target).read_text(encoding="utf-8") == old
+
+
+def test_vscode_all_files_pattern_round_trips_as_glob(tmp_path):
+    source = ".github/instructions/all.instructions.md"
+    target = ".agents/rules/all.rule.md"
+    put(tmp_path, source, "---\ndescription: Everywhere\napplyTo: '**'\n---\nApply everywhere.\n")
+    apply_vscode(tmp_path, source, target)
+    result = (tmp_path / target).read_text(encoding="utf-8")
+    assert "trigger: glob" in result
+    assert "always_on" not in result
+    assert "Apply everywhere." in result
+
+
+def test_vscode_all_files_glob_renders_documented_pattern(tmp_path):
+    source = ".agents/rules/all.rule.md"
+    target = ".github/instructions/all.instructions.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs:\n  - '**/*'\ndescription: Everywhere\n---\nApply everywhere.\n")
+    apply_vscode(tmp_path, source, target)
+    content = (tmp_path / target).read_text(encoding="utf-8")
+    assert "**/*" in content
+    assert "**/" not in content.split("applyTo:")[1].split("\n")[0].replace("**/*", "")
+
+
+def test_vscode_always_on_rule_needs_reviewed_project_guidance(tmp_path):
+    source = ".agents/rules/docs.rule.md"
+    target = ".github/copilot-instructions.md"
+    put(tmp_path, source, "---\ntrigger: always_on\n---\nApply always.\n")
+    error = apply_vscode(tmp_path, source, target, ok=False)
+    assert "review" in error.lower()
+    assert not (tmp_path / target).exists()
+
+
+def test_vscode_always_on_rule_writes_reviewed_project_guidance(tmp_path):
+    source = ".agents/rules/docs.rule.md"
+    target = ".github/copilot-instructions.md"
+    put(tmp_path, source, "---\ntrigger: always_on\n---\nApply always.\n")
+    put(tmp_path, target, "# Project\n\nKeep this section.\n")
+    reviewed = "# Project\n\nKeep this section.\n\n## Always\n\nApply always.\n"
+    apply_vscode(tmp_path, source, target, content=reviewed)
+    assert (tmp_path / target).read_text(encoding="utf-8") == reviewed
+
+
+def test_vscode_glob_rule_cannot_claim_project_guidance(tmp_path):
+    source = ".agents/rules/docs.rule.md"
+    target = ".github/copilot-instructions.md"
+    put(tmp_path, source, "---\ntrigger: glob\nglobs: docs/**\n---\nReview docs.\n")
+    error = apply_vscode(tmp_path, source, target, ok=False, content="# Project\n\nReview docs.\n")
+    assert "always on" in error.lower() or "always-on" in error.lower() or "always_on" in error.lower()
+    assert not (tmp_path / target).exists()
+
+
+def test_vscode_project_guidance_cannot_map_back_to_rule(tmp_path):
+    source = ".github/copilot-instructions.md"
+    target = ".agents/rules/docs.rule.md"
+    put(tmp_path, source, "# Project\n\nApply always.\n")
+    error = apply_vscode(tmp_path, source, target, ok=False, content="---\ntrigger: always_on\n---\nApply always.\n")
+    assert "unverified" in error.lower()
+    assert not (tmp_path / target).exists()
+
+def test_claude_rule_round_trip_preserves_glob_and_always_on(tmp_path):
+    always, claude_always = ".agents/rules/all.rule.md", ".claude/rules/all.md"
+    scoped, claude_scoped = ".agents/rules/docs.rule.md", ".claude/rules/docs.md"
+    put(tmp_path, always, "---\ntrigger: always_on\ndescription: Everywhere\n---\nApply everywhere.\n")
+    put(tmp_path, scoped, "---\ntrigger: glob\nglobs:\n  - '**/*'\ndescription: Docs\n---\nReview docs.\n")
+
+    apply(tmp_path, decision(tmp_path, always, claude_always), decision(tmp_path, scoped, claude_scoped))
+    assert "paths" not in (tmp_path / claude_always).read_text(encoding="utf-8")
+    assert "**/*" in (tmp_path / claude_scoped).read_text(encoding="utf-8")
+
+    apply(tmp_path, decision(tmp_path, claude_always, always), decision(tmp_path, claude_scoped, scoped))
+    restored = (tmp_path / always).read_text(encoding="utf-8")
+    assert "trigger: always_on" in restored
+    assert "Apply everywhere." in restored
+    scoped_result = (tmp_path / scoped).read_text(encoding="utf-8")
+    assert "trigger: glob" in scoped_result
+    assert "**/*" in scoped_result
+    assert "always_on" not in scoped_result

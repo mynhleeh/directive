@@ -302,6 +302,13 @@ def output_for(root, choice, raw, old, adapters):
     if choice.get("action", "write") != "write" or raw is None:
         raise ValueError("Missing write source or unknown action")
     legacy_conversion.preflight(source_side, source_kind, target_side, target_kind)
+    if {source_kind, target_kind} == {"agent", "main_agent"}:
+        if choice.get("fields") is not None or choice.get("merged_fields") is not None:
+            raise ValueError("Partial main agent field transfers are unverified")
+        review_adapter_context(root, choice, (source_adapter, target_adapter))
+        validate_transfer = getattr(source_adapter, "validate_transfer", None)
+        if validate_transfer is not None:
+            validate_transfer(source_ref, raw)
     if source_kind == target_kind == "agent":
         review_adapter_context(root, choice, (source_adapter, target_adapter))
         if not (getattr(source_adapter, "legacy_agent_conversion", False) and
@@ -328,7 +335,7 @@ def output_for(root, choice, raw, old, adapters):
                 raise ValueError("Destination cannot preserve selected skill payload")
             return result
     if source_kind == target_kind == "rule" and "content" not in choice:
-        if not (getattr(source_adapter, "legacy_agent_conversion", False) and
+        if "vscode" in (source_side, target_side) or not (getattr(source_adapter, "legacy_agent_conversion", False) and
                 getattr(target_adapter, "legacy_agent_conversion", False)):
             artifact = normalize_artifact(source_adapter, source_ref, raw)
             result = target_adapter.render(target_ref, artifact, old)
@@ -446,13 +453,13 @@ def load_fanout_targets(root, specs, source_path, source_adapter, source_ref, sy
             raise ValueError(f"Target changed: {path}")
         if staged and staged["status"] == "verified" and old_hash != staged["result_hash"]:
             raise ValueError(f"Verified fan-out target changed: {path}")
-        if ref.kind != source_ref.kind:
+        if ref.kind != source_ref.kind and {ref.kind, source_ref.kind} != {"agent", "main_agent"}:
             raise ValueError(f"Incompatible artifact kinds: {source_ref.kind} -> {ref.kind}")
         if (ref.kind == "skill" and getattr(source_adapter, "legacy_agent_conversion", False)
                 and getattr(adapter, "legacy_agent_conversion", False)
                 and source_path.split("/", 2)[2] != path.split("/", 2)[2]):
             raise ValueError("Skill paths differ")
-        artifact = normalize_artifact(adapter, ref, old) if old is not None and ref.kind == "agent" else None
+        artifact = normalize_artifact(adapter, ref, old) if old is not None and ref.kind == source_ref.kind == "agent" else None
         if artifact:
             participants.append((path, artifact))
         targets.append((path, adapter, ref, old, artifact, staged))
@@ -481,7 +488,11 @@ def render_fanout_targets(root, choice, source_raw, source_ref, source_artifact,
                           targets, merged_fields, adapters):
     prepared = []
     for path, adapter, ref, old, target_artifact, staged in targets:
-        if source_ref.kind == "agent":
+        if {source_ref.kind, ref.kind} == {"agent", "main_agent"}:
+            target_choice = dict(choice, target=path, target_hash=digest(old))
+            result = output_for(root, target_choice, source_raw, old, adapters)
+            selected = None
+        elif source_ref.kind == "agent":
             artifact, selected = fanout_artifact(
                 source_artifact, merged_fields, target_artifact, choice
             )
@@ -497,7 +508,7 @@ def render_fanout_targets(root, choice, source_raw, source_ref, source_artifact,
             selected = None
         adapter.validate(ref, result)
         validate_adapter_workspace(root, adapter, ref, result)
-        if source_ref.kind == "agent":
+        if source_ref.kind == ref.kind == "agent":
             rendered = normalize_artifact(adapter, ref, result)
             if any(rendered.fields.get(field) != artifact.fields[field] for field in selected):
                 raise ValueError("Destination cannot preserve selected agent fields")
