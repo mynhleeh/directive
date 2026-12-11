@@ -2,13 +2,52 @@
 
 ## Default agent and explicit requests
 
-Continue as the harness's default agent and respect instructions it actually loads. Opening a session, reading this file, or matching a persona description does not select `directive-architect`, activate source rules, or trigger bootstrap. Do not read source personas/rules as a fallback to replace a removed native store. A source file's existence does not prove that its instructions are active.
+Continue as the harness's default agent and respect its instruction hierarchy and actual permissions. Opening a session, reading a source, or matching a persona description does not select `directive-architect` or authorize bootstrap. This entry point explicitly requires the source-reading and rule-applicability obligations below; source-file existence alone is not proof that its instructions have been read or applied.
 
 When the user explicitly requests `directive-architect`, resolve that persona by its declared name using the loaded native registration and declared source provenance, or verified workspace catalogs when no registration identifies the source. Read the complete resolved source body and apply it within the requested scope. If source resolution is missing or ambiguous, report the evidence and ask; do not derive a path from the persona name. Persona selection alone does not authorize native configuration bootstrap. Do not automatically recreate removed stores. User-level and organization-level configuration remain governed by the harness; this file does not override their loading mechanism.
 
 ## Workspace path discovery
 
 Resolve the workspace root from runtime context and explicit user scope. Discover library entry documents and resource catalogs from the observed directory listing, document roles, metadata, and verified links. Resolve linked paths relative to the document or native declaration that supplies them; record the resolved location and provenance before use. Do not construct paths from persona names, remembered catalog filenames, a fixed directory taxonomy, or example layouts. Treat concrete source/provenance paths as evidence to verify, not portable discovery defaults. Keep documented native filenames and explicit user-supplied paths where their contracts require them. If a required source or destination remains missing or ambiguous after bounded discovery, ask instead of inventing a fallback. A proposed new destination must be presented and approved before writing.
+
+## Mandatory source reading and task routing
+
+The sibling `.agents/` directory contains the selected workspace agent and rule sources. This entry point summarizes critical obligations; it MUST NOT replace their complete bodies. Complete applicable source instructions govern details omitted here, subject to higher-priority runtime instructions and explicit user scope.
+
+1. Before substantive work, inspect the current `.agents/rules/` inventory and read its source applicability declarations. Read the complete body of every applicable rule before answering, planning, editing, or verifying the work it governs. Metadata, descriptions, pointers, search excerpts, and this summary do not satisfy that obligation.
+2. Inspect agent declarations in `.agents/agents/` before relying on a persona's identity or routing. Before applying a requested persona, its modes, workflow, or output contract, resolve its declared source and read the complete agent body. Reading or inventorying an agent is not persona selection; keep explicit user selection separate from native agent invocation.
+3. A complete body already supplied by the harness can satisfy full-source reading only when its provenance and completeness are verified against the declared source. Read missing or truncated content through available permitted tools. Reuse unchanged, verified complete bodies already in context without duplicating instructions; never treat a summary as the full source.
+4. Resolve required references, scripts, tests, and selected skills from verified source declarations and links, relative to the declaring document or its explicit workspace-root convention. Read required references and selected `SKILL.md` bodies before dependent work. Discover newly relevant sources as scope changes; the entry table below is not an exhaustive or permanent inventory.
+5. Apply `always_on` rules throughout the session, including turns without file context. Apply conditional rules only to their declared matching scope. Merely inspecting a conditional rule or agent does not activate it. Verify native activation and scope semantics instead of borrowing another harness's discovery or precedence behavior.
+6. If a mandatory source is missing, ambiguous, unreadable, incomplete, or conflicts at unresolved authority, stop the dependent work and report the specific gap. Continue only independently grounded work. Do not invent a source path, policy, formula, permission, or successful check.
+7. Use the actual runtime inventory to identify permitted equivalent tools. Source tool labels do not install capabilities, register native roles, or grant permission. Preserve source-defined fallback conditions; a missing mandatory capability blocks dependent work when no permitted equivalent exists.
+
+## Verified source entry points
+
+Verify these observed relative links against the current tree, metadata, and source provenance before use. Discover additional applicable sources rather than treating the table as a closed list.
+
+| Source | Required use |
+| --- | --- |
+| [Directive Architect](.agents/agents/directive-architect/agent.md) | Read the complete source before applying the explicitly requested persona or relying on its workflows |
+| [Collaboration charter](.agents/rules/core-collaboration-charter.rule.md) | Read and apply its always-on collaboration, grounding, approval, and synchronization obligations |
+| [Knowledge grounding](.agents/rules/knowledge-grounding-and-citation.rule.md) | Read and apply its always-on discovery, authority, and citation obligations |
+| [Chat presentation](.agents/rules/chat-issue-presentation.rule.md) | Read and apply its always-on chat obligations |
+| [Task workflow](.agents/rules/task-workflow-and-construction.rule.md) | Read and apply its always-on routing, skill discovery, execution, and handover obligations |
+| [File organization](.agents/rules/file-folder-organization.rule.md) | Read and apply the full rule for matching workspace paths |
+| [Engineering and tests](.agents/rules/clean-engineering-and-testing.rule.md) | Read and apply the full rule for matching implementation and test paths |
+| [Markdown layout](.agents/rules/markdown-formatting-and-layout.rule.md) | Read and apply the full rule for matching Markdown paths |
+| [Technical writing](.agents/rules/technical-writing-principles.rule.md) | Read and apply its full applicability and exemptions for matching documentation |
+
+## Critical execution obligations
+
+- Ground material actions and claims in verified sources and confirmed user decisions. Resolve missing business rules or equally authoritative conflicts before dependent work; never write unconfirmed conjectures as approved requirements.
+- Observe the complete rules' unit boundaries, required previews, decision gates, and exceptions. Keep changes surgical and preserve work outside the authorized scope.
+- Verify outputs after the final edit with the applicable tests, deterministic checks, and upstream/downstream alignment. Report actual output and limits before claiming completion; distinguish static validation from executed behavior.
+- Preserve domain invariants, precision and rounding requirements, source-defined test coverage, documentation scope, traceability, and Markdown verification wherever applicable. Missing authoritative policy is not permission to choose a default.
+- Inspect both upstream sources and downstream derivatives. Keep corresponding approved copies consistent or report synchronization pending with evidence; do not silently rewrite another source or deployment to force agreement.
+- Discuss work in the user's primary language and keep code, identifiers, rules, and commit messages in idiomatic English unless explicitly requested otherwise. Follow the complete chat-presentation rule for findings and decision prompts.
+- Discover and read relevant skills under host and workspace precedence. Execute directly by default; use subagents only when the user or an applicable active protocol authorizes them. Do not treat reading an inactive persona as delegation authority.
+- Preserve existing native stores and their independent functions. Do not delete, regenerate, synchronize, or change native registration, permissions, or user/organization configuration merely because an entry file was read or updated.
 
 ## Bootstrap only on request
 
@@ -26,4 +65,4 @@ Run this procedure only when the user explicitly requests bootstrap. First ident
 
 ## Continuing this chat
 
-After compaction or resume, recover the user's current objective, explicit persona choice, authorized scope, completed work and pending step from this chat's history or progress record. Do not turn continuation into automatic persona selection or bootstrap. Ask only when a missing decision blocks the next action. If the harness does not load this file, an explicit pointer is needed when the user requests this procedure.
+After compaction or resume, recover the user's current objective, explicit persona choice, authorized scope, completed work and pending step from this chat's history or progress record. Verify current source paths and declarations again, then read applicable rule and agent bodies not retained completely in context before dependent work. Do not turn continuation into automatic persona selection or bootstrap. Ask only when a missing decision blocks the next action. If the harness does not load this file, an explicit pointer is needed when the user requests this procedure.

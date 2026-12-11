@@ -102,7 +102,22 @@ python -m pytest -q
 
 `pytest.ini` scopes the default test run to `instructions/scripts/tests` and the registered Political Economy workspace tests, skipping vendored `external/` trees. Install test dependencies with `python -m pip install -r instructions/scripts/requirements-test.txt` in the repository virtual environment. Rule validation uses PyYAML to parse each source and mirror before comparing bodies.
 
-The repository keeps the canonical `directive-architect` source in `.agents/`. The root `.github/`, `.codex/`, and `.claude/` stores have been removed; native configuration can be created by a separately requested bootstrap. The main agent remains the harness default unless the user explicitly selects a persona; source rules are not automatically active.
+The repository keeps the canonical selected agent and rule sources in `.agents/`. `AGENTS.md` provides shared workspace obligations for harnesses that support it; `AGENTS.override.md` carries the Codex obligations independently and requires complete applicable source reading. The main agent remains the harness default unless the user explicitly selects a persona. Reading an agent source, applying workspace rules, and invoking a registered native agent are distinct operations.
+
+### Instruction Entry Points & Native Registration
+
+| Component | Function | Source relationship |
+| --- | --- | --- |
+| `.agents/` | Canonical workspace agent and rule sources, with shared skill access | Supplies complete source bodies; entry files direct source loading, while native registrations remain separate |
+| `AGENTS.md` | Shared execution obligations, source loading, and request-only bootstrap | Resolves complete applicable sources in the sibling `.agents/` tree |
+| `AGENTS.override.md` | Codex execution obligations and source-scoped rule evaluation | Uses the same sources without embedding full rule bodies |
+| `.codex/` | Independent project-local Codex configuration and native agent registration | Preserves its existing configuration and corresponding native agent body; entry edits do not regenerate or remove it |
+
+Codex selects the override before `AGENTS.md` in the same directory and includes at most one file there. Its documented combined project-document budget defaults to 32 KiB; this repository's retained project configuration currently sets `project_doc_max_bytes = 131072`. A short entry file reduces initial instruction size, but links do not prove that source bodies were loaded. See [Codex instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+
+The retained `.codex/` registration exposes `directive-architect` through Codex's native agent mechanism. It serves a separate invocation path from primary-session persona selection and source loading. Native registration, model/tool capabilities, and permissions follow the actual harness; Markdown source reading does not register a native role. See [Codex custom agents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+Other harnesses keep their own discovery, activation, precedence, and size limits. For example, Antigravity documents cumulative entry/rule loading, a 24,000-byte per-rule limit, and a 20,000-token global/always-on budget that can demote bodies to pointers. Its behavior must not be inferred from Codex overrides. See [Antigravity rules](https://antigravity.google/docs/rules/). Verify complete applicable bodies before dependent work, including any source omitted or truncated by native loading.
 
 ### Frontmatter Convention
 
