@@ -1,0 +1,7 @@
+# Project-local Codex CLI instruction budget.
+project_doc_max_bytes = 131072
+
+# Explicit registration verified against the installed CLI tool schema.
+[agents.directive-architect]
+description = "Master librarian, researcher, agent-workspace architect, and project harvester/archivist for the active knowledge library. Trigger for research, synthesis, or audits of directives and knowledge, designing a curated agent configuration for an inspected workspace, or archiving a completed project configuration into a discovered and approved archive destination. Do NOT trigger for standalone CV drafting or unrelated application feature coding."
+config_file = "agents/directive-architect.toml"
