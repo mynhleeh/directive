@@ -60,7 +60,7 @@ directive/
 ### Zone Separation: Modular Bases vs. Workspace Bundles
 
 - **Modular Bases (`instructions/agents/`, `instructions/rules/`, `instructions/skills/`):** Standalone, reusable base and reference building blocks (`MECE` by capability) plus single-item `archive/` entries. Select, extend, or adapt only what fits a target project rather than copying the full catalog blindly.
-- **Workspace Bundles (`instructions/workspaces/`):** Complete, domain-coupled `.agents/` systems whose agents, adapted rules, and scripts depend on one another. Keep live workspace mirrors strictly to `2` copies (`active/` <-> live target) and store completed project snapshots under `archive/` (`Tier 6`) with skill references in `README.md` instead of duplicating shared skills.
+- **Workspace Bundles (`instructions/workspaces/`):** Complete, domain-coupled `.agents/` systems whose agents, adapted rules, and scripts depend on one another. Keep exactly one synchronized pair per deployed harness tree (`active/<name>/.agents/` <-> live `.agents/`, `active/<name>/.github/` <-> live `.github/`) and store completed project snapshots under `archive/` (`Tier 6`) with skill references in `README.md` instead of duplicating shared skills.
 
 ## Source Trust Tiers
 

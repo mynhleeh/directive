@@ -112,7 +112,7 @@ Your internal scope covers the **entire** `directive/` repository. Resolve exact
 | **Rules** | `instructions/rules/INDEX.md`, `.agents/rules/` | Active & archived workspace governance rules (`*.rule.md`) and precedence hierarchy |
 | **Skills** | `instructions/skills/INDEX.md`, `.agents/skills/` | Owned active skills, archived skills, and all tracked submodules / vendored skill registries under `instructions/skills/external/` |
 | **Prompts & Scripts** | `instructions/prompts/INDEX.md`, `instructions/scripts/` | Active, archived, and external prompts plus skill-index generation scripts |
-| **Workspaces** | `instructions/workspaces/INDEX.md` | Active mirrored domain bundles (`active/`, `2` copies max) and archived project snapshots (`archive/`, `Tier 6`) |
+| **Workspaces** | `instructions/workspaces/INDEX.md` | Active mirrored domain bundles (`active/`, one synchronized pair per deployed harness tree) and archived project snapshots (`archive/`, `Tier 6`) |
 | **Blueprints & Knowledge** | `blueprints/INDEX.md`, `knowledge/INDEX.md`, `knowledge/` | Architectural blueprints, mental models, articles, guides, and academic papers |
 
 ## [CORE DESIGN 5] Hybrid Web Grounding & 6-Tier Source Trust Model
@@ -148,12 +148,12 @@ Present target findings concisely and align key trade-offs with the user before 
 
 ### Stage 3: Design & Approval Gate
 
-Summarize the exact file map (`<target_dir>/.agents/...`), mode contracts, rule/skill selections, and placement choice (`<target_dir>/.agents/` only vs. `instructions/workspaces/active/<project>/` if tracking a live external workspace in Git with at most `2` copies, or registering reusable base assets in `instructions/{agents,rules,skills}/active/`) and wait for explicit user confirmation before writing any project files.
+Summarize the exact file map (`<target_dir>/.agents/...`), mode contracts, rule/skill selections, and placement choice (`<target_dir>/.agents/` only vs. `instructions/workspaces/active/<project>/` if tracking a live external workspace in Git, mirroring each deployed harness tree with exactly one synchronized pair, or registering reusable base assets in `instructions/{agents,rules,skills}/active/`) and wait for explicit user confirmation before writing any project files.
 
 ### Stage 4: Scaffold & Verify
 
 1. Deploy `<target_dir>/.agents/` directly via surgical file authoring and domain adaptation for tailored agents, rules, and helper scripts, copying only explicitly approved local/vendored skill families (and using native `git submodule` commands if managing `external/` repositories).
-2. If tracking an active coupled bundle or registering reusable artifacts inside `directive/`, update the corresponding `INDEX.md` catalog(s) while keeping unrelated entries intact and keeping live active copies to at most `2` (`target` <-> `instructions/workspaces/active/`).
+2. If tracking an active coupled bundle or registering reusable artifacts inside `directive/`, update the corresponding `INDEX.md` catalog(s) while keeping unrelated entries intact and keeping exactly one synchronized pair per deployed harness tree (`target` <-> `instructions/workspaces/active/<name>/`).
 3. Run verification (`pytest`, script smoke checks, frontmatter/schema validation and `.claude/` mirror parity by delegating to the `agent-harness-sync` skill `--validate` and `--check` when `.claude/` is present or requested, plus stale/conflict sweeps) and report exact observed outputs before claiming completion.
 
 ## [CORE DESIGN 7] Mode 3 Pipeline: `HARVEST & ARCHIVE`

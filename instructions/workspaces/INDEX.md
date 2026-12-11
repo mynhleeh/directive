@@ -1,7 +1,7 @@
 ---
 name: workspaces-index
-description: "Index, lifecycle state, and source-trust classification for cohesive domain/project .agents/ workspace bundles under instructions/workspaces/ (active, archive). Read to locate complete project systems and archived workspace snapshots."
-version: 1.1.0
+description: "Index, lifecycle state, and source-trust classification for cohesive domain/project harness bundles (.agents/, .github/) under instructions/workspaces/ (active, archive). Read to locate complete project systems and archived workspace snapshots."
+version: 1.2.0
 tags: [workspaces, index, tiers, lifecycle, snapshots, bundles]
 metadata:
   author: "directive"
@@ -10,13 +10,13 @@ metadata:
 
 # Workspaces Index
 
-Catalog, lifecycle state, and source-trust classification for complete, domain-coupled `.agents/` workspace bundles under `instructions/workspaces/`. Canonical definitions of the 6-tier trust scale live in [README.md](../../README.md).
+Catalog, lifecycle state, and source-trust classification for complete, domain-coupled workspace bundles that mirror each harness tree their live workspace deploys, under `instructions/workspaces/`. Canonical definitions of the 6-tier trust scale live in [README.md](../../README.md).
 
 ## Lifecycle State & Source Trust Overview
 
 | Lifecycle State | Focus & Provenance | Tier | Count | Notes |
 | --- | --- | --- | --- | --- |
-| [`active/`](active/) | Git-tracked 1:1 mirrors of live external module/project `.agents/` systems | `Tier 5` | 2 workspaces | Operational Role: Workspace Governance for their matching live modules (`2` copies total) |
+| [`active/`](active/) | Git-tracked 1:1 mirrors of live external module/project harness trees (`.agents/`, plus `.github/` where the workspace deploys it) | `Tier 5` | 2 workspaces | Operational Role: Workspace Governance for their matching live modules (one synchronized pair per deployed harness tree) |
 | [`archive/`](archive/) | Self-contained historical snapshots of completed project `.agents/` systems | `Tier 6` | 2 workspaces | Historical architecture reference only; excluded from active scaffolding defaults |
 
 ## Workspace Catalog by State
@@ -37,7 +37,7 @@ Catalog, lifecycle state, and source-trust classification for complete, domain-c
 
 ## Maintenance Rules
 
-1. Keep `instructions/workspaces/` strictly for multi-component, domain-coupled `.agents/` bundles (`agents/` + `rules/` + optional `scripts/` + `README.md`); store standalone reusable components in `instructions/agents/`, `instructions/rules/`, and `instructions/skills/`.
+1. Keep `instructions/workspaces/` strictly for multi-component, domain-coupled bundles: a `README.md` plus one directory per deployed harness tree, which may take the dual-harness shape (`.agents/` with `agents/` + `rules/` + optional `scripts/`, and `.github/` with `agents/` + `instructions/` + payload when the live workspace deploys it) or the flat single-tree shape (`agents/` + `rules/` + optional `scripts/` directly at the bundle root). Store standalone reusable components in `instructions/agents/`, `instructions/rules/`, and `instructions/skills/`.
 2. Never duplicate shared skills from `instructions/skills/` inside a workspace bundle; list shared and third-party skills in the bundle's `README.md` (`## Used Skills`) and retain files under `skills/` only for project-specific skills absent from the shared catalog.
-3. Maintain at most `2` synced copies for `active/` bundles (`instructions/workspaces/active/<name>/` <-> live external workspace); when a project or course finishes, harvest/move it into `archive/` (`Tier 6`) and update this index.
+3. Maintain exactly one synchronized pair per deployed harness tree for `active/` bundles, in whichever shape the live workspace deploys: the flat form maps `instructions/workspaces/active/<name>/` to the live `.agents/`, and the dual-harness form maps `instructions/workspaces/active/<name>/.agents/` to the live `.agents/` and `instructions/workspaces/active/<name>/.github/` to the live `.github/`. Never keep a third copy of the same tree. When a project or course finishes, harvest/move it into `archive/` (`Tier 6`) and update this index.
 4. Manage source tiers exclusively within this `INDEX.md` document (`Tier 5` for `active/`, `Tier 6` for `archive/`). Never record tier metadata inside individual agent or rule files.

@@ -7,7 +7,7 @@ tags: [workspace, operating-systems, ptit, os-lecturer, active]
 
 # Operating Systems Study Workspace (`operating-system`)
 
-Active 1:1 mirror of the `.agents/` configuration deployed for the PTIT Operating Systems course module (`02-modules/operating-system`, period `ay2627-sem01`), maintained here as the Git-tracked copy (`2` synced copies total: live module workspace <-> `instructions/workspaces/active/operating-system/`).
+Active 1:1 mirror of the `.agents/` configuration deployed for the PTIT Operating Systems course module (`02-modules/operating-system`, period `ay2627-sem01`), maintained here as the Git-tracked copy (one synchronized pair per deployed harness tree: live module workspace <-> `instructions/workspaces/active/operating-system/`).
 
 ## Context & System Coupling
 
