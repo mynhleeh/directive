@@ -1,13 +1,13 @@
 ---
-name: operating-system-workspace
-description: "Active PTIT Operating Systems study workspace bundle mirroring the live module `.agents/` configuration (os-lecturer agent, adapted rules, simulation/discovery scripts, and skill references)."
+name: operating-system-workspace-archive
+description: "Historical snapshot of the PTIT Operating Systems study workspace bundle and its `.agents/` configuration (os-lecturer agent, adapted rules, simulation/discovery scripts, and skill references)."
 version: 2.4.0
-tags: [workspace, operating-systems, ptit, os-lecturer, active]
+tags: [workspace, archive, operating-systems, ptit, os-lecturer]
 ---
 
-# Operating Systems Study Workspace (`operating-system`)
+# Archived Operating Systems Study Workspace (`operating-system`)
 
-Active 1:1 mirror of the `.agents/` configuration deployed for the PTIT Operating Systems course module (`02-modules/operating-system`, period `ay2627-sem01`), maintained here as the Git-tracked copy (one synchronized pair per deployed harness tree: live module workspace <-> `instructions/workspaces/active/operating-system/`).
+Historical snapshot of the `.agents/` configuration for the PTIT Operating Systems course module (`02-modules/operating-system`, period `ay2627-sem01`), preserved as the Git-tracked archive at `instructions/workspaces/archive/operating-system/`. The external operational workspace was not changed or revalidated during this archive move.
 
 ## Context & System Coupling
 
