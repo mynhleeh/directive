@@ -1,0 +1,14 @@
+// OpenCode configuration: single source of truth wiring every .agents/rules/ file into project instructions.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    ".agents/rules/core-collaboration-charter.rule.md",
+    ".agents/rules/knowledge-grounding-and-citation.rule.md",
+    ".agents/rules/chat-issue-presentation.rule.md",
+    ".agents/rules/task-workflow-and-construction.rule.md",
+    ".agents/rules/file-folder-organization.rule.md",
+    ".agents/rules/clean-engineering-and-testing.rule.md",
+    ".agents/rules/markdown-formatting-and-layout.rule.md",
+    ".agents/rules/technical-writing-principles.rule.md"
+  ]
+}
