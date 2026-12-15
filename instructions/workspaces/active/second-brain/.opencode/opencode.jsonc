@@ -1,0 +1,23 @@
+{
+    "$schema":  "https://opencode.ai/config.json",
+    "default_agent":  "second-brain-steward",
+    "instructions":  [
+                         ".agents/rules/second-brain-governance.rule.md",
+                         ".agents/rules/file-folder-organization.rule.md"
+                     ],
+    "mcp":  {
+                "servers":  {
+                                "notionApi":  {
+                                                  "type":  "local",
+                                                  "command":  [
+                                                                  "npx",
+                                                                  "-y",
+                                                                  "@notionhq/notion-mcp-server"
+                                                              ],
+                                                  "environment":  {
+                                                                      "NOTION_TOKEN":  "{env:NOTION_TOKEN}"
+                                                                  }
+                                              }
+                            }
+            }
+}
