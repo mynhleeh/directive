@@ -16,7 +16,7 @@ Catalog, lifecycle state, and source-trust classification for complete, domain-c
 
 | Lifecycle State | Focus & Provenance | Tier | Count | Notes |
 | --- | --- | --- | --- | --- |
-| [`active/`](active/) | Git-tracked 1:1 mirrors of live external module/project harness trees (`.agents/`, plus `.github/` where the workspace deploys it) | `Tier 5` | 1 workspace | Operational Role: Workspace Governance for each matching live workspace (one synchronized pair per deployed harness tree) |
+| [`active/`](active/) | Git-tracked 1:1 mirrors of live external module/project harness trees (`.agents/`, plus `.github/` where the workspace deploys it) | `Tier 5` | 2 workspaces | Operational Role: Workspace Governance for each matching live workspace (one synchronized pair per deployed harness tree) |
 | [`archive/`](archive/) | Self-contained historical snapshots of completed project harness systems | `Tier 6` | 4 workspaces | Historical architecture reference only; excluded from active scaffolding defaults |
 
 ## Workspace Catalog by State
@@ -25,6 +25,7 @@ Catalog, lifecycle state, and source-trust classification for complete, domain-c
 
 | Workspace / Project | Description |
 | --- | --- |
+| [`computer-network`](active/computer-network/README.md) | Active Computer Network (`cn-mentor`) bilingual study and English MCQ exam-prep workspace with `3` adapted rules, syllabus map, and Python protocol-math toolkit |
 | [`second-brain`](active/second-brain/README.md) | Active Second Brain steward for PARA vault administration across files and five canonical Notion databases, with mirrored `.agents/` and OpenCode configuration |
 
 ### Archived Workspaces
