@@ -1,82 +1,103 @@
 ---
 name: kinh-te-chinh-tri-mac-lenin-workspace-archive
-description: "Historical snapshot of the PTIT Political Economy study workspace configuration with its `.agents/` source tree, three adapted rules, references, scripts and tests, harness entry points, Codex registration, and DeepSeek Harness preset. Shared skills are referenced, not duplicated."
+description: "Archived setup for the PTIT Political Economy study workspace."
 version: 3.2.0
 tags: [workspace, archive, ktct-mac-lenin, ptit, ktct-lecturer, exam-hotspots, harness-entry-points]
 ---
 
 # Archived Political Economy Study Workspace (`kinh-te-chinh-tri-mac-lenin`)
 
-Historical snapshot of the PTIT Marxist-Leninist Political Economy course module (`02-modules/kinh-te-chinh-tri-mac-lenin`, period `ay2627-sem01`). The archived bundle preserves `.agents/` as its source tree, root entry points for Antigravity, DeepSeek Harness, and Codex, the independent `.codex/` registration, and the `.dsh/ktct-lecturer/` preset. The workspace index classifies archived bundles as Tier 6 historical references. The external operational workspace was not changed or revalidated during this harvest.
+This archive holds the setup for the PTIT Marxist-Leninist Political Economy course module (`02-modules/kinh-te-chinh-tri-mac-lenin`, period `ay2627-sem01`). It is a historical reference (Tier 6). The live course workspace was not changed or checked during archiving.
 
-## Harness Layout
+## Purpose and scope
 
-| Component | Purpose | Resolution |
+This bundle preserves the workspace instructions, agent setup, scripts, tests, and harness entry points. Shared skills are referenced, not copied.
+
+## Configuration
+
+| Resource | Purpose |
+| --- | --- |
+| `AGENTS.md` | Entry instructions for Antigravity and DeepSeek Harness |
+| `AGENTS.override.md` | Separate Codex entry instructions |
+| `.agents/` | Agent, rules, references, scripts, and tests |
+| `.codex/` | Codex agent registration |
+| `.dsh/ktct-lecturer/` | DeepSeek Harness preset for the `ktct-lecturer` agent |
+
+The Copilot configuration was removed. The course lecturer runs only when selected or when a request matches its declared trigger.
+
+### Harness behavior
+
+Each harness loads instructions in its own way. A Markdown link does not load a file automatically, and finding an agent or rule does not activate it.
+
+| Harness | How it loads instructions | Documented limits or notes |
 | --- | --- | --- |
-| `AGENTS.md` | Antigravity and DeepSeek Harness bridge and critical constraints | Verify native rule injection; read missing or incomplete applicable sources |
-| `AGENTS.override.md` | Independent Codex bridge and critical constraints | Replaces the same-directory entry file in native discovery; reads applicable source bodies |
-| `.agents/` | Complete agent, rules, references, scripts, and tests | Source-declared relative resource and CLI paths |
-| `.codex/` | Independent Codex native agent registration | Declared role config and an exact copy of the canonical agent body; supporting resources stay in `.agents/` |
-| `.dsh/ktct-lecturer/` | DeepSeek Harness preset bundle installing the `ktct-lecturer` persona | Embeds the agent body, the three rule bodies, and a live-root resource index; the live copy is the installed one |
+| Codex | Uses `AGENTS.override.md` instead of `AGENTS.md` in the same folder and builds instructions from the project root to the working folder | Project instruction limit defaults to 32 KiB; settings may change it. [Instruction guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
+| Antigravity | Loads `AGENTS.md` and applicable `.agents/rules/*.md` files | 24,000 bytes per rule and a 20,000-token total for global and always-on rules. Large rules may be cut or reduced to descriptions and links. [Rules and limits](https://antigravity.google/docs/rules/) |
+| DeepSeek Harness | Reads `AGENTS.md` and finds skills under `.agents/skills/` | It has no native rule system. The preset includes the rules. Its instruction limit is 131,072 bytes; the default is 65,536. |
 
-The former Copilot tree is removed. The `.codex/` registration is deployed separately from the two entry files. Each entry file contains execution obligations and critical constraints; native discovery is documented below. The lecturer activates only for requests matching its declaration or explicit selection.
+These limits describe documented behavior, not proof that instructions were loaded. Runtime checks must also look for overrides, truncation, and missing content.
 
-## Native Instruction Discovery
+### Agent and preset
 
-File selection and context injection are harness behavior. Explaining those mechanisms inside an entry file does not implement or enable them.
+| Part | What it does | Important detail |
+| --- | --- | --- |
+| Codex agent | Registers `ktct-lecturer` through `.codex/config.toml` and `.codex/agents/ktct-lecturer.toml` | The agent body matches `.agents/agents/ktct-lecturer/agent.md`. [Codex agent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents) |
+| DeepSeek preset | Loads `ktct-lecturer` through `.dsh/ktct-lecturer/cordis.patch.yml` | Embeds the agent, three rules, two playbooks, a toolkit guide, a question check, and a course resource index. |
+| Generated instruction text | Builds a 96,063-character prefix for the DeepSeek preset | The preset has no separate agent or rule files. |
 
-| Harness | Native discovery | Documented limits | Primary source |
-| --- | --- | --- | --- |
-| Codex | Selects `AGENTS.override.md` before `AGENTS.md` and includes at most one instruction file per directory. Builds the project instruction chain from the project root to the working directory. The override therefore carries the workspace obligations independently; the sibling entry file is not automatically combined with it. | Combined project-document limit defaults to 32 KiB; the effective configuration may differ. | [Instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md) |
-| Antigravity | Discovers `AGENTS.md` and valid `.agents/rules/*.md` declarations independently and combines applicable rules. `AGENTS.override.md` is not a documented native rule entry point; its existence alone does not require importing it. | 24,000 bytes per rule file and a 20,000-token aggregate budget for global and always-on rules. Oversized files can be truncated; budget pressure can demote bodies to descriptions and pointers. | [Rules and limits](https://antigravity.google/docs/rules/) |
-| DeepSeek Harness | Reads `AGENTS.md` through its instruction row, from the project root down to the working directory, and exposes skills discovered under `.agents/skills/`. No native rule mechanism exists, so rule delivery depends on the entry file and on the `ktct-lecturer` preset that embeds the rule bodies. | The preset row sets a 131,072-byte instruction-chain limit; the default is 65,536. Adapter loading is a harness behavior, not a source guarantee. | Installed `@deepseek-ai/dsh` `0.2.2-rc.5` package source |
+The Codex config uses a relative `config_file` path. It sets no model, permission, provider, MCP, or instruction-budget overrides. Registering the agent does not select it for every conversation. The parent runtime supplies tools and permissions. See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference).
 
-Native discovery and workspace source precedence are separate. Source precedence operates within the active runtime hierarchy. Ordinary Markdown links do not establish automatic inclusion, and source frontmatter is not a native Codex activation filter. Inspecting a conditional rule or discovering a persona does not itself activate it.
+The preset’s question-format check was added after a study session produced a fill-in-the-blank question, even though the rules required single-select or multi-select questions. The format lock and a four-part check run before each question is sent.
 
-The entry files retain the obligation to use verified complete source bodies already in context, read missing or incomplete bodies before dependent work, and stop when a mandatory source cannot be resolved. Runtime verification must distinguish documented behavior from observed loading, including applicable overrides, effective limits, and possible truncation or pointer-only context.
+The toolkit guide is generated from help output for 13 commands. It checks the JSON output of read-only commands and records known issues. The generator does not run commands that write files.
 
-## Native Agent Registration
+To update the preset:
 
-[The project config](.codex/config.toml) registers the role through a relative `config_file` path. [The native agent declaration](.codex/agents/ktct-lecturer.toml) carries the source-declared `name`, `description`, and unchanged Markdown body as `developer_instructions`. The canonical source remains [the agent in `.agents/`](.agents/agents/ktct-lecturer/agent.md); metadata fields without a native counterpart remain in that source.
+1. Edit the source files in `.agents/`.
+2. Regenerate the preset.
+3. Do not edit generated text by hand.
 
-Relative reference links are interpreted from the canonical source document after the entry file's mandatory source-loading step. Script paths keep their source-declared workspace-root convention. References, scripts, tests, and shared skills are not duplicated into `.codex/`.
+The bundle recorded an external live copy and a profile-wide DeepSeek Harness `link:` installation. Repository tests checked read-only parity for selected files. The external profile registration and runtime loading were not checked.
 
-Native registration and primary-session source loading provide distinct invocation paths. Registering a role does not automatically select it for every conversation or change the source trigger conditions. Permissions and tools come from the parent runtime; source tool labels are not copied into an unsupported native `tools` field, and missing mandatory capabilities must be reported before dependent work.
+### Course setup
 
-The config sets no model, permission, provider, MCP, or instruction-budget overrides. Directive's larger project-document budget is not needed for these entry files. The registration shape follows the [official Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) and [custom agent schema](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+| Part | Role or content |
+| --- | --- |
+| `ktct-lecturer` | Adapts `academic-mentor` for Political Economy study |
+| `LEARN` | Explains course topics |
+| `PRACTICE & INSPECT` | Supports question drills and review |
+| `GUIDE` | Guides the learner through course tasks |
+| Three adapted rules | Cover collaboration, source grounding, and chat presentation |
+| Coursebook | 263-page factual source for course content |
+| Syllabus map | Lists six chapters; Chapter 6 has 14 units |
+| Question banks | Support practice and are checked against the coursebook |
+| Review queue | Optional cross-session review record |
 
-## DeepSeek Harness Preset
+The rules also keep course logs read-only, exclude `project.gdoc`, use four question banks checked against the coursebook, and require calculations to use a tool rather than mental arithmetic.
 
-[The bundle](.dsh/ktct-lecturer/cordis.patch.yml) declares the preset `ktct-lecturer`. DeepSeek Harness has no per-file agent declaration and no rule mechanism, so its persona row carries prose only. The generator composes a 96,063-character prefix from the workspace sources, in this order: a format lock, the agent body, the three rule bodies, both reference playbooks, a generated toolkit contract, a pre-send gate, and a course resource index naming the live workspace root. Frontmatter is stripped from every embedded body. The rows after the persona copy the union of the shipped standard and Creator presets, minus the PTC executor.
+The lecturer supports these study workflows:
 
-The format lock and the pre-send gate are the two blocks that answer a real failure: a study session ignored the `Single-select MCQ` / `Multi-select MCQ` lock and issued a fill-in-blank question at turn 19, even though the rule was present in the prefix. The lock puts the rule first, and the gate turns it into four checks executed immediately before every `ask_user_question` call.
+- **One-session study and drills:** Uses `mastery-loop v1.4.0`, a pre-send check, and unit and part locks.
+- **Question-bank practice:** Searches `mcqs/nqc/*.md`, `465.pdf`, `689.pdf`, and `1-6.pdf`. The toolkit can filter by unit and balance the selection.
+- **Review and error drills:** Ranks review hotspots by box bonus, error count, chapter question count, and unit coverage. Cross-session error drills use an optional `review-queue.json`.
 
-The toolkit contract is generated, not written: the generator captures `--help` for all 13 subcommands, probes the JSON shape of the read-only ones, and records the known traps. It never runs a command that writes files. The two reference playbooks are embedded in full so the practice rules survive without a file read, while the toolkit, tests, and course assets stay in place and are reached by relative path from the live root.
+The toolkit at `.agents/agents/ktct-lecturer/scripts/ktct_toolkit.py` supports course discovery, status logs, question banks, review hotspots, error drills, search, page checks, calculations, and quiz exports. Its Pytest tests are in `.agents/agents/ktct-lecturer/tests/`.
 
-At the time of capture, the active bundle documented an external operational copy and a profile-wide `link:` installation of the DeepSeek Harness preset. Repository tests performed read-only parity checks for the root entry file, DeepSeek preset files, and toolkit source against the external workspace. Live profile registration and runtime loading were not checked.
+At runtime, the course folder supplies the coursebook, slides, question banks, chapter logs, and optional review-queue and flashcard files. These files are outside this repository and remain read-only during use.
 
-The embedded bodies are generated output. Source edits happen in `.agents/` and the patch is regenerated, because a hand edit would silently drift from the files Antigravity and Codex still read.
+## Shared skills
 
-## Context & System Coupling
+Skills stay in the shared catalog. The archive contains no duplicate skill folders.
 
-- **Core Persona (`.agents/agents/ktct-lecturer/`):** Specializes `academic-mentor`'s symmetric 3-mode structure (`LEARN`, `PRACTICE & INSPECT`, `GUIDE` with forced-`GUIDED` default) for 2021 Bo GD&DT Political Economy theory, Chapter 2â€“3 quantitative economics, **One-Session Study & Drill** (`mastery-loop v1.4.0` with `Pre-Send Tool Gate`, `Full Scope`/`Single-Unit Lock`/`Part Lock`, Timing Ã— Progression routing, and `## Tá»•ng káº¿t phiÃªn quiz` closures), **Multi-Bank Calibration** (`mcqs/nqc/*.md`, `465.pdf`, `689.pdf`, `1-6.pdf` via `--unit` + `--balanced`), **Continuous-Weight `Review Mode`** (`hotspots` ranked by box bonus, error count, chapter MCQ density, and unit coverage), and **Cross-Session `Error-Drill Mode`** (`error-bank` + opt-in `review-queue.json` graduating at `box == 3`, `streak >= 3`, `>= 2` distinct sessions).
-- **Adapted Rules (`.agents/rules/`):** Inherits and adapts `core-collaboration-charter`, `knowledge-grounding-and-citation`, and `chat-issue-presentation` around `coursebook/coursebook.pdf` (263p, 1:1 parity) supremacy, canonical 6-chapter `syllabus-map.md` (Ch. `6` = `14` units), read-only `side-summary` and `error-bank` ingestion, `project.gdoc` exclusion, auto-accessible `4`-bank `mcqs/` calibration (`coursebook`-verified), opt-in `review-queue.json`, and `Zero Mental Math` in teaching and drills alike.
-- **Deterministic Tooling (`.agents/agents/ktct-lecturer/scripts/`):** Provides `ktct_toolkit.py` (`discover`, `log-status`, `side-summary`, `mcq-bank`, `nqc-bank`, `hotspots`, `error-bank`, `review-queue {init,due,record}`, `search`, `pages`, `render-pages`, `econ-calc`, `export-quiz`) with paired `pytest` suites in `.agents/agents/ktct-lecturer/tests/`. The standalone PyMuPDF checks are `test_ktct_discovery.py` and `test_ktct_mcq_bank.py` in that directory.
-- **External Course Assets (Read-Only at Runtime):** `coursebook/coursebook.pdf`, `coursebook/coursebook.md`, `coursebook/imgs/`, `mcqs/nqc/*.md`, `mcqs/465.pdf`, `mcqs/689.pdf`, `mcqs/1-6.pdf`, canonical `knowledge-logs/chapter<X>.md` logs, opt-in `knowledge-logs/review-queue.json`, and opt-in `docs/study-queue.tsv` flashcard exports live in the course folder outside `directive/`.
-
-## Used Skills
-
-Skill packages stay in the shared catalog and are resolved dynamically under the `ktct-lecturer` agent's host precedence. These catalog matches are references only; no skill directories are duplicated in this archive.
-
-| Source Group | Catalog Path | Skills Referenced |
+| Source group | Catalog path | Skills |
 | --- | --- | --- |
 | `active` | `instructions/skills/active/` | `mastery-loop`, `knowledge-visualizer`, `md2latex-ptit` |
 | `anthropics` | `instructions/skills/external/anthropics/` | `pdf`, `xlsx` |
 | `deeptutor-eduhub` | `instructions/skills/external/deeptutor-eduhub/` | `doc-drill`, `quiz-generator`, `flashcard-deck`, `deep-flashcard-generator` |
 | `scientific-agent-skills` | `instructions/skills/external/scientific-agent-skills/` | `scientific-schematics`, `markdown-mermaid-writing` |
 
-Conflicting external trackers and off-domain skills are suppressed by the agent's own skill-orchestration rules.
+The agent’s skill rules take priority. Conflicting trackers and skills outside the course scope are not used.
 
-## Snapshot Contents and Limits
+### Archive limits
 
-The archived snapshot retains the workspace entry files, `.agents/` source tree, `.codex/` registration, and `.dsh/ktct-lecturer/` preset observed in the library bundle. Cache directories were excluded. No comparison against the external operational workspace or runtime loading check was performed as part of this archival snapshot.
+The archive includes the workspace entry files, `.agents/`, `.codex/`, and `.dsh/ktct-lecturer/`. Cache files were excluded. The live course workspace and runtime loading were not checked during archiving.

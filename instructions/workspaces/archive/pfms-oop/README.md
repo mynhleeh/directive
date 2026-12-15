@@ -1,30 +1,32 @@
 ---
 name: pfms-oop-workspace-archive
-description: "Archived .agents/ workspace snapshot for the Personal Finance Management System (PFMS) OOP course project (2 coordinated agents, 10 numbered Java/OOAD/financial rules, srs-audit project skill, and deduplicated skill manifest)."
+description: "Archived setup for the PFMS OOP course project."
 version: 1.0.0
 tags: [workspace, archive, pfms-oop, java, ooad, snapshot]
 ---
 
 # PFMS OOP Project Management Workspace (`pfms-oop`)
 
-Archived snapshot of the `.agents/` configuration from `pfms_oop-prj_mng` (`Tier 6`, historical architecture reference only). The project separated resource management (`pfms_oop-prj_mng`) from the Java/JavaFX application source repository (`pfms-oop`) so coursework references, textbooks, and AI governance stayed outside application Git history.
+This archive preserves the `.agents/` setup from `pfms_oop-prj_mng`. It is a historical reference (Tier 6). The project kept course resources and AI instructions in `pfms_oop-prj_mng`, separate from the Java/JavaFX application repository `pfms-oop`.
 
-## Context & System Coupling
+## Purpose and scope
 
-- **Dual-Agent Coordination (`agents/`):** `finance-expert` acts as Chief Systems Architect & Lead Software Engineer across 4 lifecycle modes (`ANALYZE & SPECIFY`, `DESIGN`, `CODE & MENTOR`, `ARCHITECTURE REVIEW`), while `academic-mentor` acts as Socratic OOP Tutor & 100-point Defense Examiner; `finance-expert` executes directly by default and delegates to `academic-mentor` only on explicit request.
-- **Interconnected 10-Rule Governance (`rules/`):** Rules `00-core-charter` through `09-pedagogical-code-implementation` cross-reference one another to enforce 4-tier academic grounding, `WHAT`/`OOA`/`OOD` abstraction boundaries, Inside-Out Java layering (`BigDecimal` + `RoundingMode.HALF_EVEN` + JUnit 5 5-group matrix), micro-unit turns, and scaffold-first authoring.
-- **External Workspace Directories Referenced at Runtime:** `academic/` (rubrics, milestones 1–6, coursebook, slides Ch. 00–09), `reference/` (`Clean Architecture`, `Effective Java`, `Fowler PEAA`), `backup/` (read-only snapshots), and `<branch-dir>/` (`docs/`, `main/src/main/java/com/pfms/`, `main/src/test/java/com/pfms/`).
-- **Architectural Lesson Learned:** Generalizing single pieces out of context erased the two-agent handoff and numbered `00`–`09` cross-references; archiving the coupled `agents/` + `rules/` + project-only `skills/` together preserves full system design rationale.
+This bundle preserves the project agents, rules, and project-specific SRS audit skill. It references shared skills instead of copying them.
 
-## Retained Project-Specific Skill
+## Configuration
 
-- [`skills/srs-audit/SKILL.md`](skills/srs-audit/SKILL.md): Audits Vietnamese SRS Markdown files (`00` to `11`) against wording tells, technical standards, and cross-file consistency rules tied directly to `<branch>/docs/software-requirement-specification/` and Rule `06`.
+| Resource | Purpose |
+| --- | --- |
+| `.agents/agents/finance-expert/` | Leads system design and software development |
+| `.agents/agents/academic-mentor/` | Supports OOP study and defense preparation |
+| `.agents/rules/` | Contains ten project rules, from `00-core-charter` to `09-pedagogical-code-implementation` |
+| [`.agents/skills/srs-audit/SKILL.md`](.agents/skills/srs-audit/SKILL.md) | Checks project SRS documents against project rules |
 
-## Used Skills
+## Shared skills
 
-Rather than duplicating `42` reusable skill directories inside this archive, shared skills are referenced from `directive` (`40` catalog matches + `1` promoted skill + `1` third-party note):
+The archive references 42 reusable skill entries instead of copying their folders.
 
-| Source Group | Count | Skills Used |
+| Source group | Count | Skills |
 | --- | --- | --- |
 | `instructions/skills/active/` | 6 | `commit-slicer` (promoted from this project), `conversation-export`, `grounding-source-finder`, `skill-forge`, `tech-mentor`, `technical-doc-author` |
 | `instructions/skills/archive/` | 1 | `code-architect-auditor` |
@@ -35,4 +37,27 @@ Rather than duplicating `42` reusable skill directories inside this archive, sha
 | `external/deeptutor-eduhub/` | 2 | `grill-me`, `socratic-tutor` |
 | `external/humanizer/` | 1 | `humanizer` |
 | `external/andrej-karpathy/` | 1 | `karpathy-guidelines` |
-| Third-party (unpinned MIT) | 1 | `plantuml-diagram-generator` (Jeremy Longshore; omitted from archive copy) |
+| Third-party, unpinned MIT | 1 | `plantuml-diagram-generator` (not copied into the archive) |
+
+The 42 entries include 40 catalog matches, one skill promoted from this project, and one third-party skill note.
+
+## Workspace-specific details
+
+The `finance-expert` has four modes: `ANALYZE & SPECIFY`, `DESIGN`, `CODE & MENTOR`, and `ARCHITECTURE REVIEW`. It works directly by default and asks for the `academic-mentor` only when requested. The mentor supports OOP learning and a 100-point project defense.
+
+The ten rules cover academic sources, requirements and design layers (`WHAT`, `OOA`, and `OOD`), Java implementation, small work units, and scaffold-first writing. They also require `BigDecimal`, `RoundingMode.HALF_EVEN`, and a JUnit 5 test matrix with five groups.
+
+The `srs-audit` skill checks Vietnamese SRS Markdown files `00`–`11` for wording, technical standards, and consistency. It is tied to `<branch>/docs/software-requirement-specification/` and Rule `06`.
+
+At runtime, the workspace refers to:
+
+- `academic/`: rubrics, milestones 1–6, coursebook, and slides for Chapters 00–09.
+- `reference/`: *Clean Architecture*, *Effective Java*, and Fowler’s *Patterns of Enterprise Application Architecture*.
+- `backup/`: read-only snapshots.
+- `<branch-dir>/`: project documents and Java source and test files.
+
+Keeping both agents, all ten rules, and the project skill together preserves their handoffs and cross-references. Separating the resource workspace from the application repository also keeps course materials and AI instructions out of the application’s Git history.
+
+### Archive limits
+
+The third-party `plantuml-diagram-generator` is listed for reference but was not copied into the archive.
