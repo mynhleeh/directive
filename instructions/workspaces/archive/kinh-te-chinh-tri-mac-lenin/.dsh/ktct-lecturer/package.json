@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-ktct-lecturer-config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Workspace-local DeepSeek Harness bundle installing the ktct-lecturer agent preset with the full union tool set.",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
