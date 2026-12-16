@@ -19,8 +19,11 @@ compatibility: "Platform-agnostic. Portable with zero hardcoded workspace paths;
 
 > Find and vet external standards, canonical books, and industry specifications to ground unverified decisions, rules, and designs across any domain before finalizing or saving them.
 
-## Scope Exclusions
+## When to Activate
 
+Activate when a design choice, business rule, policy, formula, or methodological decision across any domain lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding (triggers: "find a source", "need a reference", "cơ sở lý thuyết", "tìm chuẩn cho quyết định", or ungrounded rule gaps).
+
+**Do NOT activate for**:
 - Academic papers, DOIs/PMIDs/arXiv preprints, citation graphs, or PRISMA literature reviews -> delegate to `paper-lookup`, `deep-literature-search`, or `research-lookup`.
 - Existing workspace files (`docs/`, `references/`, `policies/`, `knowledge/`) -> read local files directly.
 
@@ -36,7 +39,7 @@ Follow these English instructions internally. Respond in the user's writing lang
 4. **Verify every URL live**: Open or fetch each candidate link in this session to confirm it resolves the problem class. Never cite from memory or search snippets alone. Mark paywalled items and prefer comparable open-access equivalents.
 5. **Stop at Confirmation Gate**: Emit the Output Contract block and wait for explicit user approval before writing deliverables or saving references locally.
 
-| Narrow user ask | Generalized problem class |
+| Narrow User Ask | Generalized Problem Class |
 | --- | --- |
 | "Pro-rate mid-cycle upgrades and round VND/USD cents" | Mid-cycle subscription proration and currency minor-unit rounding |
 | "Approve refunds over 500 USD and log sensitive edits" | Dual-control authorization (segregation of duties) and tamper-evident audit logging |
@@ -87,4 +90,4 @@ Awaiting confirmation before registering [title, author/body, year, URL] into [t
 | "Search literally for the user's exact feature wording." | Narrow terms miss standards and textbooks. Generalize to the problem class first. |
 | "Workspace uses `standards/` or `policies/`, not `docs/reference/`, so skip local check." | Discover local and shared documentation folders dynamically before external search. |
 
-Red flags requiring immediate stop: unverified or memory citations; standalone Tier 4 blogs; missing Working Notes; writing into workspace files without confirmation.
+**Red flags requiring immediate stop**: unverified or memory citations; standalone Tier 4 blogs; missing Working Notes; writing into workspace files without confirmation.

@@ -13,9 +13,9 @@ Run every command with `python -B <SKILL_DIR>/scripts/burn_engine.py <subcommand
 | `log-event` | `--out`, `--wave`, `--kind`, `--message` | `--meta-json` | Appends 1 JSON line to `logs/events.jsonl` |
 | `log-subagent` | `--out`, `--wave`, `--role`, `--scope`, `--status` | `--summary` | Appends 1 JSON line to `logs/subagents.jsonl` |
 | `log-finding` | `--out`, `--cluster`, `--severity`, `--category`, `--title`, `--location`, `--evidence`, `--confidence` | `--recommendation` | Assigns `F-NNN`, appends to `findings/findings.jsonl`, updates `state.json` |
-| `mark-cluster` | `--out`, `--cluster`, `--status` | `--notes` | Updates cluster status (`pending`/`in_progress`/`audited`/`skipped`) in `clusters.json` & `state.json` |
+| `mark-cluster` | `--out`, `--cluster`, `--status` | `--notes` | Updates cluster status (`pending`/`in_progress`/`audited`/`skipped`) in `manifests/clusters.json` & `state.json` |
 | `advance-deepening` | `--out`, `--lens` | `--status`, `--new-high-medium` | Advances Wave 4 pass counter and evaluates saturation |
-| `stage-sandbox` | `--out` | `--paths ...`, `--all-code` | Copies non-secret subset to `sandbox/` and creates `sandbox/.cache/*` |
+| `stage-sandbox` | `--out`, plus exactly one of `--paths ...` or `--all-code` |  | Copies non-secret subset to `sandbox/` and creates `sandbox/.cache/*` |
 | `verify-readonly` | `--out` |  | Checks file paths, sizes, SHA-256, and cache dirs; exits 1 on mutation |
 | `render` | `--out` |  | Atomically rebuilds `README.md` and offline `index.html` from all disk files |
 

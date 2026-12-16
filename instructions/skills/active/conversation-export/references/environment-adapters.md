@@ -39,7 +39,7 @@ cat << 'EOF'
 EOF
 ```
 
-### Python Pattern (for agents with `run_command`)
+### Python Pattern (for agents with shell or Python execution)
 
 ```python
 from datetime import date
@@ -86,12 +86,13 @@ Use the agent's file-creation tool to write directly to the workspace.
 
 **Suggested filename**: `docs/exports/conversation-{YYYY-MM-DD}.md` (create directory if missing).
 
-**Fallback**: If no file-creation tool is available, emit as a code block and add: `> Save this file as docs/exports/conversation-{date}.md in your workspace.`
+**Fallback**: If no file-creation tool is available, emit as a code block and add: `> Save this file as docs/exports/conversation-{YYYY-MM-DD}.md in your workspace.`
 
 ## Notebook Environment (Jupyter, Google Colab, Marimo)
 
 **Artifact 1**: Print as a Markdown cell using `IPython.display.Markdown`.
-**Artifact 2**: Write to `/content/conversation-export-{date}.md` (Colab) or `./export.md` (local Jupyter).
+
+**Artifact 2**: Write to `/content/conversation-export-{YYYY-MM-DD}.md` (Colab) or `./export.md` (local Jupyter).
 
 ```python
 from IPython.display import Markdown, display

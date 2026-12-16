@@ -62,7 +62,7 @@ For each changed path, inspect and tag:
 
 Minimize total commits without mixing unrelated intents (see `references/grouping-heuristics.md` for edge rules):
 
-- **Cohesive deliverables stay together (anti-fragmentation):** Merge changes serving **one single logical deliverable** into **1** commit—including source changes, their matching tests, and docs/index updates created for that same deliverable.
+- **Cohesive deliverables stay together (anti-fragmentation):** Merge changes serving **one logical deliverable** into **1** commit—including source changes, their matching tests, and docs/index updates created for that same deliverable.
 - **Distinct intents stay separate (anti-monolith):** Never combine distinct intents (`refactor` vs `fix` vs `feat` vs standalone `docs` vs `chore`) into one catch-all commit, even in overlapping directories.
 - **Interdependent mixed waves:** Separate preparatory refactors (`refactor`) from dependent new features/fixes (`feat`/`fix`) when the refactor stands cleanly on its own; merge only when an interface break forces callers to update together to remain valid.
 - **Single-file hunk splits:** If one file has separable hunks belonging to different intents, include that file in each matching group with explicit hunk notes and stage via `git add -p <file>`. If conflicting hunks overlap on adjacent lines, warn explicitly that `git add -p` cannot split cleanly without manual editing.

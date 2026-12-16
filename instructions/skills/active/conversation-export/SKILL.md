@@ -35,7 +35,7 @@ tags:
 - User wants to transfer context across environments (CLI -> web UI, one agent -> another).
 - User says "save this" / "export this" / "compress this" for any conversation.
 
-**Do NOT activate** for:
+**Do NOT activate for**:
 - One-sentence summaries with no reuse intent ("what did we talk about?").
 - Simple Q&A lookups with no persistent context.
 
@@ -75,7 +75,7 @@ Apply these 5 compression rules in order:
 4. **Flatten to bullet points**: Convert prose decisions and goals into flat bullet points for fast parsing.
 5. **Header-index**: Group bullets under semantic headers (GOAL, CONTEXT, DECISIONS, ARTIFACTS, OPEN ITEMS).
 
-**Compression ratio target**: The compressed Context Prompt must be ≤ 30% of the raw conversation token count. If it exceeds 30%, repeat rules 1–2 once more (max 1 retry).
+**Compression ratio target**: The compressed Context Prompt must be <= 30% of the raw conversation token count. If it exceeds 30%, repeat rules 1–2 once more (max 1 retry).
 
 ### Phase 3 — EMIT (Both Artifacts Required)
 
@@ -163,6 +163,18 @@ Date: {YYYY-MM-DD}
 ```
 ````
 
+## Environment Adapters
+
+The same pipeline applies in all environments. Adapt only the delivery method, not the artifacts:
+
+| Environment | How to deliver Artifact 2 (Markdown Report) |
+| --- | --- |
+| **CLI / terminal** | Write to `conversation-export-{YYYY-MM-DD}.md` in the current directory using your file-writing tool or shell redirection |
+| **Agent chat (web/desktop)** | Emit inside a fenced `markdown` code block in the response |
+| **IDE (Cursor, VS Code, etc.)** | Create a new file in the workspace root using the editor's file-creation tool |
+| **Notebook (Jupyter, Colab)** | Emit as a Markdown cell or write to `/content/export.md` |
+| **No write access** | Emit both artifacts as code blocks in the response; note that saving requires manual copy-paste |
+
 ## Anti-Examples
 
 | ❌ Avoid | ✅ Prefer | Why |
@@ -190,18 +202,6 @@ This skill must run even under pressure. The following rationalizations are **pr
 - Emitting only one code block.
 - Paraphrasing a code snippet.
 - Skipping the `## Raw Extraction Log` section.
-
-## Environment Adapters
-
-The same pipeline applies in all environments. Adapt only the delivery method, not the artifacts:
-
-| Environment | How to deliver Artifact 2 (Markdown Report) |
-| --- | --- |
-| **CLI / terminal** | Write to `conversation-export-{YYYY-MM-DD}.md` in the current directory using `write_to_file` or `echo` redirect |
-| **Agent chat (web/desktop)** | Emit inside a fenced `markdown` code block in the response |
-| **IDE (Cursor, VS Code, etc.)** | Create a new file in the workspace root using the editor's file-creation tool |
-| **Notebook (Jupyter, Colab)** | Emit as a Markdown cell or write to `/content/export.md` |
-| **No write access** | Emit both artifacts as code blocks in the response; note that saving requires manual copy-paste |
 
 ## Common Issues
 

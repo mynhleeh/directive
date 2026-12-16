@@ -53,7 +53,7 @@ When exact tokenization is unavailable, use this approximation:
 Tokens ≈ words × 1.33
 ```
 
-Example: 1000-word conversation ≈ 1330 tokens. Target compressed prompt ≤ 399 tokens.
+Example: 1000-word conversation ≈ 1330 tokens. Target compressed prompt <= 399 tokens.
 
 If a tokenizer is available (e.g., `tiktoken` in Python), use it instead.
 

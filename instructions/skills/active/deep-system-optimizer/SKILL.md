@@ -84,7 +84,11 @@ Whenever proposals affect executable code, tests, rules, skills, or reproducible
 2. **Passes 2..4 (Deepening Lenses Until Saturation):** Cycle sequentially through `cross-module-architecture`, `security-and-failure-modes`, `simplification-and-efficiency`, and `deep-test-and-tooling` (`references/domain-lenses.md` Section 3), flushing findings, sandbox tests, `advance-deepening --out "<output_dir>" --lens <name> --new-high-medium <N>`, `verify-readonly`, and `render` after each pass. Stop once `state["deepening"]["saturated"]` becomes `true` (0 new High/Medium findings or cap 4 reached).
 3. **Final Read-Only Seal:** Ensure `burn_engine.py verify-readonly --out "<output_dir>"` exits 0 before reporting completion.
 
-## Rationalizations
+## Output Contract
+
+All deliverables reside inside **1 external `<output_dir>`** (`README.md`, `index.html`, `state.json`, `manifests/`, `logs/`, `audits/`, `findings/`, `proposals/`, `reports/`, `artifacts/`, `sandbox/`). Emit a concise user-language handover summary pointing to `index.html`, `README.md`, `reports/action-queue.md`, `reports/decisions-and-assumptions.md`, observed `verify-readonly` exit status, cluster coverage, finding counts, and sandbox verification outcomes.
+
+## Rationalization Table & Red Flags
 
 | Baseline Excuse Observed | Reality and Mandatory Rule |
 | --- | --- |
@@ -95,17 +99,13 @@ Whenever proposals affect executable code, tests, rules, skills, or reproducible
 | "Workspace rules require pausing for confirmation on an unsettled architecture choice." | Invoking this skill satisfies the 3-condition waiver. Proceed autonomously inside `<output_dir>`, test provisional defaults in `sandbox/`, and log `[NEEDS_HUMAN_DECISION]`. |
 | "Write loose `.gitignore` / refactored files straight at `<output_dir>` root." | Loose files destroy crash recovery and navigation. Keep `<output_dir>` strictly structured per `burn_engine.py init`. |
 
-## Red Flags - STOP and Correct
+### Red Flags - STOP and Correct
 
 - Opening source files before `state.json` and `index.html` exist on disk.
 - Calling interactive user-question tools or writing "User approved" anywhere.
 - Running Python without `-B` or executing tests/linters inside `<source_dir>`.
 - Copying `.env`, `*.key`, `*.pem`, or secret tokens into `sandbox/` or unredacted reports.
 - Ending a turn or run without running `burn_engine.py verify-readonly` and `render`.
-
-## Output Contract
-
-All deliverables reside inside **1 single external `<output_dir>`** (`README.md`, `index.html`, `state.json`, `manifests/`, `logs/`, `audits/`, `findings/`, `proposals/`, `reports/`, `artifacts/`, `sandbox/`). Emit a concise user-language handover summary pointing to `index.html`, `README.md`, `reports/action-queue.md`, `reports/decisions-and-assumptions.md`, observed `verify-readonly` exit status, cluster coverage, finding counts, and sandbox verification outcomes.
 
 ## References
 

@@ -33,7 +33,7 @@ When a modified file spans multiple logical intents (e.g., an unrelated bug fix 
 
 Minimize total commit count without blurring commit intent:
 
-- **Cohesive Deliverables Stay Together (Anti-Fragmentation):** Keep all changes serving **one single logical objective** in **1** commit—including:
+- **Cohesive Deliverables Stay Together (Anti-Fragmentation):** Keep all changes serving **one logical objective** in **1** commit—including:
   - Source implementation + its matching tests + documentation/index/registry updates written specifically for that feature or fix.
   - An interface/schema change + existing call sites that cannot compile or pass tests independently.
   - A confirmed move/rename (`<old>` deletion + `<new>` addition) + path updates pointing to the new location.
