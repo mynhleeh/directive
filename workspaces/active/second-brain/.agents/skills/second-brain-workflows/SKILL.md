@@ -62,7 +62,7 @@ Definitions live elsewhere; read them before the first step that needs them:
 1. Query Notion `modules.db` (`API-query-data-source`) for the target semester `period` and set `status` to `done` on each target module row (`API-patch-page`).
 2. Copy `status: done` to `README.md` of each matching folder in `02-modules/`, and update any `type: module` row in `04-resources/repos.csv` whose `name` matches a `modules.db` row (leave repositories with no Notion row `repos.csv`-owned).
 3. Move each finished module folder flatly to `99-archive/<name>/`, keeping its folder name and internal contents unchanged by default (reorganize inside `99-archive/<name>/` only if the user explicitly asks).
-4. Run the read-only module names check below.
+4. Run the read-only **module names** check below.
 
 ### Add a semester
 

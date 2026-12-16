@@ -47,7 +47,7 @@ Unless the user explicitly names another database, target exclusively the 5 cano
 ### MCP Tool Execution Rules
 
 1. **Read and query:** Use `API-query-data-source` with `data_source_id`; paginate `has_more` using `start_cursor`. If a query fails, use `API-post-search` with `filter: {"property": "object", "value": "data_source"}` only to verify or rediscover IDs.
-2. **Create and update:** Use `API-post-page` with `parent: {"type": "database_id", "database_id": "<database_id>"}` and lowercase property payloads matching exact Notion types. Use `status` for `modules.db` and `actions.db`, `select` for `resources.db`, and relation page IDs for `area-*`, `period`, `scope`, and `module`. Update existing rows with `API-patch-page`.
+2. **Create and update:** Use `API-post-page` with `parent: {"type": "database_id", "database_id": "<database_id>"}` and lowercase property payloads matching exact Notion types. Use `status` for `modules.db` and `actions.db`, `select` for `resources.db`, and `relation` page IDs for `area-*`, `period`, `scope`, and `module`. Update existing rows with `API-patch-page`.
 3. **Offline or error hard stop:** If `notionApi` is disconnected or errors during a Notion-tracked operation, halt before editing `README.md` or matching `repos.csv` `status`, `period`, or `scope`. Give the user the exact Notion action needed and make vault changes only after user confirmation.
 
 ## 5. Confirmation and Safety

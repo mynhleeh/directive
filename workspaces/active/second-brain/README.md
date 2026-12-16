@@ -8,7 +8,7 @@ tags: [workspace, second-brain, para, notion, opencode, active]
 
 Active configuration bundle for the Second Brain workspace. The live workspace uses a PARA file system and five main Notion databases.
 
-## Purpose and scope
+## Purpose and Scope
 
 This workspace manages the Second Brain structure, metadata, lifecycle, and schema. It does not handle coursework, software development, or financial analysis.
 
@@ -34,7 +34,7 @@ See the [shared skills catalog](../../../instructions/skills/INDEX.md) for avail
 3. Compare file lists and content hashes after syncing.
 4. Update the workspace catalog when this bundle's status or description changes.
 
-## Workspace-specific details
+## Workspace-Specific Details
 
 The OpenCode setup starts `@notionhq/notion-mcp-server` and reads `NOTION_TOKEN` from the environment. It does not store the token in its configuration. MCP access has not been checked when the token is unavailable.
 

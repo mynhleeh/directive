@@ -8,7 +8,7 @@ tags: [workspace, computer-network, english-mcq, bilingual-tutor, active]
 
 Active study workspace for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition. The course covers Chapters 00–06.
 
-## Purpose and scope
+## Purpose and Scope
 
 This workspace helps beginners understand networking concepts, learn English technical terms, and prepare for English multiple-choice exams. Lecture slides set the study scope. The textbook and Internet standards help check technical accuracy. Python verifies calculations.
 
@@ -24,7 +24,7 @@ This workspace helps beginners understand networking concepts, learn English tec
 
 Keep `.agents/` in sync with the live course workspace. Do not add fixed computer-specific paths.
 
-## Shared skills
+## Shared Skills
 
 Shared skills stay in the [shared skills catalog](../../../instructions/skills/INDEX.md). The mentor finds them when needed instead of copying skill folders here.
 
@@ -36,7 +36,7 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 | Diagrams and visualization | Explaining packet formats, TCP states, and routing |
 | Verification and source checks | Checking calculations and verifying networking facts |
 
-## Workspace-specific details
+## Workspace-Specific Details
 
 The mentor has three modes:
 
