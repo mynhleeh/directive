@@ -20,7 +20,7 @@ Every rule uses deterministic Pass/Fail counts, regex-checkable patterns, and st
 
 ### 1.3. Target Genres and Explicit Scope Boundaries
 
-Apply the strict == 0 mechanical prose gates in Sections 2 through 4 specifically to authored engineering documentation across the **8 industrial genres** below and to export-bound formal deliverables:
+Apply the strict zero-defect mechanical prose gates in Sections 2 through 4 specifically to authored engineering documentation across the **8 industrial genres** below and to export-bound formal deliverables:
 
 | # | Genre | Primary Focus |
 | --- | --- | --- |
@@ -70,14 +70,14 @@ Maintain strict abstraction boundaries matched to document tier:
 
 ### 2.4 [U4]: Structured Namespaced Identifiers (POLA)
 
-1. **UID Syntax and Header Placement:** Place traceable UIDs immediately after section numbers separated by a colon (`### X.Y [UID]: [Standard Title]`). Never append UIDs in trailing parentheses (`### 3.1 Instance Balancing (REQ-NET-01)`).
+1. **UID Syntax and Header Placement:** Place traceable UIDs immediately after section numbers separated by a colon (`### X.Y [UID]: [Standard Title]`, where brackets denote placeholders only; for example, `### 3.1 REQ-NET-01: Instance Balancing`). Never append UIDs in trailing parentheses (`### 3.1 Instance Balancing (REQ-NET-01)`).
 2. **Namespaced Prefixes:** Follow `[TYPE]-[DOMAIN/SUBSYS]-[NN]` (`BR-[DOMAIN]-[NN]`, `REQ-[SUBSYS]-[NN]`, `UC-[SUBSYS]-[NN]`, `US-[SUBSYS]-[NN]`, `CMP-[SUBSYS]-[NN]`, `ADR-[NNN]`, `RFC-[NNN]`, `HYP-[TOPIC]-[NN]`, `FIND-[TOPIC]-[NN]`, `REC-[TOPIC]-[NN]`, `MET-[TOPIC]-[NN]`, `INC-[DATE]-[NN]`, `ACT-[TOPIC]-[NN]`, `FAIL-[TOPIC]-[NN]`). Prohibit flat un-namespaced IDs (`ID01`, `REQ01`, `UC01`, `RULE01`, `FIND01`).
 3. **Concise Sub-Table Headers:** Omit redundant parent-category words inside sub-table column headers (write `| Parameter | Type | Required | Constraints | Default |`, never `| API Parameter Name | Parameter Data Type |`).
 
 ### 2.5 [U5]: Multi-Layer Syntax Defense and Markdown Engineering
 
 1. **Table Pipe and Math Escaping:** Never place bare `|` characters inside LaTeX math inside Markdown tables (== 0); use `\lvert ... \rvert`, `\lVert ... \rVert`, or `\mid`. Escape literal pipes inside table text or inline code cells as `\|` (never use numeric HTML pipe entities).
-2. **Code Fences, Clean Escapes, and Heading Characters:** Write opening fence language tags directly after the three backticks with zero space (such as `mermaid`, `json`, or `bash` attached immediately to the opening fence), leave 0 raw escaped control sequences (`\n\n`, `\r\n`, `\t`), and write raw `&`, `<`, `>` in headings (`# API Design & Data Gateway`) rather than HTML entities (`&amp;`, `&lt;`, `&gt;`) that break TOC anchor slugs.
+2. **Code Fences, Clean Escapes, and Heading Characters:** Write opening fence language tags directly after the three backticks with zero space (such as `mermaid`, `json`, or `bash`), leave 0 raw escaped control sequences (`\n\n`, `\r\n`, `\t`), and write raw `&`, `<`, `>` in headings (`# API Design & Data Gateway`) rather than HTML entities (`&amp;`, `&lt;`, `&gt;`) that break TOC anchor slugs.
 3. **GFM Callout Discipline:** Use only standard GitHub callout tags (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`), never nested and never placed back-to-back without intervening content.
 
 ### 2.6 [U6]: Tiered Visuals, Cross-Modal Parity, and Goal-Oriented Modeling
@@ -151,23 +151,23 @@ Every engineering document created, updated, or refactored must pass all applica
 
 ### 4.1. Tier 1: Ten Universal Core Gates
 
-- [ ] Gate U1 (Functional Purpose & Diataxis Consistency): Document conforms strictly to 1 Diataxis quadrant; 0 textbook lectures or methodology justifications. (Pass/Fail)
-- [ ] Gate U2 (Single-Language Linguistic Integrity): 0 parenthetical English echoes immediately after translated terms in headings or prose. (Pass/Fail)
-- [ ] Gate U3 (Anti-AI Stylistic Filtration): 0 em-dashes or `--` sentence breaks outside code, quotes, or italicized titles; 0 forced triplets; 0 fake contrasts; 0 Tier 1 AI vocabulary; 0 mechanical bold-prefix bullets in prose. (Pass/Fail)
-- [ ] Gate U4 (Table Delimiter & Math Integrity): 0 bare `|` inside table LaTeX math (use `\lvert`, `\rvert`, `\mid`) and 0 numeric HTML pipe entities (use `\|` for literal pipes). (Pass/Fail)
-- [ ] Gate U5 (Code Fence, Callout & Heading Hygiene): 0 spaces after opening backticks; 0 raw escape artifacts; 0 HTML entities in headings; compliant GFM callouts. (Pass/Fail)
-- [ ] Gate U6 (Thesis, Proportional Rigor & Trade-Off Realism): Explicit thesis upfront; 0 decorative predicate logic on simple rules; >= 3 realistic trade-offs and explicit load Breaking Point where applicable. (Pass/Fail)
-- [ ] Gate U7 (Self-Containment & Isolated References): Complete abstraction coverage; 0 lazy external-doc deferrals in body prose; formal citations isolated in `## References` when required. (Pass/Fail)
-- [ ] Gate U8 (Neutral 3rd-Person Perspective): 0 first/second-person pronouns ("we", "us", "our", "you", "chúng tôi", "chúng ta", "tôi", "bạn", "quý vị") and 0 subjective praise adjectives ("tuyệt vời", "fantastic", "superior"). (Pass/Fail)
-- [ ] Gate U9 (Context Deduplication & Direct Entry): Child subsections inherit parent context (0 macro-context recaps) and open directly with technical entities, parameters, or tables. (Pass/Fail)
-- [ ] Gate U10 (End-to-End Impact & Anti-Regression): Full dependency blast-radius checked; 100% existing optimal baselines preserved; 0 broken references or logic regressions. (Pass/Fail)
+- [ ] **Gate U1 (Functional Purpose & Diataxis Consistency):** Document conforms strictly to 1 Diataxis quadrant; 0 textbook lectures or methodology justifications. (Pass/Fail)
+- [ ] **Gate U2 (Single-Language Linguistic Integrity):** 0 parenthetical English echoes immediately after translated terms in headings or prose. (Pass/Fail)
+- [ ] **Gate U3 (Anti-AI Stylistic Filtration):** 0 em-dashes or `--` sentence breaks outside code, quotes, or italicized titles; 0 forced triplets; 0 fake contrasts; 0 Tier 1 AI vocabulary; 0 mechanical bold-prefix bullets in prose. (Pass/Fail)
+- [ ] **Gate U4 (Table Delimiter & Math Integrity):** 0 bare `|` inside table LaTeX math (use `\lvert`, `\rvert`, `\mid`) and 0 numeric HTML pipe entities (use `\|` for literal pipes). (Pass/Fail)
+- [ ] **Gate U5 (Code Fence, Callout & Heading Hygiene):** 0 spaces after opening backticks; 0 raw escape artifacts; 0 HTML entities in headings; compliant GFM callouts. (Pass/Fail)
+- [ ] **Gate U6 (Thesis, Proportional Rigor & Trade-Off Realism):** Explicit thesis upfront; 0 decorative predicate logic on simple rules; >= 3 realistic trade-offs and explicit load Breaking Point where applicable. (Pass/Fail)
+- [ ] **Gate U7 (Self-Containment & Isolated References):** Complete abstraction coverage; 0 lazy external-doc deferrals in body prose; formal citations isolated in `## References` when required. (Pass/Fail)
+- [ ] **Gate U8 (Neutral 3rd-Person Perspective):** 0 first/second-person pronouns ("we", "us", "our", "I", "you", "chúng tôi", "chúng ta", "tôi", "bạn", "quý vị") and 0 subjective praise adjectives ("tuyệt vời", "fantastic", "superior"). (Pass/Fail)
+- [ ] **Gate U9 (Context Deduplication & Direct Entry):** Child subsections inherit parent context (0 macro-context recaps) and open directly with technical entities, parameters, or tables. (Pass/Fail)
+- [ ] **Gate U10 (End-to-End Impact & Anti-Regression):** Full dependency blast-radius checked; 100% existing optimal baselines preserved; 0 broken references or logic regressions. (Pass/Fail)
 
 ### 4.2. Tier 2: Four Context-Adaptive Extension Gates
 
-- [ ] Gate E1 (Abstraction Layer & Scope Purity): Requirements (WHAT) contain 0 code/DDL keywords; Logical models (LOGIC) stay vendor-neutral; Design (HOW) traces back to UIDs without repeating requirements; Reports back every claim with data; Postmortems contain 0 personal blame. (Pass/Fail)
-- [ ] Gate E2 (Namespaced UID Syntax & POLA): 100% traceable headers match `### X.Y [UID]: [Title]` with domain-scoped prefixes (`REQ-`, `CMP-`, `FIND-`, `REC-`, `INC-`, `ADR-`); 0 flat IDs (`ID01`, `REQ01`, `UC01`). (Pass/Fail)
-- [ ] Gate E3 (Tiered Visuals, Semantics & Cross-Modal Parity): Two-tier diagram split; <= 9 nodes per diagram; 100% `<Action Verb> + <Direct Object>` naming (0 "Manage..." / "Quản lý..." CRUD bundles); 0 invalid extension edges; 0 phantom diagram elements; 0 menu-clone diagrams. (Pass/Fail)
-- [ ] Gate E4 (Quantitative Evidence & Traceability Closure): 100% NFRs, SLOs, and test conclusions carry numeric thresholds with tolerances; 100% closed bidirectional traceability (0 orphan requirements, findings, or actions). (Pass/Fail)
+- [ ] **Gate E1 (Abstraction Layer & Scope Purity):** Requirements (WHAT) contain 0 code/DDL keywords; Logical models (LOGIC) stay vendor-neutral; Design (HOW) traces back to UIDs without repeating requirements; Reports back every claim with data; Postmortems contain 0 personal blame. (Pass/Fail)
+- [ ] **Gate E2 (Namespaced UID Syntax & POLA):** 100% traceable headers match `### X.Y [UID]: [Title]` with domain-scoped prefixes (`REQ-`, `CMP-`, `FIND-`, `REC-`, `INC-`, `ADR-`); 0 flat IDs (`ID01`, `REQ01`, `UC01`). (Pass/Fail)
+- [ ] **Gate E3 (Tiered Visuals, Semantics & Cross-Modal Parity):** Two-tier diagram split; <= 9 nodes per diagram; 100% `<Action Verb> + <Direct Object>` naming (0 "Manage..." / "Quản lý..." CRUD bundles); 0 invalid extension edges; 0 phantom diagram elements; 0 menu-clone diagrams. (Pass/Fail)
+- [ ] **Gate E4 (Quantitative Evidence & Traceability Closure):** 100% NFRs, SLOs, and test conclusions carry numeric thresholds with tolerances; 100% closed bidirectional traceability (0 orphan requirements, findings, or actions). (Pass/Fail)
 
 ### 4.3. Deliverable Readiness and Pre-Export Hygiene
 

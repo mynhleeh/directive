@@ -75,7 +75,7 @@ Apply a two-tier priority rule to balance standardization with accurate official
 
 ### 3.1. Tier 1: English-First Default
 
-Apply English names mandatorily to:
+Always apply English names to:
 
 - 100% of functional category directories (`docs/`, `references/`, `templates/`, `reports/`, `media/`, `data/`, `archive/`).
 - Universal technical, operational, or organizational subjects (`finance`, `risk-controls`, `customer-onboarding`, `release-process`).

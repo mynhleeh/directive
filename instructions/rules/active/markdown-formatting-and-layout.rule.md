@@ -1,7 +1,7 @@
 ---
 trigger: glob
 globs: "**/*.md, **/*.qmd, **/*.markdown"
-description: "Markdown layout, content density, presentation form selection, physical formatting hygiene (whitespace, compact tables, zero thematic breaks, zero HTML entities), and mandatory awk/rg verification checks."
+description: "Markdown layout, content density, presentation form selection, inline-code boundaries, physical formatting hygiene (whitespace, compact tables, zero thematic breaks, zero HTML entities), and mandatory deterministic verification checks."
 ---
 
 # Markdown Formatting & Layout Standards
@@ -12,7 +12,11 @@ Governs presentation form, structural density, physical Markdown hygiene, and au
 
 1. Applies to every `.md`, `.qmd`, and `.markdown` file created or edited in the workspace, including rules and skills.
 2. **Untouched Legacy & Generated Files:** Existing files not edited by the current task are never rewritten solely for formatting. Generated catalog files owned by a deterministic generator are verified through their generator check rather than hand-edited. Any other file modified by the current unit MUST pass all Section 5 checks before completion.
-3. **Formatting-Only Edit Invariance:** When performing a formatting-only cleanup, frontmatter and fenced code block bodies stay unchanged, and non-fence prose retains identical meaning and wording, allowing only: whitespace normalization; removing redundant inline backticks and simplifying double-wrapped quoted strings; paired wrapper substitution where a single-backtick span `X` becomes plain X, quoted "X" or 'X', italic *X*, or bold **X** with `X` unchanged; deleted thematic-break lines; converted HTML entities or Unicode arrows; normalized table delimiter rows and pipe spacing; clearing `—`, `–`, or `-` in empty table cells to two spaces; escaping bare `|` in table cells as `\|`; converting `*` or `+` bullets to `-`, stripping closing `#` hashes, and renumbering ordered lists sequentially; converting setext headings to `#`; and converting `~~~` fences to three backticks or adding a missing single-identifier opening-fence language tag.
+3. **Formatting-Only Edit Invariance:** When performing a formatting-only cleanup, frontmatter and fenced code block bodies stay unchanged, and non-fence prose retains identical meaning and wording. Allowed edits are limited to:
+   - Whitespace normalization, deleting thematic-break lines, and converting setext headings to `#` headings.
+   - Removing redundant inline backticks, simplifying double-wrapped quoted strings, and paired wrapper substitution (a single-backtick span `X` becomes plain X, quoted "X" or 'X', italic *X*, or bold **X** with `X` unchanged).
+   - Converting HTML entities or Unicode arrows, normalizing table delimiter rows and pipe spacing, clearing `—`, `–`, or `-` in empty table cells to two spaces, and escaping bare `|` in table cells as `\|`.
+   - Converting `*` or `+` bullets to `-`, stripping closing `#` hashes, renumbering ordered lists sequentially, and converting `~~~` fences to three backticks or adding a missing single-identifier opening-fence language tag.
 4. Where formatting conflicts arise on physical Markdown form, this rule supersedes conflicting prose-rule syntax advice (including `&#124;` entity guidance) on Markdown files.
 
 ## 2. Presentation Form & Content Density
@@ -66,13 +70,16 @@ Governs presentation form, structural density, physical Markdown hygiene, and au
 3. **Emphasis:** Write `**bold**` and `*italic*` with zero spaces inside markers; prohibit empty `****`.
 4. **Code Fences:** Use 3 backticks (never `~~~`) with an explicit language tag (`text` if generic) and **1** blank line before and after.
 5. **Clean Characters:** Write raw `&`, `<`, `>`, and ASCII arrows `->` in prose and tables; prohibit HTML entities (`&amp;`, `&lt;`, `&gt;`, numeric entities) and Unicode arrows (`→`, `⇒`) outside code spans/fences. Prohibit non-breaking spaces (`U+00A0`), zero-width spaces (`U+200B`), and UTF-8 BOM.
-6. **Inline Code (Backticks):** Reserve single backticks strictly for verbatim machine tokens or syntax that must stay distinct from prose: file names, extensions, globs, directory paths, CLI commands and flags, tool names, skill slugs, code identifiers (variables, functions, classes, keys, types), exact code/schema/frontmatter enum values, placeholders, regexes, templates, operators, escape literals, and Markdown-breaking characters (such as `|`, `---`, `#`). Never wrap plain numbers, counts, ranges, percentages, or ordinary thresholds (write 0, 1–2, <= 9, 100%), ordinary words or prose phrases (use quotation marks for quoted speech or trigger phrases), strings already inside quotation marks (no double-wrapping), cross-referenced rule titles (use *italics*), or short human-facing IDs, tier/mode/type labels, and UI button names in prose (write R1, ADR 14, Tier 1, LEARN, Type A, **Save**). Exception: keep backticks on an uppercase label or short token only when referenced as a literal machine value inside a schema, payload, or command contract.
-   - Good: Run `pytest --check` and inspect `README.md`; allow up to 3 retries in LEARN mode per *Core Collaboration Charter*.
-   - Bad: Wrap `` `3` ``, `` `"retries"` ``, `` `LEARN` ``, or `` `Core Collaboration Charter` `` in single backticks inside prose.
+6. **Inline Code (Backticks):** Reserve single backticks strictly for verbatim machine tokens or syntax that must stay distinct from prose:
+   - **Always wrap:** File names, extensions, globs, directory paths, CLI commands and flags, tool names, skill slugs, code identifiers (variables, functions, classes, keys, types), exact code/schema/frontmatter enum values, placeholders, regexes, templates, operators, escape literals, and Markdown-breaking characters (such as `|`, `---`, `#`).
+   - **Never wrap:** Plain numbers, counts, ranges, percentages, or ordinary thresholds (write 0, 1–2, <= 9, 100%); ordinary words or prose phrases (use quotation marks for quoted speech or trigger phrases); strings already inside quotation marks (no double-wrapping); cross-referenced rule titles (use *italics*); or short human-facing IDs, tier/mode/type labels, and UI button names in prose (write R1, ADR 14, Tier 1, LEARN, Type A, **Save**).
+   - **Exception:** Keep backticks on an uppercase label or short token only when referenced as a literal machine value inside a schema, payload, or command contract.
+   - **Good:** Run `pytest --check` and inspect `README.md`; allow up to 3 retries in LEARN mode per *Core Collaboration Charter*.
+   - **Bad:** Wrap `` `3` ``, `` `"retries"` ``, `` `LEARN` ``, or `` `Core Collaboration Charter` `` in single backticks inside prose.
 
-## 5. Mandatory Deterministic Verification (`awk` & `rg`)
+## 5. Mandatory Deterministic Verification
 
-Run the preprocessor and checks below in a POSIX shell (such as bash or Git Bash on Windows), or run an equivalent deterministic workspace checker script (for example, in Python) covering the same checks plus the hard inline-code checks, on every created or edited Markdown file (`FILE`). Every check MUST yield **0** matches (empty output or 0 on `-c` counts), except line-ending uniformity (violation only if both CRLF and LF counts exceed 0) and `diff -w -B ORIG FILE` (or the equivalent invariance checker, applicable only to formatting-only edits).
+On every created or edited Markdown file (`FILE`), run either the preprocessor and checks below in a POSIX shell (such as bash or Git Bash on Windows) or an equivalent deterministic workspace checker script (for example, in Python) covering the same checks plus the hard inline-code checks. Every check MUST yield **0** matches (empty output or 0 on `-c` counts), except line-ending uniformity (violation only if both CRLF and LF counts exceed 0) and `diff -w -B ORIG FILE` (or the equivalent invariance checker, applicable only to formatting-only edits).
 
 ```text
 awk 'NR==1&&/^---$/{fm=1;next} fm&&/^---$/{fm=0;next} fm{next} match($0,/^ *(\x60\x60\x60+|~~~+)/){m=substr($0,RSTART,RLENGTH);gsub(/ /,"",m);if(!f){f=1;o=m;print "@@FENCE@@"}else if(substr(m,1,1)==substr(o,1,1)&&length(m)>=length(o)&&$0~/^ *[\x60~]+ *$/){f=0};next} f{next} {gsub(/`[^`]*`/,"X");print} END{if(f)print "@@UNCLOSED@@"}' FILE > STRIPPED
@@ -124,4 +131,4 @@ rg -n '\x{00A0}|\x{200B}' FILE
 grep -c $'\xef\xbb\xbf' FILE
 ```
 
-Count these properties directly by inspection or via the workspace checker (target = **0** defects): consecutive heading level jumps greater than 1, out-of-sequence ordered lists (`1., 2., 3.`), opening code fences lacking a language tag, unescaped `|` inside table inline code, plain numbers/comparators wrapped in single backticks, double-wrapped quoted strings inside single backticks, and empty or whitespace-only backtick spans.
+Count these properties directly by inspection or via the workspace checker (target = **0** defects): consecutive heading level jumps greater than 1, out-of-sequence ordered lists (`1.`, `2.`, `3.`), opening code fences lacking a language tag, unescaped `|` inside table inline code, plain numbers/comparators wrapped in single backticks, double-wrapped quoted strings inside single backticks, and empty or whitespace-only backtick spans.

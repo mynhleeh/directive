@@ -24,8 +24,8 @@ Standard execution pipeline for any task, integrating incremental scaffold-first
 ### Phase 2: Planning, Risk Class & Decision Gate
 
 1. Decompose work into coherent decision groups. Each group resolves one confirmed user decision and its direct dependencies; specify order, verification command, and Risk Class. Keep independent decisions separate and reassess later groups against the latest state:
-   - High Risk: alters a business rule, formula, requirement/traceability identifier, or system architecture (treat unclear risk as High).
-   - Low Risk: alters only formatting, cross-references, table alignment, or lint hygiene.
+   - **High Risk:** Alters a business rule, formula, requirement/traceability identifier, or system architecture (treat unclear risk as High).
+   - **Low Risk:** Alters only formatting, cross-references, table alignment, or lint hygiene.
 2. Perform a Two-Way Ripple Check (R7) on every planned group to identify upstream spec impacts and downstream derivative impacts.
 3. Request user plan approval before Phase 3 whenever the plan adds, removes, or renames an identifier, introduces a strategic or architectural choice, or exceeds **3 independent decision groups**. Execute approved groups sequentially; do not treat approval as permission to resolve unconfirmed later choices.
 4. Include 4 content elements whenever presenting an unsettled policy, formula, or scope choice: (a) the issue to decide, (b) concrete numeric/date example, (c) candidate options and trade-offs, (d) grounded recommendation (chat ordering and layout follow the *Chat Issue Presentation* rule). Never record a recommendation as a decision before user confirmation.
@@ -39,7 +39,7 @@ Execute one approved decision group at a time (R1), applying the Scaffold-First 
 1. After all units finish, search the entire active workspace scope for every modified or deprecated identifier and term; unhandled matches MUST equal **0** (keep command + count as evidence).
 2. Report out-of-scope matches to the user without silently modifying unrelated files.
 3. On environments where POSIX `rg` or `awk` are unavailable in `PATH` (such as native Windows PowerShell), implement multi-file sweeps and parity checks using pure Python scripts or native shell utilities (`Select-String`) rather than failing on missing UNIX binaries.
-4. Re-run all checks of the *Markdown Formatting & Layout Standards* across every Markdown file created or edited in the session, since later edits can invalidate earlier passes.
+4. Re-run all checks in the *Markdown Formatting & Layout Standards* rule across every Markdown file created or edited in the session, since later edits can invalidate earlier passes.
 
 ### Phase 5: Handover
 
@@ -59,8 +59,8 @@ Applies whenever creating a new document, major section (H2/H3), or code module 
 
 ### 2.2. Queue (FIFO) vs. Stack (LIFO) Dependency Ordering
 
-1. Queue (FIFO): build independent peer units strictly in the declared Step B sequence (A -> B -> C); never reorder arbitrarily.
-2. Stack (LIFO): when drafting unit A reveals an unfinished prerequisite B, immediately mark A as BLOCKED, push B onto the active stack, complete B through Steps A to E + Verification (nesting further if B depends on C), and pop A only after B reaches DONE.
+1. **Queue (FIFO):** Build independent peer units strictly in the declared Step B sequence (A -> B -> C); never reorder arbitrarily.
+2. **Stack (LIFO):** When drafting unit A reveals an unfinished prerequisite B, immediately mark A as BLOCKED, push B onto the active stack, complete B through Steps A to E + Verification (nesting further if B depends on C), and pop A only after B reaches DONE.
 3. Always state explicitly whether Queue or Stack is active and why. Never bypass a missing prerequisite by emitting `[TBD]` placeholder prose inside dependent sections.
 
 ### 2.3. Explicit Unit State Machine & Post-Build Gate
@@ -73,9 +73,9 @@ Track every unit in chat using explicit states: PENDING, SCAFFOLDED, BLOCKED, DI
 
 ## 3. Subagent Delegation & Review Loops
 
-1. Direct-by-Default Execution: execute research, drafting, editing, and verification directly in the primary turn unless **(a)** the user explicitly requests subagents, or **(b)** an active agent or skill protocol explicitly authorizes isolated subagents (e.g., > 40,000-token context isolation or fresh-context stranger review).
-2. Isolation Invariants (when subagents are used): assign strictly independent units; forbid shared mutable state; forbid parallel writes to the same file; forbid subagents from spawning recursive subagents; never assign review to the subagent that authored the unit.
-3. Convergence: fix every evidence-backed finding (location, quoted text, count) and re-verify until 0 findings remain. If identical findings repeat across rounds, halt and escalate the root conflict to the user.
+1. **Direct-by-Default Execution:** Execute research, drafting, editing, and verification directly in the primary turn unless **(a)** the user explicitly requests subagents, or **(b)** an active agent or skill protocol explicitly authorizes isolated subagents (e.g., > 40,000-token context isolation or fresh-context stranger review).
+2. **Isolation Invariants (when subagents are used):** Assign strictly independent units; forbid shared mutable state; forbid parallel writes to the same file; forbid subagents from spawning recursive subagents; never assign review to the subagent that authored the unit.
+3. **Convergence:** Fix every evidence-backed finding (location, quoted text, count) and re-verify until 0 findings remain. If identical findings repeat across rounds, halt and escalate the root conflict to the user.
 
 ## 4. Safety & Editing Hygiene
 

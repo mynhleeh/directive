@@ -30,11 +30,11 @@ A catalog entry does not prove that a rule was loaded or applies to the current 
 | [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Always | 2 and 3 | Sets the R1–R8 collaboration rules, source checks, decision boundaries, and rule precedence. |
 | [`file-folder-organization`](active/file-folder-organization.rule.md) | Matching workspace paths | 4 | Sets naming, folder-depth, and directory-hygiene checks. |
 | [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Always | 5 | Defines workspace source roles, discovery, verification, and attribution. |
-| [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Matching Markdown files | 4 | Sets Markdown structure, spacing, table, and syntax checks. |
+| [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Matching Markdown files | 4 | Sets Markdown structure, spacing, table, inline-code, and deterministic syntax checks. |
 | [`task-workflow-and-construction`](active/task-workflow-and-construction.rule.md) | Always | 6 | Sets the task phases, decision-group workflow, review, and handover checks. |
 | [`technical-writing-principles`](active/technical-writing-principles.rule.md) | Matching Markdown files | 5 | Sets technical-document writing and quality checks. |
 
-`Always` means `trigger: always_on`; other rows use `trigger: glob`. The table summarizes scope but does not replace the exact patterns in each rule.
+"Always" means `trigger: always_on`; other rows use `trigger: glob`. The table summarizes scope but does not replace the exact patterns in each rule.
 
 ## Archived Rules
 
