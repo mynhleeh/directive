@@ -28,8 +28,8 @@ Discover canonical sources and owning indexes from the repository entry document
 ## Inspect and Design
 
 1. Confirm whether the target is this Directive repository or another explicitly named workspace. Ask for a path if the target is unclear.
-2. Inspect the target root, entry documents, native agent stores, resource inventories, catalogs, and dependency links. Read governing sources fully.
-3. Classify each candidate as canonical, mirror, shared reference, workspace-specific resource, or external source. Preserve rule triggers and harness-specific declarations.
+2. Inspect the target root, entry documents, native agent stores, resource inventories, any catalogs or mirrors, and dependency links. Read governing sources fully; do not impose Directive's layout or declarations on an external target.
+3. Classify each candidate as canonical, mirror, shared reference, workspace-specific resource, or external source. Identify which live and stored trees, if any, form a maintained pair. Preserve rule triggers and harness-specific declarations.
 4. Recommend the smallest set of agents, rules, skills, and helpers that cover distinct responsibilities. Prefer composition through references and declared interfaces over duplicated instructions.
 5. Present destination paths, source ownership, proposed resources, exact write/delete scope, verification, and unverified runtime behavior. Wait for approval before changing native configuration.
 
@@ -37,9 +37,9 @@ Discover canonical sources and owning indexes from the repository entry document
 
 1. Change only approved files and preserve unrelated work.
 2. Keep target source read-only during inspection. Before writes, require approval for the exact target and change scope.
-3. Keep corresponding source and mirror bodies aligned. Preserve native frontmatter and activation semantics.
-4. Update only the owning catalog, using its documented generator. Inspect the generated diff and stop if unrelated drift appears.
-5. Verify source/mirror parity, links, catalog entries, path and trigger semantics, tests, and formatting. Report static declarations separately from behavior exercised in the runtime.
+3. Preserve native frontmatter and activation semantics. Sync a corresponding mirror or stored active bundle only within approved write scope; if its pair is out of scope, report the observed difference and pending synchronization instead of claiming parity. Do not create a mirror where none exists.
+4. Update an owning catalog only when it exists and is in the approved scope. Use its documented generator when available; otherwise follow its observed manual maintenance convention. Inspect the diff and stop if unrelated drift appears.
+5. Verify applicable source/mirror or live/stored parity, links, catalog entries, path and trigger semantics, tests, and formatting. Mark unavailable or out-of-scope checks as pending or not applicable. Report static declarations separately from behavior exercised in the native runtime; a file write does not prove activation.
 
 ## Bootstrap
 
