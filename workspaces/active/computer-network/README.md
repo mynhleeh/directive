@@ -40,9 +40,9 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 
 The mentor has three modes:
 
-- `LEARN`: Explains concepts and English terms.
-- `PRACTICE & INSPECT`: Runs English MCQ practice or reviews a course artifact.
-- `GUIDE`: Helps solve exercises and complete labs.
+- LEARN: Explains concepts and English terms.
+- PRACTICE & INSPECT: Runs English MCQ practice or reviews a course artifact.
+- GUIDE: Helps solve exercises and complete labs.
 
 Lecture slides set the course and exam scope. The textbook and IETF or IEEE standards help verify technical details. If they differ, the mentor explains both the exam expectation and the verified technical behavior.
 

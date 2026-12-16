@@ -6,7 +6,7 @@ tags: [workspace, academy, study, mentor, single-store, active]
 
 # Academy Workspace
 
-Canonical `Single-store` study workspace for general coursework and research study, and a self-contained starter configuration for creating independent subject-specific workspaces. Unlike `Live-paired` bundles, `academy` has no external live mirror directory on disk.
+Canonical Single-store study workspace for general coursework and research study, and a self-contained starter configuration for creating independent subject-specific workspaces. Unlike Live-paired bundles, `academy` has no external live mirror directory on disk.
 
 ## Purpose and Scope
 
@@ -14,10 +14,10 @@ Use `academy` directly for ad-hoc study sessions, or copy its `.agents/` folder 
 
 | Resource | Purpose |
 | --- | --- |
-| [Academy Mentor](.agents/agents/mentor/agent.md) | Lean router for `LEARN`, `PRACTICE`, and `GUIDE & INSPECT` across `Type A`, `Type B`, and `Type C` contexts |
-| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | `Zero Mental Math`, read-only course sources, storage boundary, first-write gate, and language hygiene |
-| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | `4`-tier academic authority and slide-versus-textbook conflict handling |
-| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Plain opening, visual-first order, `Quiet Study Chat`, and format switching on confusion |
+| [Academy Mentor](.agents/agents/mentor/agent.md) | Lean router for LEARN, PRACTICE, and GUIDE & INSPECT across Type A, Type B, and Type C contexts |
+| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Zero Mental Math, read-only course sources, storage boundary, first-write gate, and language hygiene |
+| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | 4-tier academic authority and slide-versus-textbook conflict handling |
+| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Plain opening, visual-first order, Quiet Study Chat, and format switching on confusion |
 
 ### Single-Store Git Hygiene
 
@@ -31,7 +31,7 @@ Shared skills stay flat in the [shared skills catalog](../../../instructions/ski
 
 | Domain | Skills | Role in Study Sessions |
 | --- | --- | --- |
-| `academy` | `learning`, `mastery-loop`, `guided-coaching`, `exam-prep` | Core teaching, interactive drills/viva, step-by-step coaching & `1`-turn inspection, triage, written mocks, and flashcards |
+| `academy` | `learning`, `mastery-loop`, `guided-coaching`, `exam-prep` | Core teaching, interactive drills/viva, step-by-step coaching & 1-turn inspection, triage, written mocks, and flashcards |
 | `visualization` | `interactive-visualizer` | Offline interactive HTML/SVG/Canvas diagrams, steppers, and unified pan/zoom `map` views |
 | `documentation` (optional) | `md2latex-ptit`, `technical-doc-author` | Course reports, LaTeX/PDF conversion, and capstone specs |
 | `workflow` (optional) | `grounding-source-finder`, `conversation-export` | External standard/textbook lookup and session handoff |
@@ -46,9 +46,9 @@ Shared skills stay flat in the [shared skills catalog](../../../instructions/ski
 
 ## Creating a Subject-Specific Workspace
 
-Follow these `4` steps to create an independent workspace for a specific course with zero runtime link back to `academy`:
+Follow these 4 steps to create an independent workspace for a specific course with zero runtime link back to `academy`:
 
-1. Copy `workspaces/active/academy/.agents/` into the target course directory (and create a matching `Live-paired` mirror under `workspaces/active/<course>/` if you want it tracked here).
-2. Tailor `.agents/agents/mentor/agent.md` (renaming if helpful, such as `cn-mentor`) and the `3` files in `.agents/rules/` to the course's language, assessment format, notation, and `GUIDED` vs. `DIRECT` lock policy.
+1. Copy `workspaces/active/academy/.agents/` into the target course directory (and create a matching Live-paired mirror under `workspaces/active/<course>/` if you want it tracked here).
+2. Tailor `.agents/agents/mentor/agent.md` (renaming if helpful, such as `cn-mentor`) and the 3 files in `.agents/rules/` to the course's language, assessment format, notation, and GUIDED vs. DIRECT lock policy.
 3. Add course-specific `references/syllabus-map.md` and `scripts/<course>_toolkit.py` (with `tests/`) only when chapter crosswalks or repeatable numeric calculations exist.
 4. Write a `README.md` listing the course's tailored owned skill topics and external skill families, and register the new workspace in [workspaces/INDEX.md](../../INDEX.md) if mirrored under `workspaces/active/`.

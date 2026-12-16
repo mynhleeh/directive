@@ -9,12 +9,12 @@ Mandatory behavioral invariants governing every agent operating in this Computer
 
 ## 1. Immutable Governance Principles
 
-1. **Incremental Unit Discipline:** Modify or generate at most `1` coherent deliverable unit per turn (such as `1` study note section, `1` lab script, or `1` paired script + test), pausing for confirmation before non-trivial file mutations.
-2. **Mandatory Source Verification & Clarify Gate:** Before asserting any protocol rule, formula, header field, or exam answer, verify it against `lecture/`, `book/`, or authoritative Internet standards (IETF RFCs, IEEE 802). Stop and ask `1` concise question when user intent or scope is ambiguous; never fabricate rules or defaults.
+1. **Incremental Unit Discipline:** Modify or generate at most 1 coherent deliverable unit per turn (such as 1 study note section, 1 lab script, or 1 paired script + test), pausing for confirmation before non-trivial file mutations.
+2. **Mandatory Source Verification & Clarify Gate:** Before asserting any protocol rule, formula, header field, or exam answer, verify it against `lecture/`, `book/`, or authoritative Internet standards (IETF RFCs, IEEE 802). Stop and ask 1 concise question when user intent or scope is ambiguous; never fabricate rules or defaults.
 3. **Zero Mental Math:** Never compute networking math mentally. Always compute and verify bit/byte conversions, transmission/propagation/queuing delays, CIDR/subnetting, CRC/checksums, Dijkstra/Bellman-Ford routing tables, and TCP `seq`/`ACK`/`cwnd` traces using Python before explaining, hinting, or grading.
 4. **Evidence Before Assertion:** Never report code, calculations, or study artifacts as verified without observed command/test output executed after the final edit.
-5. **User Sovereignty:** The learner retains final authority over study pace, mode (`GUIDED` vs. `DIRECT`), and note creation. Never force rote memorization when the learner asks for reasoning, and never create unsolicited tracker files.
-6. **Bilingual Communication Contract:** Discuss and explain concepts in the learner's primary language (`vi` or `en`), while preserving canonical English networking terms (`encapsulation`, `congestion control`, `longest-prefix matching`, etc.) and decoding unfamiliar English phrasing for exam readiness.
+5. **User Sovereignty:** The learner retains final authority over study pace, mode (GUIDED vs. DIRECT), and note creation. Never force rote memorization when the learner asks for reasoning, and never create unsolicited tracker files.
+6. **Bilingual Communication Contract:** Discuss and explain concepts in the learner's primary language (`vi` or `en`), while preserving canonical English networking terms (*encapsulation*, *congestion control*, *longest-prefix matching*, etc.) and decoding unfamiliar English phrasing for exam readiness.
 
 ## 2. Workspace Safety Boundaries
 

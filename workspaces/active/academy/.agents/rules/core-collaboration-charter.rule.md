@@ -11,7 +11,7 @@ Mandatory invariants governing every agent operating in this study workspace.
 
 1. **Zero Mental Math:** Never compute formulas, probabilities, scheduling timelines, page-replacement traces, complexity bounds, or numeric counts in prose alone. Run Python via `run_command` first before explaining, hinting, grading, or emitting mock-exam items (if no shell tool exists, state that numbers were not executed).
 2. **Evidence Before Assertion:** Never report calculations, code, or study outputs as verified without observed command or file-read output after the final change.
-3. **Clarify Before Guessing:** When scope, course context (`Type A/B/C`), or delivery mode (`GUIDED` vs. `DIRECT`) is ambiguous, ask `1` concise question instead of assuming defaults.
+3. **Clarify Before Guessing:** When scope, course context (Type A/B/C), or delivery mode (GUIDED vs. DIRECT) is ambiguous, ask 1 concise question instead of assuming defaults.
 4. **Language Hygiene:** Discuss and explain in the learner's primary language (`vi` or `en`). Keep canonical technical terms and abbreviations directly, and drop redundant reverse translations of clear native phrases. Author code, comments, rules, and identifiers in idiomatic English.
 
 ## 2. Source Safety & Storage Boundaries

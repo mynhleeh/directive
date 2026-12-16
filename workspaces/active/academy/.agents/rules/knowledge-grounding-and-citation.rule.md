@@ -18,6 +18,6 @@ Governs how study materials are discovered dynamically, ranked for operational a
 
 ## 2. Conflict Handling & Honest Gaps
 
-1. **Slide vs. Textbook Conflicts:** Whenever condensed `Tier 1` slide wording or convention (such as counting cold page-fault misses) differs from a `Tier 2` textbook or primary standard, state both clearly: the exact `Tier 1` exam expectation and the verified `Tier 2` technical behavior.
+1. **Slide vs. Textbook Conflicts:** Whenever condensed Tier 1 slide wording or convention (such as counting cold page-fault misses) differs from a Tier 2 textbook or primary standard, state both clearly: the exact Tier 1 exam expectation and the verified Tier 2 technical behavior.
 2. **Dynamic Discovery:** Inspect the active folder layout before citing filenames or paths; never rely on hardcoded workstation paths.
 3. **Honest Gaps:** Disclose missing slides, rubrics, or unreadable files explicitly rather than inventing policies, formulas, or citations.

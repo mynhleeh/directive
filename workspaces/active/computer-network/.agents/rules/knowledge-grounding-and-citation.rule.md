@@ -22,4 +22,4 @@ Governs how the agent discovers course materials dynamically, ranks authority, c
 
 1. **Zero Hardcoded Paths:** Discover `lecture/`, `book/`, and `practice/` dynamically relative to the active workspace root (or via the toolkit's `discover` command). Never embed absolute workstation paths.
 2. **Verify Before Teaching or Grading:** Always cross-check slide claims against `book/` (and Internet RFCs when protocol details are subtle or ambiguous) before presenting definitions, grading MCQs, or explaining distractors.
-3. **Honest Gaps:** If a topic is outside `lecture/` Chapters `00–06` or a source file is unreadable, disclose the boundary explicitly instead of guessing.
+3. **Honest Gaps:** If a topic is outside `lecture/` Chapters 00–06 or a source file is unreadable, disclose the boundary explicitly instead of guessing.
