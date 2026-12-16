@@ -159,6 +159,37 @@ class TestCheckDriftDetection(unittest.TestCase):
                         rc = gsi.main()
                         self.assertEqual(rc, 1)
 
+    def test_write_banner_reports_actual_source_and_lifecycle_counts(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            out_file = tmp_path / "SKILL_INDEX.md"
+            sample = (
+                "## Choose a Source\n\n"
+                "| Source | Used for | Tier | Origin | Skills | Notes |\n"
+                "| --- | --- | --- | --- | --- | --- |\n"
+                "| [`active`](active/) | x | `Tier 5` | In-house | 3 | n |\n"
+                "| [`archive`](archive/) | x | `Tier 6` | In-house | 1 | n |\n"
+                "| [`superpowers`](external/superpowers/) | x | `Tier 3` | Git | 1 | n |\n\n"
+                "## Active Skills\n\n"
+                "### academy\n\n| # | Skill | Description |\n| --- | --- | --- |\n| 1 | a | d |\n\n"
+                "### engineering\n\n| # | Skill | Description |\n| --- | --- | --- |\n| 1 | b | d |\n\n"
+                "### workflow\n\n| # | Skill | Description |\n| --- | --- | --- |\n| 1 | w | d |\n\n"
+                "## Archived Skills\n\n| # | Skill | Domain | Description |\n| --- | --- | --- | --- |\n| 1 | c | `workflow` | d |\n\n"
+                "## External Skills\n\n"
+                "### superpowers\n\n| # | Skill | Description |\n| --- | --- | --- |\n| 1 | s | d |\n"
+            )
+            with patch("scripts.generate_skill_index.generate_index_content", return_value=sample):
+                with patch("sys.argv", ["generate_skill_index.py", "--write", "--output", str(out_file)]):
+                    buf = io.StringIO()
+                    with patch("sys.stdout", buf):
+                        rc = gsi.main()
+            self.assertEqual(rc, 0)
+            msg = buf.getvalue()
+            self.assertIn("5 canonical skills across 3 sources", msg)
+            self.assertIn("3 active across 3 domains", msg)
+            self.assertIn("1 archived", msg)
+            self.assertIn("1 external sources", msg)
+
 
 class TestSkillDiscovery(unittest.TestCase):
     def test_find_all_skills_active_standalone_and_nested_dedup(self):

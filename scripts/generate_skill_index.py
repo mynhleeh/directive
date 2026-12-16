@@ -518,9 +518,20 @@ def main() -> int:
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(content, encoding="utf-8", newline="\n")
+    choose_block = content.split("## Choose a Source", 1)[1].split("## Active Skills", 1)[0] if "## Choose a Source" in content and "## Active Skills" in content else ""
+    active_block = content.split("## Active Skills", 1)[1].split("## Archived Skills", 1)[0] if "## Active Skills" in content and "## Archived Skills" in content else ""
+    archive_block = content.split("## Archived Skills", 1)[1].split("## External Skills", 1)[0] if "## Archived Skills" in content and "## External Skills" in content else ""
+    external_block = content.split("## External Skills", 1)[1] if "## External Skills" in content else ""
     skill_count = sum(1 for line in content.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
-    source_count = sum(1 for line in content.splitlines() if line.startswith("### "))
-    print(f"SUCCESS: Generated {output_path} ({skill_count} canonical skills across {source_count} sources).")
+    source_count = sum(1 for line in choose_block.splitlines() if re.match(r"^\|\s*\[", line))
+    active_count = sum(1 for line in active_block.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
+    domain_count = sum(1 for line in active_block.splitlines() if line.startswith("### "))
+    archive_count = sum(1 for line in archive_block.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
+    ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
+    print(
+        f"SUCCESS: Generated {output_path} ({skill_count} canonical skills across {source_count} sources: "
+        f"{active_count} active across {domain_count} domains, {archive_count} archived, {ext_source_count} external sources)."
+    )
     return 0
 
 
