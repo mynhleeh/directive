@@ -20,7 +20,7 @@ Directories follow an intent-based taxonomy separating execution directives, lea
 
 | Intent Axis | Core Question | Resource Types |
 | --- | --- | --- |
-| [Instructions](instructions/) | Will an AI execute this directly? | Agents, prompts, rules (`*.rule.md`), scripts, skills (`SKILL.md`) |
+| [Instructions](instructions/) | Will an AI execute this directly? | Agents, rules (`*.rule.md`), scripts, skills (`SKILL.md`) |
 | [Knowledge](knowledge/) | Will a reader consult this to learn or cite evidence? | Guides, tutorials, academic papers, articles |
 | [Blueprints](blueprints/) | Is this a system design, blueprint, or mental model? | Architectures, agent designs, concepts, frameworks |
 
@@ -46,7 +46,6 @@ directive/
 │   └── concepts/                     # Mental models, taxonomies, and frameworks
 ├── instructions/                     # Direct AI execution artifacts
 │   ├── agents/                       # Modular base agent personas
-│   ├── prompts/                      # Standalone prompts
 │   ├── rules/                        # Modular workspace governance rules (*.rule.md)
 │   ├── scripts/                      # Skill index generation and maintenance utilities
 │   ├── skills/                       # Reusable modular skills
