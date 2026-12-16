@@ -54,7 +54,7 @@ Every build passes only when `parse_latex_log` returns zero blocking defects:
 
 | Log Metric | Pass Condition | Remediation if Failed |
 | --- | --- | --- |
-| `errors` & `undefined_controls` | `0` items | Fix TeX macro typo, escape raw LaTeX tokens, or rebuild MiKTeX format cache |
-| `missing_chars` | `0` items | Replace missing Unicode symbol in code/text or switch `pdflatex` to `lualatex` |
-| `undefined_refs` | `0` items | Re-run compilation pass, verify `\label`/figure captions or `.bib` citation keys |
-| `overfull_hbox` (`> 1.0pt`) | `<= max_overfull` (`0` default) | Convert wide inline code to Markdown backticks for `\allowbreak{}`, narrow table columns, or use `{.landscape}` |
+| `errors` & `undefined_controls` | 0 items | Fix TeX macro typo, escape raw LaTeX tokens, or rebuild MiKTeX format cache |
+| `missing_chars` | 0 items | Replace missing Unicode symbol in code/text or switch `pdflatex` to `lualatex` |
+| `undefined_refs` | 0 items | Re-run compilation pass, verify `\label`/figure captions or `.bib` citation keys |
+| `overfull_hbox` (> 1.0pt) | `<= max_overfull` (0 default) | Convert wide inline code to Markdown backticks for `\allowbreak{}`, narrow table columns, or use `{.landscape}` |

@@ -30,7 +30,7 @@ Use the indexes to locate a resource, then read its full definition. A catalog e
 
 ### Workspaces
 
-[Workspaces Index](workspaces/INDEX.md) catalogs workspace configurations assembled for a domain or project. A workspace bundle includes a `README.md`, a root `.agents/` tree, and any other configuration trees used by that workspace. Preserve each tree's native structure rather than requiring the same layout for every runtime. Active workspaces use either a `Live-paired` storage model (mirrored with an external live folder on disk) or a `Single-store` storage model (maintained as a single canonical directory inside `workspaces/active/`).
+[Workspaces Index](workspaces/INDEX.md) catalogs workspace configurations assembled for a domain or project. A workspace bundle includes a `README.md`, a root `.agents/` tree, and any other configuration trees used by that workspace. Preserve each tree's native structure rather than requiring the same layout for every runtime. Active workspaces use either a Live-paired storage model (mirrored with an external live folder on disk) or a Single-store storage model (maintained as a single canonical directory inside `workspaces/active/`).
 
 ### Knowledge
 
@@ -48,7 +48,7 @@ Lifecycle directories describe maintenance status or provenance, not the strengt
 
 Categories without state subfolders may store current documents directly in the category directory. Their indexes describe the actual layout.
 
-An active workspace bundle is either a `Live-paired` stored counterpart of its matching live configuration (keep one stored copy paired with each active configuration tree and compare the pair after approved changes) or a `Single-store` standalone canonical configuration inside `workspaces/active/` with no external live folder. Archived bundles preserve completed setups. Neither a stored bundle nor a catalog entry proves what a runtime loaded or executed.
+An active workspace bundle is either a Live-paired stored counterpart of its matching live configuration (keep one stored copy paired with each active configuration tree and compare the pair after approved changes) or a Single-store standalone canonical configuration inside `workspaces/active/` with no external live folder. Archived bundles preserve completed setups. Neither a stored bundle nor a catalog entry proves what a runtime loaded or executed.
 
 ## Source-Trust Tiers
 

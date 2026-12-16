@@ -2,11 +2,11 @@
 
 Clean single-theme tokens, SVG clarity rules, `file://`-safe packaging rules, and minimal skeletons for interactive diagrams, steppers, and unified concept/system maps. Use `data-iv-*` attributes on new outputs (`validate_visualizer.py` retains backward compatibility with `data-kv-*`).
 
-## 1. Single Light Palette (`Paper Clarity`)
+## 1. Single Light Palette (Paper Clarity)
 
 Keep typography and colors minimal so diagrams remain easy to read and never compete with dense UI chrome.
 
-- Rely exclusively on OS system fonts (`system-ui`, `ui-monospace`) and inline `<svg>` primitives (`0` web font or CSS/icon CDNs).
+- Rely exclusively on OS system fonts (`system-ui`, `ui-monospace`) and inline `<svg>` primitives (0 web font or CSS/icon CDNs).
 - Use one clean light palette across all outputs. Never generate dark/light theme toggles, gradients, glassmorphism, or glow filters unless the user explicitly asks for dark mode.
 
 | Token | Value | Semantic Role |
@@ -18,7 +18,7 @@ Keep typography and colors minimal so diagrams remain easy to read and never com
 | `--text` | `#0f172a` | Primary headings & diagram labels |
 | `--muted` | `#475569` | Secondary captions & metadata |
 | `--wire` | `#94a3b8` | Inactive connector strokes |
-| `--accent` | `#0284c7` | Active node / active flow / incident cross-link highlight (max `1` primary accent) |
+| `--accent` | `#0284c7` | Active node / active flow / incident cross-link highlight (max 1 primary accent) |
 | `--err` | `#dc2626` | Fault, timeout, or invalid transition branch (use only when failure branches exist) |
 
 ```css
@@ -43,9 +43,9 @@ Keep typography and colors minimal so diagrams remain easy to read and never com
 
 Treat legibility and accurate routing as first-class constraints:
 
-1. **Viewport & Block Budget:** Give the `<svg>` stage at least `65%` of visual weight. For `diagram`, `explorer`, and `stepper` modes, limit each visible diagram to `<= 7-9` primary blocks (`>= 12px` text). For larger interconnected graphs (`>= 10` nodes across multiple groups), use **Archetype 3 (`map`)** on `1` unified pan/zoom plane with collapsible groups instead of shrinking fonts or splitting into isolated tabs.
-2. **Concise Inside-Diagram Data:** Keep lookup tables or queue previews inside SVG compact (`2-4` illustrative rows max). Put longer attribute descriptions into the click-to-inspect note strip rather than cramming full tables between wires.
-3. **Orthogonal Non-Crossing Wires:** Route paths along dedicated horizontal/vertical corridors (`M x1 y1 L x2 y2`) with `>= 18-24px` spacing from block edges and text labels. Anchor arrowheads cleanly on outer borders so markers never overlap inside labels.
+1. **Viewport & Block Budget:** Give the `<svg>` stage at least 65% of visual weight. For `diagram`, `explorer`, and `stepper` modes, limit each visible diagram to <= 7-9 primary blocks (>= 12px text). For larger interconnected graphs (>= 10 nodes across multiple groups), use **Archetype 3 (`map`)** on 1 unified pan/zoom plane with collapsible groups instead of shrinking fonts or splitting into isolated tabs.
+2. **Concise Inside-Diagram Data:** Keep lookup tables or queue previews inside SVG compact (2-4 illustrative rows max). Put longer attribute descriptions into the click-to-inspect note strip rather than cramming full tables between wires.
+3. **Orthogonal Non-Crossing Wires:** Route paths along dedicated horizontal/vertical corridors (`M x1 y1 L x2 y2`) with >= 18-24px spacing from block edges and text labels. Anchor arrowheads cleanly on outer borders so markers never overlap inside labels.
 4. **Multi-SVG Visibility Safety:** Always wrap switchable `<svg>` elements inside `<div class="stage-panel">` containers and toggle both wrapper `hidden` attribute and `style.display`, paired with `[hidden] { display: none !important; }` in CSS (`SVGSVGElement.hidden` alone can fail to hide in some browsers).
 
 ## 3. Archetype 1: Concept / Flow Explorer (Default for Diagrams & Models)
@@ -54,7 +54,7 @@ Use when the reader needs to inspect components, data transforms, or multi-stage
 
 ### Minimal Skeleton
 
-- Include **only**: compact header -> optional view tabs (ONLY if multiple source views were requested) -> single clean `<svg>` stage -> `1` compact click-to-inspect note bar (`2-3` concise lines).
+- Include **only**: compact header -> optional view tabs (ONLY if multiple source views were requested) -> single clean `<svg>` stage -> 1 compact click-to-inspect note bar (2-3 concise lines).
 
 ```html
 <main data-iv-archetype="diagram">
@@ -82,13 +82,13 @@ Bind both `click` and `Enter`/`Space` keydown on `[data-node]` so mouse and keyb
 
 ## 4. Archetype 2: Mechanism Stepper (State Changes Over Time)
 
-Use only when step-by-step progression (`Prev` / `Next`) reveals intermediate state transitions that a static flow view cannot make clear.
+Use only when step-by-step progression (**Prev** / **Next**) reveals intermediate state transitions that a static flow view cannot make clear.
 
 ### Minimal Control Strip & Pure Step Data
 
 1. Separate deterministic calculation from DOM rendering: build an immutable `STEPS` array (`[{ id, title, activeNodes, activeWires, faultNodes, summary, stateRows }]`) verified beforehand by script.
-2. Emit **only** `Prev` (`data-iv-control="prev"`), step counter (`Step i / N`), `Next` (`data-iv-control="next"`), and optional `Reset` (`data-iv-control="reset"`).
-3. Include a compact state table (`<= 4` columns) only when tracking changing registers, queues, or buffer entries directly clarifies the step transition.
+2. Emit **only** **Prev** (`data-iv-control="prev"`), step counter (Step i / N), **Next** (`data-iv-control="next"`), and optional **Reset** (`data-iv-control="reset"`).
+3. Include a compact state table (<= 4 columns) only when tracking changing registers, queues, or buffer entries directly clarifies the step transition.
 
 ```html
 <main data-iv-archetype="stepper">
@@ -109,15 +109,15 @@ Use only when step-by-step progression (`Prev` / `Next`) reveals intermediate st
 
 ## 5. Archetype 3: Unified Concept / System Graph (`map`)
 
-Use when modeling a large multi-group system, dependency graph, research synthesis, or full-course concept map (`>= 10` nodes spanning multiple interconnected clusters) where isolated tabs break cross-group continuity.
+Use when modeling a large multi-group system, dependency graph, research synthesis, or full-course concept map (>= 10 nodes spanning multiple interconnected clusters) where isolated tabs break cross-group continuity.
 
 ### Anti-Spiderweb & Continuity Rules
 
 1. **Single Unified Plane:** Render every group, node, and cross-link inside **one** `<svg>` (or `<canvas>`) wrapped in a transformable `#viewport` layer (`translate(tx, ty) scale(k)`). Never split chapters or modules into separate hidden tabs.
-2. **Collapsible Groups:** Keep every group toggleable on click (and via `Expand All` / `Collapse All`). When total nodes are large (`>= 25`), start groups collapsed to compact cluster pills showing node counts (for `~12-24` nodes, expanded by default with clean lane spacing is fine). When a group collapses, hide its child nodes and reroute or summarize any incident cross-links onto the group header anchor so links remain visible without dangling lines.
+2. **Collapsible Groups:** Keep every group toggleable on click (and via **Expand All** / **Collapse All**). When total nodes are large (>= 25), start groups collapsed to compact cluster pills showing node counts (for ~12-24 nodes, expanded by default with clean lane spacing is fine). When a group collapses, hide its child nodes and reroute or summarize any incident cross-links onto the group header anchor so links remain visible without dangling lines.
 3. **Cross-Link Highlighting & Dimming:** Draw cross-group edges (`data-edge`) with a subtle dashed stroke (`--wire`, default `opacity: 0.35`). When the user selects a node or group, highlight **only** its incident edges in `--accent` (`#0284c7`, `opacity: 1`, `stroke-width: 2`) and dim unrelated edges (`opacity: 0.12-0.18`) and unrelated nodes (`opacity: 0.45`). Clicking empty canvas or pressing `Escape` clears the selection.
-4. **Legibility & Camera Controls:** Keep node labels `>= 12px` at default zoom (`k = 1`). Support mouse-wheel zoom around the cursor (clamped, e.g., `0.35-2.5`), pointer-drag pan on the stage background, `Zoom In`, `Zoom Out`, `Fit` (recompute scale/offset to frame visible bounds), and optional compact **camera-jump buttons** for top-level groups that center and frame the chosen group cleanly.
-5. **Respect Host Non-Spoil Locks:** Never hide unrevealed exam answers or locked solutions inside node `summary`/`details` payloads during active `GUIDED`/`PRACTICE` sessions.
+4. **Legibility & Camera Controls:** Keep node labels >= 12px at default zoom (`k = 1`). Support mouse-wheel zoom around the cursor (clamped, e.g., 0.35-2.5), pointer-drag pan on the stage background, **Zoom In**, **Zoom Out**, **Fit** (recompute scale/offset to frame visible bounds), and optional compact **camera-jump buttons** for top-level groups that center and frame the chosen group cleanly.
+5. **Respect Host Non-Spoil Locks:** Never hide unrevealed exam answers or locked solutions inside node `summary`/`details` payloads during active GUIDED/PRACTICE sessions.
 
 ### Minimal Skeleton
 
@@ -162,9 +162,9 @@ Default outputs MUST omit all extensions below unless matching prompt criteria a
 
 | Extension | Observable Prompt Trigger | Minimal Implementation Rule |
 | --- | --- | --- |
-| **Prediction Lock** | User asks for prediction check before seeing next step (`predict`, `dự đoán trước`) | Add `data-iv-control="predict"` checkbox + inline hypothesis choice before advancing `Next` |
-| **Quiz / Practice Panel** | User explicitly asks for quiz questions (`quiz`, `MCQ`, `trắc nghiệm`, `câu hỏi`) | Add a clean compact question block below or in a dedicated tab; never invent questions unprompted |
-| **Variant / Edge Presets** | User asks to compare variants or test failure/edge scenarios (`so sánh`, `edge case`, `fault case`) | Add minimal preset selector pills reusing the exact same `<svg>` stage |
+| **Prediction Lock** | User asks for prediction check before seeing next step ("predict", "dự đoán trước") | Add `data-iv-control="predict"` checkbox + inline hypothesis choice before advancing **Next** |
+| **Quiz / Practice Panel** | User explicitly asks for quiz questions ("quiz", "MCQ", "trắc nghiệm", "câu hỏi") | Add a clean compact question block below or in a dedicated tab; never invent questions unprompted |
+| **Variant / Edge Presets** | User asks to compare variants or test failure/edge scenarios ("so sánh", "edge case", "fault case") | Add minimal preset selector pills reusing the exact same `<svg>` stage |
 | **Theme Switcher** | User explicitly asks for dark mode or light/dark switching | Add `[data-theme="dark"]` tokens only when asked |
 
 ## 7. Packaging & `file://` CORS Rules

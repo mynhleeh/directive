@@ -5,7 +5,7 @@ version: "4.0.0"
 
 # Document Types Matrix & Diataxis Architectural Blueprint
 
-Defines the classification matrix, information domain boundaries, Diataxis functional structure, POLA identifier registry, and standardized blueprints for 8 industrial engineering document archetypes (`DOC-1` to `DOC-8`), isolating problem, solution, decision, proposal, evaluation, retrospective, data contract, and procedural domains.
+Defines the classification matrix, information domain boundaries, Diataxis functional structure, POLA identifier registry, and standardized blueprints for 8 industrial engineering document archetypes (DOC-1 to DOC-8), isolating problem, solution, decision, proposal, evaluation, retrospective, data contract, and procedural domains.
 
 ## 1. The Diataxis Documentation Framework
 
@@ -53,26 +53,26 @@ flowchart TD
 
 | Archetype | Information Domain | Primary Diataxis Quadrant | Secondary Quadrant (Dedicated Section Only) |
 | :---: | :--- | :--- | :--- |
-| `DOC-1` (SRS / PRD) | Problem (`WHAT`) | Reference (Rules, FRs, NFRs) | Explanation (Product Context) |
-| `DOC-2` (SDD) | Solution (`HOW`) | Explanation (Architecture & Trade-offs) | Reference (Interface & RTM Tables) |
-| `DOC-3` (ADR) | Decision (`WHY`) | Explanation (Drivers & Consequences) | N/A |
-| `DOC-4` (RFC) | Proposal (`PROPOSAL`) | Explanation (Design Rationale & Alternatives) | Reference (Contract & Migration Delta) |
-| `DOC-5` (Tech Report) | Empirical (`EVALUATION`) | Explanation (Saturation Analysis & Recs) | Reference (Harness Spec & Percentile Data) |
-| `DOC-6` (Postmortem / RCA) | Retrospective (`POSTMORTEM`) | Explanation (5-Whys & Systemic Factors) | Reference (UTC Timeline & Action Matrix) |
-| `DOC-7` (API Spec) | Integration (`CONTRACT`) | Reference (Schemas & Error Codes) | N/A |
-| `DOC-8` (Runbook / SOP) | Operational (`PROCEDURE`) | How-to Guide (Commands & Checks) | N/A |
+| DOC-1 (SRS / PRD) | Problem (WHAT) | Reference (Rules, FRs, NFRs) | Explanation (Product Context) |
+| DOC-2 (SDD) | Solution (HOW) | Explanation (Architecture & Trade-offs) | Reference (Interface & RTM Tables) |
+| DOC-3 (ADR) | Decision (WHY) | Explanation (Drivers & Consequences) | N/A |
+| DOC-4 (RFC) | Proposal (PROPOSAL) | Explanation (Design Rationale & Alternatives) | Reference (Contract & Migration Delta) |
+| DOC-5 (Tech Report) | Empirical (EVALUATION) | Explanation (Saturation Analysis & Recs) | Reference (Harness Spec & Percentile Data) |
+| DOC-6 (Postmortem / RCA) | Retrospective (POSTMORTEM) | Explanation (5-Whys & Systemic Factors) | Reference (UTC Timeline & Action Matrix) |
+| DOC-7 (API Spec) | Integration (CONTRACT) | Reference (Schemas & Error Codes) | N/A |
+| DOC-8 (Runbook / SOP) | Operational (PROCEDURE) | How-to Guide (Commands & Checks) | N/A |
 
 ### 2.1 DOC-1: Software Requirements Specification (SRS / PRD, ISO/IEC/IEEE 29148)
 
-- Information Domain: Problem Domain (`WHAT`).
+- Information Domain: Problem Domain (WHAT).
 - Primary Audience: Product Managers, Architects, QA Engineers, Stakeholders.
 - Diataxis Quadrant: Reference (rules, requirements, NFRs) / Explanation (context & scope boundaries).
-- Strict Prohibitions: Zero OOD patterns (Factory, Strategy, Repository, DTO), zero programming-language calls (e.g., `Currency.add()`), zero exception class names, zero physical SQL table schemas or indexes, zero spurious predicate calculus ($\forall, \exists$) on CRUD rules, zero flat IDs (`UC01`, `FR01`), zero `"Manage [Entity]"` CRUD God bundles, and zero phantom diagram nodes.
+- Strict Prohibitions: Zero OOD patterns (Factory, Strategy, Repository, DTO), zero programming-language calls (e.g., `Currency.add()`), zero exception class names, zero physical SQL table schemas or indexes, zero spurious predicate calculus ($\forall, \exists$) on CRUD rules, zero flat IDs (`UC01`, `FR01`), zero "Manage [Entity]" CRUD God bundles, and zero phantom diagram nodes.
 - Core Sections: Product Context & Boundary, External Actors, Business Rules (`BR-[DOMAIN]-[NN]`), Functional Requirements (`FR-[SUBSYS]-[NN]` or `REQ-[SUBSYS]-[NN]`), Goal-Oriented Use Cases (`UC-[SUBSYS]-[NN]`), Quantitative Non-Functional Requirements (`NFR-[SUBSYS]-[NN]`).
 
 ### 2.2 DOC-2: Software Design Description (SDD, IEEE 1016)
 
-- Information Domain: Solution Domain (`HOW`).
+- Information Domain: Solution Domain (HOW).
 - Primary Audience: Software Engineers, Infrastructure Engineers, Architects.
 - Diataxis Quadrant: Explanation (topology & trade-offs) / Reference (interface contracts & RTM).
 - Strict Prohibitions: Never copy full SRS business narratives; cite upstream UIDs (`BR-xxx`, `FR-xxx`, `REQ-xxx`). Never claim universal scalability without explicit trade-offs and a numerical breaking point.
@@ -80,7 +80,7 @@ flowchart TD
 
 ### 2.3 DOC-3: Architecture Decision Record (ADR, MADR)
 
-- Information Domain: Decision Domain (`WHY`).
+- Information Domain: Decision Domain (WHY).
 - Primary Audience: Architecture Review Boards, Engineering Teams, Maintainers.
 - Diataxis Quadrant: Explanation.
 - Strict Prohibitions: Never omit >= 2 rejected alternatives with explicit disqualification criteria, >= 3 trade-off axes, negative operational consequences, or the capacity breaking point. Never convert ADRs into step-by-step setup guides.
@@ -88,7 +88,7 @@ flowchart TD
 
 ### 2.4 DOC-4: Request for Comments / Engineering Proposal (RFC)
 
-- Information Domain: Proposal & Consensus Domain (`PROPOSAL`).
+- Information Domain: Proposal & Consensus Domain (PROPOSAL).
 - Primary Audience: Tech Leads, Cross-Functional Teams, Security & Ops.
 - Diataxis Quadrant: Explanation (motivation & rationale) / Reference (proposed contract delta).
 - Strict Prohibitions: Require >= 2 rejected alternatives with disqualification rationale, explicit backward-compatibility and rollback/migration plan, and candid unresolved open questions.
@@ -96,15 +96,15 @@ flowchart TD
 
 ### 2.5 DOC-5: Technical Report & Benchmark Evaluation (ISO/IEC/IEEE 15289)
 
-- Information Domain: Empirical Evaluation Domain (`EVALUATION`).
+- Information Domain: Empirical Evaluation Domain (EVALUATION).
 - Primary Audience: Performance Engineers, Architects, Technical Leadership.
 - Diataxis Quadrant: Explanation (analysis & recommendations) / Reference (harness config & percentile tables).
-- Strict Prohibitions: Never omit hardware/OS/network/harness specs; never report sole means without `P50`/`P95`/`P99` percentiles and variance; never assert subjective superiority without direct tabular data; never fabricate unmeasured benchmark metrics.
+- Strict Prohibitions: Never omit hardware/OS/network/harness specs; never report sole means without P50/P95/P99 percentiles and variance; never assert subjective superiority without direct tabular data; never fabricate unmeasured benchmark metrics.
 - Core Sections: Objectives & Findings Summary, Test Environment & Harness Spec, Workload Methodology, Percentile Results & Saturation Profiling, Breaking Point Analysis & Recommendations.
 
 ### 2.6 DOC-6: Incident Postmortem & Root Cause Analysis (RCA)
 
-- Information Domain: Investigative & Remediation Domain (`POSTMORTEM`).
+- Information Domain: Investigative & Remediation Domain (POSTMORTEM).
 - Primary Audience: Engineering Leadership, SREs, Product Stakeholders.
 - Diataxis Quadrant: Explanation (5-Whys & systemic factors) / Reference (UTC timeline & action matrix).
 - Strict Prohibitions: Zero personal blame ("operator error", "human mistake"); never omit exact UTC chronology; never leave remediation actions without owner, priority, target date, and ticket UID.
@@ -112,7 +112,7 @@ flowchart TD
 
 ### 2.7 DOC-7: Interface and Data Contract Specifications (API Spec, OpenAPI 3.1)
 
-- Information Domain: Integration Domain (`CONTRACT`).
+- Information Domain: Integration Domain (CONTRACT).
 - Primary Audience: API Consumers, Backend/Frontend Engineers, Integrators.
 - Diataxis Quadrant: Reference.
 - Strict Prohibitions: Zero untyped payloads (every field requires type, nullability, and bounds), zero ad-hoc error shapes (require RFC 7807 Problem Details or gRPC status codes), zero undocumented status codes, zero tutorial prose.
@@ -120,7 +120,7 @@ flowchart TD
 
 ### 2.8 DOC-8: Operational Runbooks & Standard Operating Procedures (SOP)
 
-- Information Domain: Operational Domain (`PROCEDURE`).
+- Information Domain: Operational Domain (PROCEDURE).
 - Primary Audience: On-Call Engineers, SREs, Systems Administrators.
 - Diataxis Quadrant: How-to Guide.
 - Strict Prohibitions: Never list an executable command without an immediate stdout/stderr verification check; never include destructive actions (`rm`, `drop`, failover, truncate) without an explicit rollback routine; never embed theoretical tutorials or architecture essays.
@@ -132,16 +132,16 @@ Every traceable section heading MUST follow `### X.Y [PREFIX]-[DOMAIN]-[NN]: [Ti
 
 | Archetype | Approved Section Heading Prefixes (`[PREFIX]-[DOMAIN]-[NN]`) | Document-Level H1 ID |
 | :--- | :--- | :--- |
-| `DOC-1` (SRS / PRD) | `BG-[DOMAIN]-[NN]`, `BR-[DOMAIN]-[NN]`, `FR-[SUBSYS]-[NN]`, `REQ-[SUBSYS]-[NN]`, `UC-[SUBSYS]-[NN]`, `NFR-[SUBSYS]-[NN]` | Optional |
-| `DOC-2` (SDD) | `THS-[DOMAIN]-[NN]`, `TOP-[DOMAIN]-[NN]`, `CMP-[SUBSYS]-[NN]`, `DAT-[DOMAIN]-[NN]`, `BRK-[DOMAIN]-[NN]` | Optional |
-| `DOC-3` (ADR) | `THS-[DOMAIN]-[NN]`, `DRV-[DOMAIN]-[NN]`, `TOP-[DOMAIN]-[NN]`, `DEC-[DOMAIN]-[NN]`, `ALT-[DOMAIN]-[NN]`, `CON-[DOMAIN]-[NN]`, `BRK-[DOMAIN]-[NN]` | `ADR-[NNNN]` |
-| `DOC-4` (RFC) | `THS-[DOMAIN]-[NN]`, `PROP-[DOMAIN]-[NN]`, `ROL-[DOMAIN]-[NN]`, `ALT-[DOMAIN]-[NN]`, `BRK-[DOMAIN]-[NN]` | `RFC-[NNNN]` |
-| `DOC-5` (Tech Report) | `HYP-[TOPIC]-[NN]`, `ENV-[TOPIC]-[NN]`, `FIND-[TOPIC]-[NN]`, `BRK-[TOPIC]-[NN]`, `REC-[TOPIC]-[NN]` | Optional |
-| `DOC-6` (Postmortem) | `INC-[YYYYMM]-[NN]`, `RCA-[TOPIC]-[NN]`, `ACT-[DOMAIN]-[NN]` | Optional |
-| `DOC-7` (API Spec) | `API-[SUBSYS]-[NN]`, `ERR-[SUBSYS]-[NN]` | Optional |
-| `DOC-8` (Runbook / SOP) | `SOP-[SUBSYS]-[NN]` | Optional |
+| DOC-1 (SRS / PRD) | `BG-[DOMAIN]-[NN]`, `BR-[DOMAIN]-[NN]`, `FR-[SUBSYS]-[NN]`, `REQ-[SUBSYS]-[NN]`, `UC-[SUBSYS]-[NN]`, `NFR-[SUBSYS]-[NN]` | Optional |
+| DOC-2 (SDD) | `THS-[DOMAIN]-[NN]`, `TOP-[DOMAIN]-[NN]`, `CMP-[SUBSYS]-[NN]`, `DAT-[DOMAIN]-[NN]`, `BRK-[DOMAIN]-[NN]` | Optional |
+| DOC-3 (ADR) | `THS-[DOMAIN]-[NN]`, `DRV-[DOMAIN]-[NN]`, `TOP-[DOMAIN]-[NN]`, `DEC-[DOMAIN]-[NN]`, `ALT-[DOMAIN]-[NN]`, `CON-[DOMAIN]-[NN]`, `BRK-[DOMAIN]-[NN]` | `ADR-[NNNN]` |
+| DOC-4 (RFC) | `THS-[DOMAIN]-[NN]`, `PROP-[DOMAIN]-[NN]`, `ROL-[DOMAIN]-[NN]`, `ALT-[DOMAIN]-[NN]`, `BRK-[DOMAIN]-[NN]` | `RFC-[NNNN]` |
+| DOC-5 (Tech Report) | `HYP-[TOPIC]-[NN]`, `ENV-[TOPIC]-[NN]`, `FIND-[TOPIC]-[NN]`, `BRK-[TOPIC]-[NN]`, `REC-[TOPIC]-[NN]` | Optional |
+| DOC-6 (Postmortem) | `INC-[YYYYMM]-[NN]`, `RCA-[TOPIC]-[NN]`, `ACT-[DOMAIN]-[NN]` | Optional |
+| DOC-7 (API Spec) | `API-[SUBSYS]-[NN]`, `ERR-[SUBSYS]-[NN]` | Optional |
+| DOC-8 (Runbook / SOP) | `SOP-[SUBSYS]-[NN]` | Optional |
 
-## 3. Structural Blueprints (`DOC-1` to `DOC-8` & Cross-Cutting Templates)
+## 3. Structural Blueprints (DOC-1 to DOC-8 & Cross-Cutting Templates)
 
 ### 3.1 DOC-1: Software Requirements Specification (SRS / PRD) Blueprint
 
@@ -378,7 +378,7 @@ Every traceable section heading MUST follow `### X.Y [PREFIX]-[DOMAIN]-[NN]: [Ti
 
 | Design Dimension | Evaluated Option A | Evaluated Option B | Selected | Primary Trade-Off Justification |
 | :--- | :--- | :--- | :---: | :--- |
-| State Storage | Redis Cluster | PostgreSQL | Option A | Trades volatile crash-recovery overhead for P99 `< 5 ms` reads. |
+| State Storage | Redis Cluster | PostgreSQL | Option A | Trades volatile crash-recovery overhead for P99 < 5 ms reads. |
 | Ingestion | Long Polling | Push Webhooks | Option B | Cuts idle polling traffic at the cost of tenant health tracking. |
 | Consistency | Sync Replication | Async Replication | Option B | Preserves AZ availability during partitions, trading read freshness. |
 
@@ -400,6 +400,6 @@ flowchart TD
 
 1. **Zero Redundant Copying**: SDDs, API specs, and RFCs cite upstream requirement UIDs (`BR-FIN-01`, `FR-WAL-02`) rather than duplicating SRS narratives.
 2. **Backward Traceability**: Every component, endpoint, and RFC change cites an upstream goal or requirement UID; artifacts lacking upstream justification are rejected as scope bloat.
-3. **Closed-Loop Remediation**: Every Postmortem action item (`ACT-xxx`) tracks to an update in `DOC-1`, `DOC-2`, or `DOC-8`.
-4. **Document Self-Containment**: Keep the document self-contained within its abstraction layer without deflecting responsibility in body text (`refer to Document X for schema`); isolate requested citations inside `## References`.
+3. **Closed-Loop Remediation**: Every Postmortem action item (`ACT-xxx`) tracks to an update in DOC-1, DOC-2, or DOC-8.
+4. **Document Self-Containment**: Keep the document self-contained within its abstraction layer without deflecting responsibility in body text ("refer to Document X for schema"); isolate requested citations inside `## References`.
 5. **Evolution Blast Radius & Value Preservation**: Trace cascading impacts across the lifecycle graph before modifying an existing document; preserve verified quantitative thresholds and align breaking trade-offs with stakeholders before rewriting.

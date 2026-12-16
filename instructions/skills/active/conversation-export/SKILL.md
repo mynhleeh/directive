@@ -27,7 +27,7 @@ tags:
 
 ## When to Activate
 
-**Trigger keywords**: `export conversation`, `compress session`, `save context`, `hand off`, `capture this session`, `package conversation`, `resume in new context`, `export to prompt`, `tóm tắt để dùng lại`, `xuất cuộc trò chuyện`, `nén hội thoại`.
+**Trigger keywords**: "export conversation", "compress session", "save context", "hand off", "capture this session", "package conversation", "resume in new context", "export to prompt", "tóm tắt để dùng lại", "xuất cuộc trò chuyện", "nén hội thoại".
 
 **Activate when**:
 - User wants to reuse the conversation in a new model/session/tool.

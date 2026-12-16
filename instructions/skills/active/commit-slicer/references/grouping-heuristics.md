@@ -9,7 +9,7 @@ Never mutate Git state (`git add`, `git add -N`, `git commit`, `git init`) durin
 1. Verify Git worktree membership (`git rev-parse --is-inside-work-tree`). If not a Git repo, report that and stop.
 2. Check whether `HEAD` exists (`git rev-parse --verify HEAD`):
    - **Normal branch (`HEAD` exists):** Run `git status --porcelain=v1 -uall`, `git diff HEAD --stat`, `git diff -M HEAD --stat`, and `git diff --cached --name-only`. Using `HEAD` ensures staged edits, `git mv` renames, and unstaged edits are all captured, while `-uall` prevents untracked subdirectories from collapsing into one line and `--cached --name-only` detects pre-staged files that could leak into Group 1.
-   - **Unborn initial branch (`0` commits yet):** Fall back to `git status --porcelain=v1 -uall`, `git diff --cached -M --stat`, and `git diff --cached --name-only` instead of aborting.
+   - **Unborn initial branch (0 commits yet):** Fall back to `git status --porcelain=v1 -uall`, `git diff --cached -M --stat`, and `git diff --cached --name-only` instead of aborting.
 
 ## 2. Rename vs. Rewrite (Tracked and Untracked Pairs)
 

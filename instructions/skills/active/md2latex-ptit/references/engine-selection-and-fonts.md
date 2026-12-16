@@ -8,7 +8,7 @@ This guide helps you choose between **LuaLaTeX**, **XeLaTeX**, and **pdfLaTeX** 
 | --- | --- | --- | --- |
 | Template | `assets/templates/report-unicode.tex` | `assets/templates/report-unicode.tex` | `assets/templates/report-pdflatex.tex` |
 | Native UTF-8 & System Fonts | Full Unicode via `fontspec` | Full Unicode via `fontspec` | Requires `T5,T1` + `babel` |
-| Vietnamese Diacritics (`ă, â, đ, ệ, ơ, ư`) | Native | Native | Prose supported via `T5`; code needs fallback |
+| Vietnamese Diacritics (ă, â, đ, ệ, ơ, ư) | Native | Native | Prose supported via `T5`; code needs fallback |
 | `microtype` Support | Full protrusion + font expansion | Protrusion only (`expansion=false`) | Full protrusion + expansion (Type1 fonts) |
 | Non-ASCII Comments Inside Code Fences | Supported directly in `listings` | Supported directly in `listings` | Breaks `listings`; requires `--code-verbatim` (`fvextra`) |
 | Typical Compile Speed | Moderate (first MiKTeX run caches Lua fonts) | Fast | Fastest |

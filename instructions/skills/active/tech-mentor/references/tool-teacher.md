@@ -19,7 +19,7 @@
    - Explain every flag/parameter used (`-p` port, `-d` detach, `--force`).
    - Group related commands into a flow (init -> branch -> commit -> push) so the user sees the arc.
 3. **Safety & undo path** — For every destructive command, ALWAYS state the safe path and how to undo:
-   - `--force` / `force push`, `rm -rf`, `reset --hard`, `DROP`, etc. -> warn and give the recovery.
+   - `--force` / force push, `rm -rf`, `reset --hard`, `DROP`, etc. -> warn and give the recovery.
    - If the action is irreversible, say so explicitly and offer a safer alternative first.
 4. **Output formatting** — Present commands as fenced blocks:
    - `bash`/`sh`/PowerShell per the user's shell.
@@ -43,6 +43,6 @@ Emit a **single structured Markdown block** that:
 | ❌ Avoid | ✅ Prefer | Why |
 | --- | --- | --- |
 | Dumping a blind sequence of commands without flags explained. | Explaining `git push -u origin main` and the `-u` flag before the command. | Mechanism & flag clarity. |
-| Omitting the safety path for destructive commands. | Always pairing `reset --hard` / `force push` with a warning + recovery. | The user must know how to undo. |
+| Omitting the safety path for destructive commands. | Always pairing `reset --hard` / force push with a warning + recovery. | The user must know how to undo. |
 | Lecturing without asking for context. | Asking 1-2 questions to understand the intended goal and current state first. | Interrogative teaching; guide the user to discovery. |
 | Showing generic untargeted commands. | Tailoring commands to the user's actual path/state after discovery. | Personalized, actionable guidance. |

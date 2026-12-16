@@ -20,7 +20,7 @@ tags:
 - User asks to split uncommitted or branched changes into logical commits.
 - User asks what changed across a working tree/folder/range and how to commit it cleanly.
 - Working tree mixes multiple intents (`refactor`, `fix`, `feat`, `docs`, `chore`) or interdependent changes.
-- **Do NOT activate for:** a single isolated 1-unit change with `0` unrelated edits (write one commit message directly), or executing `git add`/`git commit` automatically (proposing is the default; running Git writes requires explicit user confirmation).
+- **Do NOT activate for:** a single isolated 1-unit change with 0 unrelated edits (write one commit message directly), or executing `git add`/`git commit` automatically (proposing is the default; running Git writes requires explicit user confirmation).
 
 ## Overview
 
@@ -29,7 +29,7 @@ tags:
 ## Language Policy
 
 - Keep all internal processing and `references/` rules in English.
-- Render **every user-facing element**—section headings, field labels, explanations, hold reasons, and order notes—consistently in the user's language (`0` mixed-language headings or English field labels inside non-English output).
+- Render **every user-facing element**—section headings, field labels, explanations, hold reasons, and order notes—consistently in the user's language (0 mixed-language headings or English field labels inside non-English output).
 - Keep Git CLI commands (`git add`, `git commit`) and Conventional Commits `type(scope):` tokens intact; write commit descriptions in the user's requested language (or English by default when unspecified).
 
 ## Instructions
@@ -46,7 +46,7 @@ git rev-parse --verify HEAD
 ```
 
 - **Normal repository (`HEAD` exists):** Run `git status --porcelain=v1 -uall`, `git diff HEAD --stat`, `git diff -M HEAD --stat`, and `git diff --cached --name-only` so staged edits, `git mv` renames, unstaged edits, and individual untracked files inside new directories are all visible.
-- **Unborn initial branch (`0` commits yet):** Run `git status --porcelain=v1 -uall`, `git diff --cached -M --stat`, and `git diff --cached --name-only` instead of stopping.
+- **Unborn initial branch (0 commits yet):** Run `git status --porcelain=v1 -uall`, `git diff --cached -M --stat`, and `git diff --cached --name-only` instead of stopping.
 - **Commit range / already-committed branch (`<base>...<head>`):** Run `git diff --stat <base>...<head>` and `git diff -M --stat <base>...<head>` (read-only). Note that `git add` / `git commit` commands apply only to uncommitted changes; omit staging commands for already-committed ranges unless the user asks for history-rewrite guidance.
 - **Not a Git repository:** Report that clearly and stop (ask before any `git init`).
 
@@ -66,16 +66,16 @@ Minimize total commits without mixing unrelated intents (see `references/groupin
 - **Distinct intents stay separate (anti-monolith):** Never combine distinct intents (`refactor` vs `fix` vs `feat` vs standalone `docs` vs `chore`) into one catch-all commit, even in overlapping directories.
 - **Interdependent mixed waves:** Separate preparatory refactors (`refactor`) from dependent new features/fixes (`feat`/`fix`) when the refactor stands cleanly on its own; merge only when an interface break forces callers to update together to remain valid.
 - **Single-file hunk splits:** If one file has separable hunks belonging to different intents, include that file in each matching group with explicit hunk notes and stage via `git add -p <file>`. If conflicting hunks overlap on adjacent lines, warn explicitly that `git add -p` cannot split cleanly without manual editing.
-- **Hold-out paths:** Any directory or file the user marks as unfinalized, draft-only, or transient output goes into a dedicated hold-out list quoting the user's stated reason (`0` `git add` commands for hold-out items).
-- **Large split check:** If more than `5` distinct single-intent groups emerge after merging cohesive deliverables, still emit the cleanest split, flag the count, and ask whether to proceed as-is or narrow scope.
+- **Hold-out paths:** Any directory or file the user marks as unfinalized, draft-only, or transient output goes into a dedicated hold-out list quoting the user's stated reason (0 `git add` commands for hold-out items).
+- **Large split check:** If more than 5 distinct single-intent groups emerge after merging cohesive deliverables, still emit the cleanest split, flag the count, and ask whether to proceed as-is or narrow scope.
 
 ### Step 4 — Draft Commit Messages (Header-First Default, Strict Override)
 
-- **User Format Override (Highest Priority):** Whenever the user specifies a commit format (e.g., `<type>(<scope>): <description>`, one-line only, custom pattern), match that format strictly and emit **`0` body lines**.
+- **User Format Override (Highest Priority):** Whenever the user specifies a commit format (e.g., `<type>(<scope>): <description>`, one-line only, custom pattern), match that format strictly and emit **0 body lines**.
 - **Default (Header-First):** Use `<type>(<scope>): <description>`:
   - `type` in `feat|fix|refactor|docs|test|chore|style|build|ci|perf` (never default substantive rewrites or refactors to `chore`).
   - `scope` = shortest path/domain segment uniquely identifying the affected area (never a full file path).
-  - Append a `1–3` sentence *why* body **only** when the header alone omits non-obvious rationale, breaking trade-offs, or a rewritten non-rename caveat (`-m "<header>" -m "<body>"` in commands).
+  - Append a 1–3 sentence *why* body **only** when the header alone omits non-obvious rationale, breaking trade-offs, or a rewritten non-rename caveat (`-m "<header>" -m "<body>"` in commands).
 
 ### Step 5 — Order & Emit Ready-to-Run Commands
 
@@ -105,7 +105,7 @@ git commit -m "<type>(<scope>): <description>"   # add -m "<body>" only when Ste
 1. Group 1 — <why first, e.g., prerequisite refactor or independent fix>
 ````
 
-Do not add extra narrative outside this block except a `1–2` sentence warning when a file has non-splittable overlapping hunks or when groups exceed `5`.
+Do not add extra narrative outside this block except a 1–2 sentence warning when a file has non-splittable overlapping hunks or when groups exceed 5.
 
 ## Anti-Examples
 
@@ -114,13 +114,13 @@ Do not add extra narrative outside this block except a `1–2` sentence warning 
 | `git diff --stat` without `HEAD` | `git diff HEAD --stat` (or `--cached` if `HEAD` unborn) | Captures staged edits and `git mv` renames |
 | Running `git add -N` to test `D` + `??` | Read `git show HEAD:<old>` vs `<new>` read-only | Keeps repo index untouched during analysis |
 | Splitting `feat` code, its tests, and its doc into 3 commits | Merge one cohesive deliverable into 1 `feat` commit | Minimizes commit count without losing clarity |
-| Adding an optional body when user asked for `<type>(<scope>): <description>` | Emit header-only (`0` body lines) matching requested format | Respects explicit user format overrides |
+| Adding an optional body when user asked for `<type>(<scope>): <description>` | Emit header-only (0 body lines) matching requested format | Respects explicit user format overrides |
 | Hardcoding `- File:` in non-English replies | Translate all headings and field labels together | Prevents mixed-language output |
 
 ## Common Issues
 
 - **Not a Git repository:** Report and ask before running `git init`.
-- **Unborn initial branch (`0` commits):** Inspect staged files via `git diff --cached -M --stat` and untracked files via `git status --porcelain=v1 -uall`.
+- **Unborn initial branch (0 commits):** Inspect staged files via `git diff --cached -M --stat` and untracked files via `git status --porcelain=v1 -uall`.
 - **Overlapping hunks inside one file:** Flag the exact file and warn that manual edit separation is required before clean multi-commit staging.
 
 ## References

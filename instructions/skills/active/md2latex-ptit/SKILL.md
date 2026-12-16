@@ -6,7 +6,7 @@ description: "Use when converting single-file or multi-file Markdown reports in 
 
 # Markdown to LaTeX Report Pipeline (md2latex-ptit)
 
-**Violating the letter of the pipeline rules is violating the spirit of the rules.** Never improvise ad-hoc `pandoc` one-liners, never assume fixed parameters without inspecting the Markdown first, never strip Markdown headings destructively by hand, never regex-patch generated `.tex` files, and never declare a PDF done based solely on exit code `0` or file creation.
+**Violating the letter of the pipeline rules is violating the spirit of the rules.** Never improvise ad-hoc `pandoc` one-liners, never assume fixed parameters without inspecting the Markdown first, never strip Markdown headings destructively by hand, never regex-patch generated `.tex` files, and never declare a PDF done based solely on exit code 0 or file creation.
 
 Use the deterministic toolchain bundled in this skill (`scripts/build-report.py`, `scripts/report-prep.lua`, `assets/templates/`, and `assets/presets/`) relative to `<SKILL_DIR>`.
 
@@ -33,7 +33,6 @@ python <SKILL_DIR>/scripts/build-report.py inspect report.md --json
    - **Document layout:** Formal multi-chapter PTIT report (`--documentclass report`, `--cover-style boxed|minimal`, `--toc`, `--lof`/`--lot`) vs concise memo/spec (`--documentclass article`, `--cover-style none|minimal`, `--no-toc`).
    - **Engine:** `lualatex` (co-default, best for `vi`, UTF-8 code, full `microtype`) vs `xelatex` (co-default, fast OpenType) vs `pdflatex` (legacy ASCII/constrained fallback).
    - **Cover / headings / citations:** Which `--strip-cover` mode (`none`, `before-first-h1`, `first-h1-cover`), whether manual `# 1.` numbers stay or strip, whether to run `--fix-lists`, and `.bib` path + backend (`--citeproc`, `--biblatex`, `--natbib`) if inline citations exist.
-
 4. **Pre-Render Raw Diagrams & Run Preflight Gate:** Convert any raw `mermaid`, `plantuml`, `dot`, `graphviz`, or `d2` code fences to cropped vector PDF first (`npx @mermaid-js/mermaid-cli -i arch.mmd -o figures/arch.pdf --pdfFit`), then verify cleanly with `preflight`:
 
 ```bash
@@ -61,8 +60,8 @@ python <SKILL_DIR>/scripts/build-report.py build <input.md | --dir ...> \
 
 | Document / Output Signal (`inspect`) | Recommended Parameters | Alternative Choices to Offer User |
 | --- | --- | --- |
-| Long report (`>= 5` headings, `>= 180` lines, or `# Appendix` / `# Phụ lục`) | `--documentclass report --cover-style boxed --toc` | `--cover-style minimal`, `--compact-toc`, `--lof`, `--lot`, `--defaults <preset.yaml>` |
-| Short design note, lab memo, or spec (`< 5` headings, no appendix) | `--documentclass article --cover-style minimal --no-toc` | `--cover-style none` (start directly at Section 1), `--toc`, `--no-number-sections` |
+| Long report (>= 5 headings, >= 180 lines, or `# Appendix` / `# Phụ lục`) | `--documentclass report --cover-style boxed --toc` | `--cover-style minimal`, `--compact-toc`, `--lof`, `--lot`, `--defaults <preset.yaml>` |
+| Short design note, lab memo, or spec (< 5 headings, no appendix) | `--documentclass article --cover-style minimal --no-toc` | `--cover-style none` (start directly at Section 1), `--toc`, `--no-number-sections` |
 | Vietnamese text (`detected_lang: vi`) or `has_utf8_code: true` | `--engine lualatex --lang vi` | `--engine xelatex` (fast OpenType); `--engine pdflatex --code-verbatim` only if legacy pdfTeX required |
 | Manual title prose before H1, or `# Cover Title` + metadata before `## 1.` | `--strip-cover before-first-h1` or `first-h1-cover` | `--strip-cover none` + `--cover-style none` to keep Markdown's native title prose |
 | Wide tables (`max_cols >= 5`) or `<br>` cell breaks | Keep `adaptive-tables: true` (default) | `--no-adaptive-tables` or `--var`/`landscape-figures` for custom widths |

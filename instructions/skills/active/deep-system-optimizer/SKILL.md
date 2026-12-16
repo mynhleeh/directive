@@ -21,7 +21,7 @@ compatibility: "Python 3.10+ standard library; platform-agnostic across agent ha
 
 Activate when the user points to a repository, `.agents/` workspace, knowledge vault, or data folder (or invokes `/deep-system-optimizer`) asking for deep unattended auditing, token/quota utilization, system-wide improvement proposals, or multi-session resumable optimization.
 
-- Keywords: `"đốt token"`, `"burn quota"`, `"idle tokens"`, `"unattended"`, `"deep audit"`, `"tối ưu hệ thống"`, `"resumable"`, `"read-only audit"`.
+- Keywords: "đốt token", "burn quota", "idle tokens", "unattended", "deep audit", "tối ưu hệ thống", "resumable", "read-only audit".
 - **Do NOT activate for:** interactive coding/PR edits directly on source files, single-bug troubleshooting without full-system optimization intent, interactive quizzing/tutoring (`mastery-loop`, `tech-mentor`), or standalone harness configuration maintenance.
 
 ## Overview
@@ -38,8 +38,8 @@ Activate when the user points to a repository, `.agents/` workspace, knowledge v
 
 1. **Wave-0 Disk First:** Run `burn_engine.py init` (or `resume`) BEFORE reading source file contents. Never spend early turns reading files into conversation memory before `manifests/inventory.json`, `state.json`, `README.md`, and `index.html` exist on disk.
 2. **Strict Source Immutability:** Never create, modify, delete, or inject `__pycache__/` or `.pytest_cache/` inside `<source_dir>`. Pass `-B` (`PYTHONDONTWRITEBYTECODE=1`) on all Python read inspections, run all tests/prototypes strictly inside `<output_dir>/sandbox/`, and keep `<output_dir>` outside `<source_dir>`.
-3. **Flush Every Micro-Unit:** After finishing each cluster (Wave 1), every `1-2` proposals (Wave 2), each sandbox check (Wave 3), and each deepening lens (Wave 4), immediately persist to disk and run `burn_engine.py render`. Never hold findings or probe results only in chat memory.
-4. **Autonomous Proxy, Zero Forgery:** Under the 3-condition Autonomous Read-Only External-Output Waiver, never call interactive prompt tools or halt for confirmation inside `<output_dir>`. Resolve ambiguities via grounded defaults, record `[ASSUMPTION]` or `[NEEDS_HUMAN_DECISION]` in `reports/decisions-and-assumptions.md`, and write `0` fake `"User approved"` claims. Never mutate external remote systems (`git push`, cloud APIs, global installs).
+3. **Flush Every Micro-Unit:** After finishing each cluster (Wave 1), every 1-2 proposals (Wave 2), each sandbox check (Wave 3), and each deepening lens (Wave 4), immediately persist to disk and run `burn_engine.py render`. Never hold findings or probe results only in chat memory.
+4. **Autonomous Proxy, Zero Forgery:** Under the 3-condition Autonomous Read-Only External-Output Waiver, never call interactive prompt tools or halt for confirmation inside `<output_dir>`. Resolve ambiguities via grounded defaults, record `[ASSUMPTION]` or `[NEEDS_HUMAN_DECISION]` in `reports/decisions-and-assumptions.md`, and write 0 fake "User approved" claims. Never mutate external remote systems (`git push`, cloud APIs, global installs).
 
 ## Instructions (5-Wave Checkpoint Loop)
 
@@ -55,7 +55,7 @@ Resolve `<SKILL_DIR>` as the directory containing this `SKILL.md`, and invoke th
 
 Process clusters in priority order (`C-001`, `C-002`, ...) from `manifests/clusters.json`:
 
-1. **Conditional Subagent Fan-Out:** When `total_clusters >= 4` and subagent dispatch is available, read `references/subagent-and-sandbox-protocol.md` and dispatch bounded read-only workers (`1` cluster each, max `3-5` concurrent) using the mandatory Autonomous Read-Only Preamble. When `total_clusters < 4`, inspect files directly in bounded slices (`0` filename guessing).
+1. **Conditional Subagent Fan-Out:** When `total_clusters >= 4` and subagent dispatch is available, read `references/subagent-and-sandbox-protocol.md` and dispatch bounded read-only workers (1 cluster each, max 3-5 concurrent) using the mandatory Autonomous Read-Only Preamble. When `total_clusters < 4`, inspect files directly in bounded slices (0 filename guessing).
 2. **Redact Secrets:** Never copy plaintext values from `.env`, `*.key`, or credential files into outputs; record existence as a finding and mask values as `<REDACTED_SECRET>`.
 3. **Immediate Unit Flush (Repeat for EVERY cluster):**
    - Spot-check any subagent-cited `path:line` directly before recording.
@@ -66,7 +66,7 @@ Process clusters in priority order (`C-001`, `C-002`, ...) from `manifests/clust
 
 1. Read `references/domain-lenses.md` for the detected `domain` (`code-repo`, `agent-workspace`, `knowledge-vault`, `data-research`, `mixed`).
 2. Dynamically inspect available workspace skills, read-only MCPs, and official docs (web search when dependencies/APIs need current verification) to enrich analysis.
-3. Author ranked proposals in `proposals/P-NNN-<slug>.md`, unified diffs or replacement drafts in `proposals/patches/`, and optional helper scripts/diagrams/schemas in `artifacts/`. Run `burn_engine.py render` after every `1-2` proposals.
+3. Author ranked proposals in `proposals/P-NNN-<slug>.md`, unified diffs or replacement drafts in `proposals/patches/`, and optional helper scripts/diagrams/schemas in `artifacts/`. Run `burn_engine.py render` after every 1-2 proposals.
 
 ### Wave 3: Isolated Sandbox Verification
 
@@ -75,20 +75,20 @@ Whenever proposals affect executable code, tests, rules, skills, or reproducible
 1. Read `references/subagent-and-sandbox-protocol.md` Section 2.
 2. Run `python -B "<SKILL_DIR>/scripts/burn_engine.py" stage-sandbox --out "<output_dir>" --all-code` (or scoped `--paths ...`). Verify sensitive/VCS files appear under `blocked` in `sandbox/sandbox-manifest.json`.
 3. Apply proposed patches strictly inside `<output_dir>/sandbox/` and execute checks using `PYTHONDONTWRITEBYTECODE=1`, `PYTHONPYCACHEPREFIX=<out>/sandbox/.cache/pycache`, `TMPDIR`/`TEMP=<out>/sandbox/.cache/tmp`, `-o cache_dir=<out>/sandbox/.cache/pytest_cache`, and `PYTHONPATH=<out>/sandbox/src:<out>/sandbox` prepended (always verify `<pkg>.__file__` resolves inside `sandbox/`).
-4. If external services or missing third-party packages prevent full runtime execution (`0` network `pip`/`npm` installs), run static checks + extracted pure-unit/mocked tests in `sandbox/` and tag affected proposals `[SANDBOX_STATIC_ONLY]`.
+4. If external services or missing third-party packages prevent full runtime execution (0 network `pip`/`npm` installs), run static checks + extracted pure-unit/mocked tests in `sandbox/` and tag affected proposals `[SANDBOX_STATIC_ONLY]`.
 5. Log observed commands and exit codes to `logs/events.jsonl` (`log-event`), update `proposals/P-NNN-*.md`, and run `render`.
 
 ### Wave 4: Adversarial Deepening Loop and Integrity Seal
 
-1. **Pass 1 (Mandatory Closure):** Finish any remaining `pending` clusters (`100%` coverage), run a fresh-context Adversarial Critic review on top proposals (`references/subagent-and-sandbox-protocol.md` Section 3), validate `.patch` applicability inside `sandbox/`, finalize `reports/action-queue.md` and `reports/decisions-and-assumptions.md`, run `verify-readonly`, and run `render`.
-2. **Passes 2..4 (Deepening Lenses Until Saturation):** Cycle sequentially through `cross-module-architecture`, `security-and-failure-modes`, `simplification-and-efficiency`, and `deep-test-and-tooling` (`references/domain-lenses.md` Section 3), flushing findings, sandbox tests, `advance-deepening --out "<output_dir>" --lens <name> --new-high-medium <N>`, `verify-readonly`, and `render` after each pass. Stop once `state["deepening"]["saturated"]` becomes `true` (`0` new High/Medium findings or cap `4` reached).
-3. **Final Read-Only Seal:** Ensure `burn_engine.py verify-readonly --out "<output_dir>"` exits `0` before reporting completion.
+1. **Pass 1 (Mandatory Closure):** Finish any remaining `pending` clusters (100% coverage), run a fresh-context Adversarial Critic review on top proposals (`references/subagent-and-sandbox-protocol.md` Section 3), validate `.patch` applicability inside `sandbox/`, finalize `reports/action-queue.md` and `reports/decisions-and-assumptions.md`, run `verify-readonly`, and run `render`.
+2. **Passes 2..4 (Deepening Lenses Until Saturation):** Cycle sequentially through `cross-module-architecture`, `security-and-failure-modes`, `simplification-and-efficiency`, and `deep-test-and-tooling` (`references/domain-lenses.md` Section 3), flushing findings, sandbox tests, `advance-deepening --out "<output_dir>" --lens <name> --new-high-medium <N>`, `verify-readonly`, and `render` after each pass. Stop once `state["deepening"]["saturated"]` becomes `true` (0 new High/Medium findings or cap 4 reached).
+3. **Final Read-Only Seal:** Ensure `burn_engine.py verify-readonly --out "<output_dir>"` exits 0 before reporting completion.
 
 ## Rationalizations
 
 | Baseline Excuse Observed | Reality and Mandatory Rule |
 | --- | --- |
-| "Read all source files into context first since the repo is small, then write deliverables." | Token cutoff during reads leaves `0` output. Always run `burn_engine.py init` BEFORE opening source files. |
+| "Read all source files into context first since the repo is small, then write deliverables." | Token cutoff during reads leaves 0 output. Always run `burn_engine.py init` BEFORE opening source files. |
 | "Omit verification logs or dashboard files to save the final turn." | Unpersisted probes vanish when the session ends. Flush findings, `log-event`, and `render` after EVERY micro-unit. |
 | "Run `pytest -p no:cacheprovider` directly on `<source_dir>` with `-B`." | Editable installs, plugin caches, or accidental side-effect writes still risk mutating source. Stage into `sandbox/` with layered `PYTHONPATH`/`PYTHONPYCACHEPREFIX` isolation. |
 | "Just copy code to `out/patched/` without full env overrides." | Without `PYTHONPATH` prepended and `__file__` checked, Python `.pth` links silently import unpatched `<source_dir>` code. |
@@ -98,7 +98,7 @@ Whenever proposals affect executable code, tests, rules, skills, or reproducible
 ## Red Flags - STOP and Correct
 
 - Opening source files before `state.json` and `index.html` exist on disk.
-- Calling interactive user-question tools or writing `"User approved"` anywhere.
+- Calling interactive user-question tools or writing "User approved" anywhere.
 - Running Python without `-B` or executing tests/linters inside `<source_dir>`.
 - Copying `.env`, `*.key`, `*.pem`, or secret tokens into `sandbox/` or unredacted reports.
 - Ending a turn or run without running `burn_engine.py verify-readonly` and `render`.

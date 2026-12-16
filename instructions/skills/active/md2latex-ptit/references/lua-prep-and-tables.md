@@ -8,8 +8,8 @@ Configure filter behavior under YAML frontmatter `prep:` or JSON `--metadata-fil
 
 | Option | Type | Default | Behavior |
 | --- | --- | --- | --- |
-| `prep.strip-cover` | string | `"none"` | `"none"`, `"before-first-h1"`, or `"first-h1-cover"` |
-| `prep.strip-heading-numbers` | bool | `true` | Removes manual prefixes (`1.`, `1.1`, `A.1`, `Appendix A:`, `Phụ lục B:`) |
+| `prep.strip-cover` | string | `none` | `none`, `before-first-h1`, or `first-h1-cover` |
+| `prep.strip-heading-numbers` | bool | `true` | Removes manual prefixes (1., 1.1, `A.1`, `Appendix A:`, `Phụ lục B:`) |
 | `prep.code-listings` | bool | `true` | Renders code fences using `listings` `\begin{lstlisting}` |
 | `prep.code-verbatim` | bool | `false` | Drops `[language=...]` on `listings`, or uses `fvextra` `Verbatim` when `code-listings: false` |
 | `prep.prefer-vector-pdf` | bool | `true` | Swaps `.png`/`.jpg`/`.webp` images to sibling `.pdf` if present on disk |
@@ -34,7 +34,7 @@ Pipe tables in GitHub-Flavored Markdown frequently overflow margins in `longtabl
 
 1. `<br>`, `<br/>`, and `<br />` HTML line breaks inside table cells convert into `\newline ` so multi-line cell specs survive LaTeX compilation.
 2. Column widths are computed from maximum non-raw cell text lengths using a square-root weight normalized across all columns (`colspecs[c][2]`), forcing Pandoc to emit `\real{...}` wrapped `p{...}` columns.
-3. Tables with `2–4` columns are wrapped in `{\footnotesize ...}`, while wide `5+` column tables wrap in `{\scriptsize ...}`.
+3. Tables with 2–4 columns are wrapped in `{\footnotesize ...}`, while wide 5+ column tables wrap in `{\scriptsize ...}`.
 
 ## Figures, Adjacent Captions, and Landscape Pages
 

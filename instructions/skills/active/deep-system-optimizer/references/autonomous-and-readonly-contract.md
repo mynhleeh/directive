@@ -7,7 +7,7 @@ Load this reference at Wave 0 before inspecting `<source_dir>` or dispatching an
 | Zone | Scope | Allowed Actions | Strictly Prohibited |
 | --- | --- | --- | --- |
 | Zone 1 (`<source_dir>`) | Target folder being audited | Read-only file inspection, read-only regex/text search, SHA-256 hashing | Creating, editing, deleting, renaming files; `git add`/`commit`/`init`; running `python` without `-B`; running `pytest`/linters/builds inside `<source_dir>` |
-| Zone 2 (`<output_dir>`) | Single external output folder | Unlimited `burn_engine.py` checkpoints, audit notes, proposals, `.patch` files, scripts, HTML/Markdown artifacts, sandbox testing | Resolving equal to or inside `<source_dir>`; forging `"User approved"` records; dumping raw unredacted secrets from `.env` or key files |
+| Zone 2 (`<output_dir>`) | Single external output folder | Unlimited `burn_engine.py` checkpoints, audit notes, proposals, `.patch` files, scripts, HTML/Markdown artifacts, sandbox testing | Resolving equal to or inside `<source_dir>`; forging "User approved" records; dumping raw unredacted secrets from `.env` or key files |
 
 ### Mandatory Cache Prevention Inside `<source_dir>`
 
@@ -19,13 +19,13 @@ Running Python or test runners directly inside `<source_dir>` creates `__pycache
 
 ## 2. Three-Condition Autonomous Waiver (No User Impersonation)
 
-Explicit invocation of `deep-system-optimizer` activates the **Autonomous Read-Only External-Output Waiver** when all `3` conditions hold:
+Explicit invocation of `deep-system-optimizer` activates the **Autonomous Read-Only External-Output Waiver** when all 3 conditions hold:
 
 1. The user explicitly requested an autonomous read-only audit or optimization run.
-2. `<source_dir>` remains strictly immutable (`0` file edits, `0` generated caches, verified by `burn_engine.py verify-readonly`).
+2. `<source_dir>` remains strictly immutable (0 file edits, 0 generated caches, verified by `burn_engine.py verify-readonly`).
 3. All generated files live inside external `<output_dir>`, and unresolved policy or architecture choices are explicitly labeled `[ASSUMPTION]` (provisional default chosen to proceed) or `[NEEDS_HUMAN_DECISION]` inside `reports/decisions-and-assumptions.md`.
 
-**Never impersonate the user:** Do not record `"User approved"` or fake sign-offs. Present competing alternatives when trade-offs are balanced, pick a transparent provisional default for `sandbox/` validation, and surface the decision cleanly in `reports/decisions-and-assumptions.md`.
+**Never impersonate the user:** Do not record "User approved" or fake sign-offs. Present competing alternatives when trade-offs are balanced, pick a transparent provisional default for `sandbox/` validation, and surface the decision cleanly in `reports/decisions-and-assumptions.md`.
 
 ### External Side-Effect Guardrail
 

@@ -6,7 +6,7 @@ Load this reference when `total_clusters >= 4` (Wave 1 subagent fan-out), before
 
 Use direct sequential cluster reads when `total_clusters < 4` or subagent dispatch is unavailable. Fan out to worker subagents when `total_clusters >= 4` and subagent dispatch is supported:
 
-1. **Batch Sizing & Disjoint Scopes:** Assign strictly disjoint clusters (`1` cluster per worker, max `3-5` concurrent workers per batch). Never assign two workers to write the same `audits/<cluster_id>.md` or touch `state.json`/`findings.jsonl` concurrently.
+1. **Batch Sizing & Disjoint Scopes:** Assign strictly disjoint clusters (1 cluster per worker, max 3-5 concurrent workers per batch). Never assign two workers to write the same `audits/<cluster_id>.md` or touch `state.json`/`findings.jsonl` concurrently.
 2. **Coordinator-Owned State:** Workers operate **strictly read-only** and return condensed structured findings (severity, category, title, `file:line`, quoted evidence, confidence, recommendation) + concise Markdown audit notes to the coordinator. The coordinator spot-checks cited lines, writes `audits/<cluster_id>.md`, runs `log-subagent`, `log-finding`, `mark-cluster`, and `render`.
 3. **Worker Prompt Template:**
 
@@ -42,6 +42,6 @@ Never run tests, linters, or prototypes directly in `<source_dir>`. Always isola
 
 Dispatch a fresh-context Critic subagent (or perform a separate read-only audit pass) on top proposals in `proposals/`:
 
-1. Verify every cited `file:line` claim against `<source_dir>` via read-only inspection (`0` hallucinated symbols).
-2. Challenge each proposal on `4` axes: hidden regression blast radius, unnecessary complexity/abstraction (`karpathy-guidelines` simplicity check), missing rollback/migration path, and unsupported performance/security claims.
+1. Verify every cited `file:line` claim against `<source_dir>` via read-only inspection (0 hallucinated symbols).
+2. Challenge each proposal on 4 axes: hidden regression blast radius, unnecessary complexity/abstraction (`karpathy-guidelines` simplicity check), missing rollback/migration path, and unsupported performance/security claims.
 3. Downgrade, revise, or prune weak proposals, log the Critic review via `log-subagent` + `render`, and append open human trade-offs to `reports/decisions-and-assumptions.md`.

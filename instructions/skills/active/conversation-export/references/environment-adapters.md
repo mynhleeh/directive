@@ -2,20 +2,16 @@
 
 > Read this file when the delivery environment is ambiguous or unusual, or when you need platform-specific file-writing recipes.
 
----
-
 ## Environment Detection
 
 If the environment is not stated by the user, infer it from context clues:
 
 | Clue | Likely Environment |
-|---|---|
+| --- | --- |
 | User mentions a shell command, `$`, `>`, or terminal output | CLI |
 | User is in a conversation with an AI assistant (web/desktop app) | Agent Chat |
 | User mentions a file path like `/workspace/`, `.py`, `.ipynb` | IDE or Notebook |
 | No clues available | Default: Agent Chat (emit code blocks) |
-
----
 
 ## CLI Environment
 
@@ -64,15 +60,13 @@ print("""
 """.strip())
 ```
 
----
-
 ## Agent Chat Environment (Web / Desktop)
 
 No file system access is guaranteed. Emit both artifacts as labeled fenced code blocks in the response.
 
 **Delivery format**:
 
-````
+````markdown
 ## Artifact 1 — Context Prompt
 ```text
 {CONTEXT PROMPT CONTENT}
@@ -86,8 +80,6 @@ No file system access is guaranteed. Emit both artifacts as labeled fenced code 
 
 Add a one-line footer: `> 💾 To save Artifact 2, copy the markdown block and paste into a new .md file.`
 
----
-
 ## IDE Environment (Cursor, VS Code, JetBrains, etc.)
 
 Use the agent's file-creation tool to write directly to the workspace.
@@ -95,8 +87,6 @@ Use the agent's file-creation tool to write directly to the workspace.
 **Suggested filename**: `docs/exports/conversation-{YYYY-MM-DD}.md` (create directory if missing).
 
 **Fallback**: If no file-creation tool is available, emit as a code block and add: `> Save this file as docs/exports/conversation-{date}.md in your workspace.`
-
----
 
 ## Notebook Environment (Jupyter, Google Colab, Marimo)
 
@@ -115,8 +105,6 @@ with open("conversation-export.md", "w") as f:
 """.strip())
 ```
 
----
-
 ## API / Programmatic Environment
 
 Return both artifacts as a structured JSON object:
@@ -134,15 +122,13 @@ Return both artifacts as a structured JSON object:
 }
 ```
 
----
-
 ## No-Write-Access Fallback (Universal)
 
 When no file system or output mechanism is available:
 1. Emit both artifacts as labeled code blocks.
 2. Add this footer:
 
-```
+```markdown
 ---
 > **How to save**: 
 > - **Artifact 1**: Paste into the system/context prompt of your next session.

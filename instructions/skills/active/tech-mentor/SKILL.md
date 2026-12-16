@@ -36,7 +36,7 @@ Activate when the user asks about **software** — anything from a concept to a 
 - A system design / architecture / code to build
 - A bug / error / unexpected behavior
 
-**Trigger keywords** (EN/VI): `what is`, `how does`, `explain`, `giải thích`, `làm sao để`, `how do i`, `why does this fail`, `fix this`, `design this`, `trace flow`, `explain this project`, `teach me`, `dạy tôi`.
+**Trigger keywords** (EN/VI): "what is", "how does", "explain", "giải thích", "làm sao để", "how do i", "why does this fail", "fix this", "design this", "trace flow", "explain this project", "teach me", "dạy tôi".
 
 > **Do NOT activate** for:
 > - Pure study or rote flashcard/vocabulary generation tasks.

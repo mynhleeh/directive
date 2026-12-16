@@ -2,14 +2,12 @@
 
 > Read this file when you need the full compression schema, extended examples, or edge-case handling beyond what `SKILL.md` covers.
 
----
-
 ## Compression Schema (Extended)
 
 The Context Prompt uses a **header-indexed bullet structure**. Each section has a strict line budget:
 
 | Section | Max Lines | Format |
-|---|---|---|
+| --- | --- | --- |
 | `[CONTEXT HANDOFF]` header | 2 | Label + session title + date |
 | `## GOAL` | 3 lines max | Verb-object bullets ("Build X", "Fix Y", "Understand Z") |
 | `## CONTEXT` | 5 lines max | Noun-phrase bullets (facts, not sentences) |
@@ -21,11 +19,9 @@ If any section exceeds its budget:
 1. Combine two related bullets into one.
 2. If still over budget, keep only the most recent/final version of each concept.
 
----
-
 ## Compression Algorithm (Step by Step)
 
-```
+```text
 Input: Raw conversation turns (classified in Phase 1)
 Output: Compressed Context Prompt ≤ 30% of raw token count
 
@@ -49,13 +45,11 @@ Step 6 — Count tokens. If > 30% of raw:
     b. Accept result after one retry. Note "Compression limit reached."
 ```
 
----
-
 ## Token Counting (Approximation)
 
 When exact tokenization is unavailable, use this approximation:
 
-```
+```text
 Tokens ≈ words × 1.33
 ```
 
@@ -63,14 +57,13 @@ Example: 1000-word conversation ≈ 1330 tokens. Target compressed prompt ≤ 39
 
 If a tokenizer is available (e.g., `tiktoken` in Python), use it instead.
 
----
-
 ## Extended Compression Examples
 
 ### Example A — Short Conversation (5 turns)
 
 **Raw** (~80 tokens):
-```
+
+```text
 User: How do I center a div in CSS?
 Agent: Use flexbox: `display:flex; justify-content:center; align-items:center;`
 User: What about for an absolute-positioned element?
@@ -79,7 +72,8 @@ User: Thanks!
 ```
 
 **Compressed Context Prompt** (~25 tokens):
-```
+
+```markdown
 [CONTEXT HANDOFF]
 Session: CSS Centering Techniques — 2026-09-24
 
@@ -94,9 +88,7 @@ Session: CSS Centering Techniques — 2026-09-24
 None.
 ```
 
-**Compression ratio**: ~31% → retry Step 2 not needed (acceptable margin).
-
----
+**Compression ratio**: ~31% -> retry Step 2 not needed (acceptable margin).
 
 ### Example B — Long Technical Session (60+ turns)
 
@@ -105,8 +97,6 @@ None.
 2. All CODE turns: preserve verbatim, list in `## ARTIFACTS`.
 3. GOAL turns: keep only the final-state goal if it evolved.
 4. Apply `[... N lines omitted ...]` to code blocks > 50 lines.
-
----
 
 ## Markdown Report — Extended Sections
 
@@ -128,12 +118,10 @@ For sessions with audit or compliance requirements, add these optional sections 
 | 12 | Switched from Node.js to Python | Performance requirement emerged |
 ```
 
----
-
 ## Edge Cases
 
 | Case | Rule |
-|---|---|
+| --- | --- |
 | Conversation is in a non-English language | Preserve original language in all artifacts; do not translate |
 | Conversation contains sensitive data (passwords, PII) | Replace with `[REDACTED]` in both artifacts; note in Summary |
 | Multiple users in conversation | Tag bullets as `[User A]` / `[User B]` in DECISIONS |

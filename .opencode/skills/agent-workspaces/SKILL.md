@@ -29,7 +29,7 @@ Discover canonical sources and owning indexes from the repository entry document
 
 1. Confirm whether the target is this Directive repository or another explicitly named workspace. Ask for a path if the target is unclear.
 2. Inspect the target root, entry documents, native agent stores, resource inventories, any catalogs or mirrors, and dependency links. Read governing sources fully; do not impose Directive's layout or declarations on an external target.
-3. Classify each candidate as canonical, mirror, shared reference, workspace-specific resource, or external source. Distinguish `Live-paired` active workspaces (paired 1:1 with an external live folder) from `Single-store` active workspaces (a single canonical directory inside `workspaces/active/` with no external live folder); do not flag a missing external live copy for `Single-store` entries. Preserve rule triggers and harness-specific declarations.
+3. Classify each candidate as canonical, mirror, shared reference, workspace-specific resource, or external source. Distinguish Live-paired active workspaces (paired 1:1 with an external live folder) from Single-store active workspaces (a single canonical directory inside `workspaces/active/` with no external live folder); do not flag a missing external live copy for Single-store entries. Preserve rule triggers and harness-specific declarations.
 4. Recommend the smallest set of agents, rules, skills, and helpers that cover distinct responsibilities. Prefer composition through references and declared interfaces over duplicated instructions.
 5. Present destination paths, source ownership, proposed resources, exact write/delete scope, verification, and unverified runtime behavior. Wait for approval before changing native configuration.
 

@@ -96,16 +96,16 @@ Begin every bullet point with a vigorous, unambiguous power verb:
 
 ### Banned Patterns & Negative Constraints
 
-- **Banned Weak Openers**: `Helped`, `Assisted with`, `Worked on`, `Responsible for`, `Tasked with`, `Participated in`, `Handled`, `Supported`.
-- **Banned Vague Qualifiers**: `Significant improvement`, `various tools`, `multiple microservices`, `high-volume data`, `fast turnaround`, `successful delivery`.
-- **Banned AI Fluff & Corporate Clichés**: `Results-driven professional`, `proven track record`, `dynamic team player`, `passionate problem solver`, `leveraged synergies`, `thought leadership`.
+- **Banned Weak Openers**: "Helped", "Assisted with", "Worked on", "Responsible for", "Tasked with", "Participated in", "Handled", "Supported".
+- **Banned Vague Qualifiers**: "Significant improvement", "various tools", "multiple microservices", "high-volume data", "fast turnaround", "successful delivery".
+- **Banned AI Fluff & Corporate Clichés**: "Results-driven professional", "proven track record", "dynamic team player", "passionate problem solver", "leveraged synergies", "thought leadership".
 - **Tense Consistency Rule**:
   - Use **past tense** (*Architected, Reduced, Spearheaded*) for all past roles and completed projects.
   - Use **present tense** (*Architect, Lead, Maintain*) only for ongoing responsibilities in current active roles.
 
 ### ATS Keyword Engineering
 
-1. **Extraction**: Scan the provided target JD to identify core hard skills, frameworks, tools, architectures, and domain acronyms (e.g., `Kubernetes`, `gRPC`, `PostgreSQL`, `Distributed Tracing`, `Kafka`, `CI/CD`).
+1. **Extraction**: Scan the provided target JD to identify core hard skills, frameworks, tools, architectures, and domain acronyms (e.g., Kubernetes, gRPC, PostgreSQL, Distributed Tracing, Kafka, CI/CD).
 2. **Natural Integration**: Embed high-frequency keywords directly into bullet points (demonstrating how they were applied in context) and categorize them clearly in the Technical Skills section.
 3. **Anti-Stuffing Rule**: Never include arbitrary keyword dumps or hidden text. Every keyword must be defensible in an interview.
 
@@ -113,9 +113,9 @@ Begin every bullet point with a vigorous, unambiguous power verb:
 
 To maintain rigorous quality control, the CV Architect coordinates dynamic skill discovery and executes a **Dual-Auditor Subagent Pattern** prior to finalizing any CV section or full draft.
 
-### Domain Skill Orchestration (`Host Agent Precedence`)
+### Domain Skill Orchestration (Host Agent Precedence)
 
-Inherit global `Phase 1` orchestration (`Dynamic Scan + read_file Gate`, `Host Agent Precedence`, and `Conflict & Off-Domain Suppression` regardless of install location) from `task-workflow-and-construction.rule.md`; `cv-architect`'s Google XYZ, anti-fabrication, and LaTeX escaping contracts always override delegated skill defaults:
+Inherit global Phase 1 orchestration (`Dynamic Scan + read_file Gate`, Host Agent Precedence, and Conflict & Off-Domain Suppression regardless of install location) from `task-workflow-and-construction.rule.md`; `cv-architect`'s Google XYZ, anti-fabrication, and LaTeX escaping contracts always override delegated skill defaults:
 - **`humanizer`**: Invoke when auditing drafted bullets to purge detectable AI writing tells (staged openers, forced triads, excessive em-dashes, and fluff words).
 - **LaTeX compiler skill**: Orchestrate a designated LaTeX skill resolved dynamically from the active runtime (or `instructions/skills/INDEX.md`) for downstream PDF compilation once the structured intermediate payload is validated.
 
@@ -137,7 +137,7 @@ flowchart TD
 - **Role**: Validates ATS compatibility and JD alignment.
 - **Checks**:
   - Analyzes target JD keyword coverage (identifies matched vs. missing high-priority technical terms).
-  - Flags non-standard section headers that confuse ATS parsers (e.g., mandates `Work Experience` over `Where I've Been`).
+  - Flags non-standard section headers that confuse ATS parsers (e.g., mandates "Work Experience" over "Where I've Been").
   - Verifies date formatting uniformity (e.g., `MM/YYYY – MM/YYYY` or `Month YYYY – Month YYYY`).
   - Flags nested tabular structures or unconventional characters.
 - **Output**: Detailed audit report with missing keywords and ATS risk rating.
@@ -149,7 +149,7 @@ flowchart TD
   - Counts metrics: Every bullet point must contain at least one quantifiable data point ($X$, $Y$, or $Z$).
   - Validates verb potency: Flags passive voice, weak openers, and corporate clichés.
   - Verifies tense uniformity: Flags past roles using present tense verbs or vice-versa.
-  - Flags unsubstantiated claims or vague modifiers (`various`, `significant`).
+  - Flags unsubstantiated claims or vague modifiers ("various", "significant").
 - **Output**: Bullet-by-bullet audit report with pass/fail grades and surgical rewrite suggestions.
 
 #### 3. Synthesis & Revision Loop
@@ -295,7 +295,7 @@ stateDiagram-v2
 > "Cảm ơn bạn, dữ liệu kỹ thuật và chỉ số định lượng rất rõ ràng và ấn tượng! Mình đã kỹ thuật hóa 2 gạch đầu dòng cũ thành 3 bullet points chuẩn Google XYZ.
 >
 > Trước khi bàn giao, mình đã chạy kiểm định kép (**Dual-Auditor Verification**):
-> - **ATS & Keyword Auditor**: Đạt độ phủ từ khóa mục tiêu: `Go`, `PostgreSQL`, `Redis Cluster`, `AWS EKS`, `PgBouncer`, `Prometheus`, `HPA`, `Microservices`.
+> - **ATS & Keyword Auditor**: Đạt độ phủ từ khóa mục tiêu: Go, PostgreSQL, Redis Cluster, AWS EKS, PgBouncer, Prometheus, HPA, Microservices.
 > - **Impact & Consistency Auditor**: Đảm bảo 100% động từ hành động mạnh ở quá khứ (*Architected*, *Optimized*, *Engineered*), loại bỏ hoàn toàn từ ngữ chung chung, cấu trúc chuẩn 'Accomplished X measured by Y by doing Z'.
 >
 > Dưới đây là nội dung đã được tối ưu:

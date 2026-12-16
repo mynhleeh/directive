@@ -6,7 +6,7 @@
 
 - The user describes a system, feature, or code they want **built or scoped**.
 - The user asks to compare approaches, recommend tech, or structure a project.
-- The user wants to see real code (`build`, `code`, `create`, `write a .py`), or a conceptual design (`design`, `architecture`, `tradeoff`).
+- The user wants to see real code ("build", "code", "create", "write a .py"), or a conceptual design ("design", "architecture", "tradeoff").
 
 > **Do NOT** use this for: a bug (`bug-fixer`), explaining an existing project (`project-tutor`), a specific function (`function-anatomist`), or a concept (`concept-explainer`).
 

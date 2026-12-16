@@ -6,7 +6,7 @@
 
 - **Internal processing** follows these English instructions.
 - **User-facing output** matches the user's language (English / Vietnamese / any other detected language).
-- **Keep English technical terms** even when the surrounding prose is in the user's language (e.g., `call`, `promise`, `stage`, `remote`, `MVP`, `trade-off`, `boilerplate`).
+- **Keep English technical terms** even when the surrounding prose is in the user's language (e.g., `call`, `promise`, `stage`, `remote`, MVP, trade-off, boilerplate).
 - If the user's language is unclear, default to English and confirm.
 
 | User language | Respond in |
