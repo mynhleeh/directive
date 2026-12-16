@@ -1,5 +1,6 @@
 ---
 name: skill-forge
+domain: workflow
 description: "AI artifact architecture engine for System/User Prompts (COSTAR-X), cross-platform Function/Tool JSON Schemas with Round-Trip checks, Rules file multi-format sync, canonical skill contracts, DISTILL provenance, and workspace artifact placement. Trigger whenever prompt, schema, rules, canonical skill-contract, distillation, or placement work is requested. Do NOT trigger for full MCP server SDKs (use mcp-builder), standalone skill TDD/benchmarking/trigger optimization (use writing-skills or skill-creator), or ordinary coding/debugging (use tech-mentor)."
 version: 6.1.0
 tags:

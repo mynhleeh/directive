@@ -1,5 +1,6 @@
 ---
 name: deep-system-optimizer
+domain: engineering
 description: "Use when converting idle quota or unattended runs into an exhaustive, crash-safe, read-only audit and system optimization package for a codebase, workspace, or knowledge vault ('đốt token', 'burn quota', 'unattended optimization', 'resumable audit'). Also use when tempted to buffer long analyses in memory, run tests inside the source folder, or pause for user confirmation during an autonomous external-output run. Do NOT trigger for live interactive coding, single-file bugfixes, interactive tutoring, or workspace mirror syncing alone."
 version: 1.0.0
 tags:

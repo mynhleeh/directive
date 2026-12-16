@@ -1,5 +1,6 @@
 ---
 name: conversation-export
+domain: workflow
 description: >
   Export and compress an entire conversation into two reusable artifacts: (1) a
   compressed system/context prompt and (2) a structured Markdown report — works
@@ -24,8 +25,6 @@ tags:
 
 > Export and compress any conversation into a **context prompt** (for pasting into a new session) and a **Markdown report** (for archiving, sharing, or reviewing). Always produces **both** artifacts. Never skips either.
 
----
-
 ## When to Activate
 
 **Trigger keywords**: `export conversation`, `compress session`, `save context`, `hand off`, `capture this session`, `package conversation`, `resume in new context`, `export to prompt`, `tóm tắt để dùng lại`, `xuất cuộc trò chuyện`, `nén hội thoại`.
@@ -33,14 +32,12 @@ tags:
 **Activate when**:
 - User wants to reuse the conversation in a new model/session/tool.
 - User wants to archive or document a completed conversation.
-- User wants to transfer context across environments (CLI → web UI, one agent → another).
+- User wants to transfer context across environments (CLI -> web UI, one agent -> another).
 - User says "save this" / "export this" / "compress this" for any conversation.
 
 **Do NOT activate** for:
 - One-sentence summaries with no reuse intent ("what did we talk about?").
 - Simple Q&A lookups with no persistent context.
-
----
 
 ## Overview
 
@@ -52,8 +49,6 @@ This skill runs a **3-phase pipeline** on the current conversation:
 
 Both artifacts are mandatory. The pipeline must complete all 3 phases even if the conversation is short.
 
----
-
 ## Instructions
 
 ### Phase 1 — EXTRACT (Mandatory)
@@ -61,7 +56,7 @@ Both artifacts are mandatory. The pipeline must complete all 3 phases even if th
 Scan the conversation from the first turn to the last. For each turn, classify it into one of five categories:
 
 | Category | Include? | Compression Weight |
-|---|---|---|
+| --- | --- | --- |
 | **GOAL** — user's stated objective | Always | High (verbatim) |
 | **DECISION** — agreed approach or answer | Always | High (condensed) |
 | **CODE / DATA** — concrete artifact produced | Always | High (verbatim or compressed) |
@@ -93,13 +88,11 @@ Emit in this exact order:
 
 See **Output Contract** for exact format.
 
----
-
 ## Output Contract
 
 Emit exactly two labeled code blocks, in this order. No other prose between them.
 
-````
+````markdown
 ## Artifact 1 — Context Prompt
 
 ```text
@@ -170,26 +163,22 @@ Date: {YYYY-MM-DD}
 ```
 ````
 
----
-
 ## Anti-Examples
 
 | ❌ Avoid | ✅ Prefer | Why |
-|---|---|---|
+| --- | --- | --- |
 | Emit only a summary paragraph | Always emit both labeled code blocks | One artifact loses reusability |
 | Skip Phase 1 extraction and go straight to writing | Always run the 3-phase pipeline | Skipping extraction causes missed decisions |
 | Shorten code blocks to save space | Keep code/data verbatim always | Paraphrased code is unusable |
 | Omit "OPEN ITEMS" when nothing is unresolved | Write "None." explicitly | Omission looks like a mistake, not a clean slate |
 | Write "here is your summary:" as preamble | Emit artifacts immediately after a one-line confirmation | Preamble wastes tokens and breaks copy-paste flow |
 
----
-
 ## Rationalization Table (Discipline Enforcement)
 
 This skill must run even under pressure. The following rationalizations are **pre-rejected**:
 
 | Anticipated Rationalization | Explicit Negation |
-|---|---|
+| --- | --- |
 | "The conversation is short, no need to compress" | Run all 3 phases regardless of session length. |
 | "The user only asked for a summary, not a file" | Always emit both artifacts. "Summary" = trigger for this skill. |
 | "The code block is too long, I'll paraphrase it" | Never paraphrase code/data. Preserve verbatim or omit with a `[TRUNCATED — see original]` note. |
@@ -202,32 +191,26 @@ This skill must run even under pressure. The following rationalizations are **pr
 - Paraphrasing a code snippet.
 - Skipping the `## Raw Extraction Log` section.
 
----
-
 ## Environment Adapters
 
 The same pipeline applies in all environments. Adapt only the delivery method, not the artifacts:
 
 | Environment | How to deliver Artifact 2 (Markdown Report) |
-|---|---|
+| --- | --- |
 | **CLI / terminal** | Write to `conversation-export-{YYYY-MM-DD}.md` in the current directory using `write_to_file` or `echo` redirect |
 | **Agent chat (web/desktop)** | Emit inside a fenced `markdown` code block in the response |
 | **IDE (Cursor, VS Code, etc.)** | Create a new file in the workspace root using the editor's file-creation tool |
 | **Notebook (Jupyter, Colab)** | Emit as a Markdown cell or write to `/content/export.md` |
 | **No write access** | Emit both artifacts as code blocks in the response; note that saving requires manual copy-paste |
 
----
-
 ## Common Issues
 
 | Issue | Fix |
-|---|---|
+| --- | --- |
 | Conversation too long to fit in context | Run Phase 1 on the visible window only; note in `## Summary` that the session was truncated at turn N |
 | No tools available to write files | Emit both artifacts as code blocks; add a note: "Copy Artifact 2 and save as `.md`" |
 | User only provides a partial transcript | Process what is available; mark unknown fields as `[UNKNOWN]`, not as omitted |
 | Compression ratio > 30% after retry | Accept the result; note "Compression limit reached" in the Context Prompt header |
-
----
 
 ## References
 

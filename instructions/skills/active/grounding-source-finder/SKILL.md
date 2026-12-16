@@ -1,5 +1,6 @@
 ---
 name: grounding-source-finder
+domain: workflow
 description: "Use when a design choice, business rule, policy, formula, or methodological decision across any domain lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Trigger on 'find a source', 'need a reference', 'cơ sở lý thuyết', 'tìm chuẩn cho quyết định', or ungrounded rule gaps. Do NOT trigger for academic papers, DOIs, PubMed/arXiv preprints, or systematic reviews (use paper-lookup, deep-literature-search, or research-lookup), nor for local file lookups."
 version: "2.0.0"
 tags:

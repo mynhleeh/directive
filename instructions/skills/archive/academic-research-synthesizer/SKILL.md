@@ -1,5 +1,6 @@
 ---
 name: academic-research-synthesizer
+domain: workflow
 description: "Synthesizes academic literature, builds structured empirical evidence matrices, critiques methodology rigor, and verifies scholarly claims. Trigger when the user wants to conduct a literature review, synthesize academic papers, extract empirical evidence, analyze research methodologies, or write scholarly state-of-the-art sections. Do NOT trigger for casual web summaries, informal blog posts, or pure flashcard creation."
 version: 1.0.0
 tags:

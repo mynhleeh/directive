@@ -1,5 +1,6 @@
 ---
 name: usecase-diagram
+domain: visualization
 description: "Generate production-grade UML 2.5 Use Case diagrams (PlantUML) with system boundaries, domain package grouping, and verified relationship semantics (include/extend/generalization). Bundles a cross-platform Python rendering engine and automated coverage audit gates. Trigger whenever the user asks to create, update, or audit a use case diagram for a feature or system scope."
 version: "1.0.0"
 tags:

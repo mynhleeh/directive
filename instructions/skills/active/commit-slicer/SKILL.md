@@ -1,5 +1,6 @@
 ---
 name: commit-slicer
+domain: engineering
 description: "Git commit planner for organizing mixed working trees, branches, or diff ranges into minimal single-intent commits with ready-to-run git add and git commit commands. Trigger whenever the user asks to split changes into commits, organize a messy working tree before committing, inspect staged/unstaged/untracked changes to plan commits, or propose Conventional Commits for multi-concern diffs. Do NOT trigger for a single isolated 1-unit change with 0 unrelated edits, or to run git commit automatically without user confirmation."
 version: 2.0.0
 tags:

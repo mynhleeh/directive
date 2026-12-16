@@ -1,5 +1,6 @@
 ---
 name: mastery-loop
+domain: academy
 description: "Use when running continuous interactive quizzes, single-unit or part drills, mastery loops, exam simulations, single-turn understanding checks, or oral viva and defense loops via ask_question across courses or projects. Trigger on interactive drill, review, quiz, mock exam, viva/defense, or unit-scoped drill requests ('quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', 'vấn đáp') while enforcing Host Precedence. Routes every multi-unit request on the Timing axis (Luyện tập practice versus Kiểm tra test) and the Progression axis (Cuốn chiếu sequential versus Rải đều weighted spread). Do NOT trigger for passive assignment/code authoring, standalone CSV/XLSX export without interactive questioning, or plain multi-paragraph essay grading."
 version: 1.4.0
 tags:

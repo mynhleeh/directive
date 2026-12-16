@@ -1,5 +1,6 @@
 ---
 name: md2latex-ptit
+domain: documentation
 description: "Use when converting single-file or multi-file Markdown reports in English or Vietnamese to LaTeX or PDF, configuring LuaLaTeX, XeLaTeX, or pdfLaTeX templates and PTIT covers, or fixing broken Pandoc lists, wide tables, identifiers, Mermaid blocks, citations, and TeX logs. Do NOT use for docx/xlsx/pptx conversion, LaTeX posters (latex-posters), journal venue templates (venue-templates), or slides (scientific-slides)."
 ---
 

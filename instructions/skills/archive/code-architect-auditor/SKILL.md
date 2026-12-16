@@ -1,5 +1,6 @@
 ---
 name: code-architect-auditor
+domain: engineering
 description: "Audits software architecture, reviews proposed code changes, enforces surgical refactoring, and verifies test-driven implementation. Trigger when the user asks to review code, audit architecture, check diffs, find architectural flaws, or refactor a codebase cleanly. Do NOT trigger for ordinary single-function syntax bugs or generic code generation without auditing intent."
 version: 1.0.0
 tags:

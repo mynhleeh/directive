@@ -1,5 +1,6 @@
 ---
 name: technical-doc-author
+domain: documentation
 description: "Use when authoring, restructuring, or auditing software engineering specs and operational docs across 8 archetypes (SRS/PRD, SDD, ADR, RFC, Tech Report/Benchmark, Postmortem/RCA, API Spec, Runbook/SOP) requiring Diataxis isolation, abstraction-layer locks, POLA namespaced UIDs, and trade-off/traceability closure. Do NOT trigger for standalone prose de-AI/humanizing (use humanizer or de-aigc-skills), generic collaborative drafting without doc-type governance (use doc-coauthoring), pure diagram rendering (use markdown-mermaid-writing or diagram skills), coding EARS workflows (use sdd), or application coding/debugging."
 version: "4.0.0"
 tags:
