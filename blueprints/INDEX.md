@@ -1,6 +1,6 @@
 ---
 name: blueprints-index
-description: "Index and tier registry for system architectures and conceptual models under blueprints/ (architectures, concepts). Read to resolve design document tiers, evaluation rules, and current catalog entries."
+description: "Catalog of architecture designs and conceptual models under blueprints/. Read to find a blueprint and check its source-trust tier."
 version: 1.1.0
 tags: [blueprints, index, tiers, architectures, concepts, design]
 metadata:
@@ -10,23 +10,29 @@ metadata:
 
 # Blueprints Index
 
-Catalog and source-trust classification for architectural designs and mental models under `blueprints/`. Canonical definitions of the 6-tier trust scale live in [README.md](../README.md).
+Find a design or conceptual model here, then check its tier before using it as a reference. This catalog covers only documents stored under `blueprints/`. The [repository README](../README.md) defines source-trust tiers.
 
-## Subfolder Tier Defaults
+## Choose a Category
 
-| Category | Scope | Default Tier | Provenance & Catalog Policy |
+| Category | Contains | Default tier | Check before using |
 | --- | --- | --- | --- |
-| [`architectures/`](architectures/) | System topologies, agent architectures, and multi-component design specifications | Tier 3 | Unreviewed AI-authored drafts are classified under Tier 5 in Blueprint Catalog until corroborated |
-| [`concepts/`](concepts/) | Mental models, conceptual taxonomies, and working design frameworks | Tier 5 | Validated conceptual frameworks are promoted to Tier 3 in Blueprint Catalog after empirical proof |
+| [`architectures/`](architectures/) | System and agent architectures, and multi-component designs | Tier 3 | Classify an unreviewed AI-authored draft as Tier 5 until it is corroborated. |
+| [`concepts/`](concepts/) | Mental models, taxonomies, and working frameworks | Tier 5 | Promote a validated framework to Tier 3 only after empirical proof. |
+
+A category's default tier does not override the tier recorded for an individual blueprint.
 
 ## Blueprint Catalog
 
-`architectures/` and `concepts/` currently contain no documents beyond `.gitkeep` placeholders.
+### Architectures
 
-When adding the first blueprint document, create a compact catalog table with columns `Blueprint`, `Category`, `Tier`, `Lifecycle State`, and `Summary` embedding the relative path in `Blueprint`.
+No documents yet. The folder contains only `.gitkeep`.
+
+### Concepts
+
+No documents yet. The folder contains only `.gitkeep`.
 
 ## Maintenance Rules
 
-1. Add a row to `Blueprint Catalog` whenever introducing a design document under `architectures/` or `concepts/`.
-2. Manage source tiers exclusively within `Blueprint Catalog` in this file. Never record tier metadata inside individual blueprint files or frontmatter.
-3. Move retired blueprints to an explicit `archive/` subdirectory only when historical provenance is needed.
+1. Add each stored blueprint under its category heading. When adding the first entry to a category, use a table with `Blueprint`, `Tier`, `Lifecycle state`, and `Summary` columns; link the stored file from `Blueprint`.
+2. Record each blueprint's source-trust tier in this catalog, not in the document or its frontmatter. Check its provenance before applying the category default or an exception.
+3. Move a retired blueprint to an `archive/` subdirectory only when its historical provenance needs to be kept. Record the resulting lifecycle state in its catalog entry.
