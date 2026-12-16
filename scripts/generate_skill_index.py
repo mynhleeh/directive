@@ -13,9 +13,10 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 ACTIVE_PATH = REPO_ROOT / "instructions" / "skills" / "active"
+ARCHIVE_PATH = REPO_ROOT / "instructions" / "skills" / "archive"
 EXTERNAL_PATH = REPO_ROOT / "instructions" / "skills" / "external"
 SKILLS_DIR = REPO_ROOT / "instructions" / "skills"
 DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
@@ -118,13 +119,29 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "rel_path": "external/reuseforge-standalone-bundle-v1.0.0/",
     },
     "active": {
-        "focus": "Owned AI-authored workflow, doc, and skill-engineering tools",
+        "focus": "Owned standalone skills grouped by domain topic",
         "tier": 5,
         "origin": "In-house",
         "license": "MIT / Owned",
         "notes": "Operational Role: Executable",
         "rel_path": "active/",
     },
+    "archive": {
+        "focus": "Retired owned skills retained for historical reference",
+        "tier": 6,
+        "origin": "In-house",
+        "license": "MIT / Owned",
+        "notes": "Not active defaults",
+        "rel_path": "archive/",
+    },
+}
+
+DOMAIN_METADATA: Dict[str, str] = {
+    "academy": "Studying, concept explanation, interactive drills, coaching, and exam prep.",
+    "engineering": "Coding, git workflows, code comprehension, auditing, and system optimization.",
+    "documentation": "Technical specs, report authoring, and document format conversion.",
+    "visualization": "Interactive diagrams, steppers, and unified system or concept maps.",
+    "workflow": "Source grounding, literature synthesis, conversation export, and meta-tooling.",
 }
 
 
@@ -203,6 +220,21 @@ def parse_frontmatter(text: str) -> Tuple[Optional[str], Optional[str]]:
     return name, description
 
 
+def parse_domain(text: str) -> Optional[str]:
+    """Parse top-level YAML frontmatter domain key without external dependencies."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    for line in lines[1:]:
+        if line.strip() in ("---", "..."):
+            break
+        match = re.match(r"^domain:\s*(.+?)\s*$", line)
+        if match:
+            val = match.group(1).strip().strip("'\"")
+            return val if val else None
+    return None
+
+
 def clean_description(desc: Optional[str]) -> str:
     """Normalize and escape description string for single-line Markdown table cells."""
     if not desc:
@@ -228,15 +260,20 @@ def clean_description(desc: Optional[str]) -> str:
     return desc.strip()
 
 
-def find_active_skills(dir_path: Path) -> List[Tuple[str, str, Path]]:
-    """Discover active skills containing SKILL.md directly under active/."""
+def find_owned_skills(dir_path: Path, state: str) -> List[Tuple[str, str, Path]]:
+    """Discover flat owned skills containing SKILL.md directly under dir_path."""
     skills: List[Tuple[str, str, Path]] = []
     if not dir_path.is_dir():
         return skills
     for child in sorted(dir_path.iterdir()):
         if child.is_dir() and (child / "SKILL.md").exists():
-            skills.append(("active", child.name, child))
+            skills.append((state, child.name, child))
     return skills
+
+
+def find_active_skills(dir_path: Path) -> List[Tuple[str, str, Path]]:
+    """Discover active skills containing SKILL.md directly under active/."""
+    return find_owned_skills(dir_path, "active")
 
 
 def find_submodule_skills(sub_dir: Path) -> List[Tuple[str, str, Path]]:
@@ -257,10 +294,14 @@ def find_submodule_skills(sub_dir: Path) -> List[Tuple[str, str, Path]]:
     return skills
 
 
-def find_all_skills(active_dir: Path, external_dir: Path) -> List[Tuple[str, str, Path]]:
-    """Collect canonical active and external skills across configured directories."""
+def find_all_skills(
+    active_dir: Path, external_dir: Path, archive_dir: Optional[Path] = None
+) -> List[Tuple[str, str, Path]]:
+    """Collect canonical active, archived, and external skills across configured directories."""
     skills: List[Tuple[str, str, Path]] = []
-    skills.extend(find_active_skills(active_dir))
+    skills.extend(find_owned_skills(active_dir, "active"))
+    if archive_dir is not None:
+        skills.extend(find_owned_skills(archive_dir, "archive"))
     if external_dir.is_dir():
         for sub in sorted(external_dir.iterdir()):
             if sub.is_dir():
@@ -268,11 +309,15 @@ def find_all_skills(active_dir: Path, external_dir: Path) -> List[Tuple[str, str
     return skills
 
 
-def compute_raw_counts(active_dir: Path, external_dir: Path) -> Dict[str, int]:
+def compute_raw_counts(
+    active_dir: Path, external_dir: Path, archive_dir: Optional[Path] = None
+) -> Dict[str, int]:
     """Count raw SKILL.md occurrences per source directory on disk."""
     raw_counts: Dict[str, int] = {}
     if active_dir.is_dir():
         raw_counts["active"] = sum(1 for root, _, files in os.walk(active_dir) if "SKILL.md" in files)
+    if archive_dir is not None and archive_dir.is_dir():
+        raw_counts["archive"] = sum(1 for root, _, files in os.walk(archive_dir) if "SKILL.md" in files)
     if external_dir.is_dir():
         for sub in external_dir.iterdir():
             if sub.is_dir():
@@ -280,9 +325,14 @@ def compute_raw_counts(active_dir: Path, external_dir: Path) -> Dict[str, int]:
     return raw_counts
 
 
-def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Path) -> str:
+def generate_index_content(
+    active_dir: Path,
+    external_dir: Path,
+    skills_root: Path,
+    archive_dir: Optional[Path] = None,
+) -> str:
     """Generate the full content of instructions/skills/INDEX.md."""
-    skills = find_all_skills(active_dir, external_dir)
+    skills = find_all_skills(active_dir, external_dir, archive_dir=archive_dir)
     discovered_sources: Set[str] = set(s[0] for s in skills)
 
     unknown_sources = discovered_sources - set(SOURCE_METADATA.keys())
@@ -292,50 +342,75 @@ def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Pa
             "Update SOURCE_METADATA with tier and provenance metadata before generating index."
         )
 
-    raw_counts = compute_raw_counts(active_dir, external_dir)
+    raw_counts = compute_raw_counts(active_dir, external_dir, archive_dir=archive_dir)
 
-    # Show owned skills first, then external sources by tier and name.
-    sorted_sources = sorted(
-        SOURCE_METADATA.keys(),
-        key=lambda source: (source != "active", SOURCE_METADATA[source]["tier"], source.lower()),
-    )
+    # Show owned sources (active, archive) first, then external sources by tier and name.
+    def _source_sort_key(source: str) -> Tuple[int, int, str]:
+        if source == "active":
+            return (0, 0, source)
+        if source == "archive":
+            return (1, 0, source)
+        return (2, SOURCE_METADATA[source]["tier"], source.lower())
 
-    # Group skills by source
+    sorted_sources = sorted(SOURCE_METADATA.keys(), key=_source_sort_key)
+
     skills_by_source: Dict[str, List[Dict[str, str]]] = {src: [] for src in sorted_sources}
+    active_by_domain: Dict[str, List[Dict[str, str]]] = {dom: [] for dom in DOMAIN_METADATA}
+    archived_items: List[Dict[str, str]] = []
+
     for source, dir_name, path in skills:
         skill_file = path / "SKILL.md"
         text = skill_file.read_text(encoding="utf-8", errors="replace")
         yaml_name, desc = parse_frontmatter(text)
         display_name = yaml_name if yaml_name else dir_name
-        rel_path = (skill_file).relative_to(skills_root).as_posix()
+        rel_path = skill_file.relative_to(skills_root).as_posix()
         cleaned_desc = clean_description(desc)
 
-        skills_by_source[source].append(
-            {
-                "display_name": display_name,
-                "rel_path": rel_path,
-                "description": cleaned_desc,
-            }
-        )
+        entry: Dict[str, str] = {
+            "display_name": display_name,
+            "rel_path": rel_path,
+            "description": cleaned_desc,
+        }
 
-    # Sort skills inside each source alphabetically by displayed skill name
+        if source in ("active", "archive"):
+            domain = parse_domain(text)
+            if not domain:
+                raise ValueError(
+                    f"Owned skill '{display_name}' ({rel_path}) is missing required 'domain:' frontmatter."
+                )
+            if domain not in DOMAIN_METADATA:
+                raise ValueError(
+                    f"Owned skill '{display_name}' ({rel_path}) has unknown domain '{domain}'. "
+                    f"Register it in DOMAIN_METADATA ({sorted(DOMAIN_METADATA.keys())})."
+                )
+            entry["domain"] = domain
+            if source == "active":
+                active_by_domain[domain].append(entry)
+            else:
+                archived_items.append(entry)
+
+        skills_by_source[source].append(entry)
+
     for src in sorted_sources:
         skills_by_source[src].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
+    for dom in active_by_domain:
+        active_by_domain[dom].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
+    archived_items.sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
 
     lines: List[str] = [
         "---",
         "name: skills-index",
-        'description: "Catalog of skills under instructions/skills/. Read to choose a source, then find a skill by its name and description."',
-        "version: 2.2.0",
-        "tags: [skills, index, tiers, catalog, capabilities]",
+        'description: "Catalog of skills under instructions/skills/ organized by lifecycle state, domain topic, and source. Read to find a skill by name, domain, and description."',
+        "version: 3.0.0",
+        "tags: [skills, index, tiers, lifecycle, domains, catalog, capabilities]",
         "metadata:",
         '  author: "directive"',
-        '  scope: "All active and external skills under instructions/skills/"',
+        '  scope: "All active, archived, and external skills under instructions/skills/"',
         "---",
         "",
         "# Skill Index",
         "",
-        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers skills stored under `instructions/skills/`. The [repository README](../../README.md) defines source-trust tiers.",
+        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers skills stored under `instructions/skills/`, keeping `active/` and `archive/` flat on disk while grouping owned skills by domain topic. The [repository README](../../README.md) defines source-trust tiers.",
         "",
         "## Choose a Source",
         "",
@@ -355,9 +430,42 @@ def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Pa
         )
 
     lines.append("")
-    lines.append("## Skills by Source")
+    lines.append("## Active Skills")
+    lines.append("")
+    lines.append("Owned executable skills grouped by domain topic (`Tier 5`). Workspace `README.md` files reference these domains rather than duplicating skill directories.")
+
+    for dom, dom_desc in DOMAIN_METADATA.items():
+        items = active_by_domain[dom]
+        if not items:
+            continue
+        lines.append("")
+        lines.append(f"### {dom}")
+        lines.append("")
+        lines.append(dom_desc)
+        lines.append("")
+        lines.append("| # | Skill | Description |")
+        lines.append("| --- | --- | --- |")
+        for idx, item in enumerate(items, 1):
+            skill_link = f"[{item['display_name']}]({item['rel_path']})"
+            lines.append(f"| {idx} | {skill_link} | {item['description']} |")
+
+    lines.append("")
+    lines.append("## Archived Skills")
+    lines.append("")
+    lines.append("Retired owned skills retained for historical reference (`Tier 6`). Do not select as active defaults.")
+    lines.append("")
+    lines.append("| # | Skill | Domain | Description |")
+    lines.append("| --- | --- | --- | --- |")
+    for idx, item in enumerate(archived_items, 1):
+        skill_link = f"[{item['display_name']}]({item['rel_path']})"
+        lines.append(f"| {idx} | {skill_link} | `{item['domain']}` | {item['description']} |")
+
+    lines.append("")
+    lines.append("## External Skills")
 
     for src in sorted_sources:
+        if src in ("active", "archive"):
+            continue
         items = skills_by_source[src]
         lines.append("")
         lines.append(f"### {src}")
@@ -383,7 +491,7 @@ def main() -> int:
         args.write = True
 
     output_path = args.output if args.output else DEFAULT_OUTPUT
-    content = generate_index_content(ACTIVE_PATH, EXTERNAL_PATH, SKILLS_DIR)
+    content = generate_index_content(ACTIVE_PATH, EXTERNAL_PATH, SKILLS_DIR, archive_dir=ARCHIVE_PATH)
 
     if args.check:
         if not output_path.exists():

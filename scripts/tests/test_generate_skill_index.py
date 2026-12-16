@@ -1,4 +1,4 @@
-"""Unit tests for instructions/scripts/generate_skill_index.py."""
+"""Unit tests for scripts/generate_skill_index.py."""
 
 import io
 from pathlib import Path
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import instructions.scripts.generate_skill_index as gsi
+import scripts.generate_skill_index as gsi
 
 
 class TestParseFrontmatter(unittest.TestCase):
@@ -45,6 +45,13 @@ class TestParseFrontmatter(unittest.TestCase):
         name, desc = gsi.parse_frontmatter(text)
         self.assertIsNone(name)
         self.assertIsNone(desc)
+
+    def test_parse_domain_reads_quoted_and_unquoted_values(self):
+        self.assertEqual(gsi.parse_domain("---\nname: x\ndomain: academy\n---\n"), "academy")
+        self.assertEqual(gsi.parse_domain('---\nname: x\ndomain: "engineering"\n---\n'), "engineering")
+        self.assertEqual(gsi.parse_domain("---\nname: x\ndomain: 'workflow'\n---\n"), "workflow")
+        self.assertIsNone(gsi.parse_domain("---\nname: x\n---\n"))
+        self.assertIsNone(gsi.parse_domain("# No frontmatter\ndomain: academy\n"))
 
 
 class TestCleanDescription(unittest.TestCase):
@@ -85,6 +92,35 @@ class TestUnregisteredSourceGuard(unittest.TestCase):
             self.assertIn("Unregistered skill source(s) discovered", str(ctx.exception))
             self.assertIn("alien-repo", str(ctx.exception))
 
+    def test_missing_or_unknown_domain_raises_error(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp_path = Path(tmp_dir)
+            active_dir = tmp_path / "active"
+            archive_dir = tmp_path / "archive"
+            external_dir = tmp_path / "external"
+            missing = active_dir / "no-domain"
+            missing.mkdir(parents=True)
+            (missing / "SKILL.md").write_text("---\nname: no-domain\ndescription: Missing\n---\n", encoding="utf-8")
+
+            with self.assertRaises(ValueError) as ctx_missing:
+                gsi.generate_index_content(active_dir, external_dir, tmp_path, archive_dir=archive_dir)
+            self.assertIn("no-domain", str(ctx_missing.exception))
+
+            (missing / "SKILL.md").write_text(
+                "---\nname: no-domain\ndomain: workflow\ndescription: Fixed\n---\n",
+                encoding="utf-8",
+            )
+            bad_arch = archive_dir / "bad-arch"
+            bad_arch.mkdir(parents=True)
+            (bad_arch / "SKILL.md").write_text(
+                "---\nname: bad-arch\ndomain: unknown-topic\ndescription: Bad\n---\n",
+                encoding="utf-8",
+            )
+
+            with self.assertRaises(ValueError) as ctx_bad:
+                gsi.generate_index_content(active_dir, external_dir, tmp_path, archive_dir=archive_dir)
+            self.assertIn("unknown-topic", str(ctx_bad.exception))
+
 
 class TestCheckDriftDetection(unittest.TestCase):
     def test_check_passes_when_matching(self):
@@ -93,7 +129,7 @@ class TestCheckDriftDetection(unittest.TestCase):
             out_file = tmp_path / "SKILL_INDEX.md"
 
             # Mock generate_index_content to return fixed text
-            with patch("instructions.scripts.generate_skill_index.generate_index_content", return_value="EXPECTED\n"):
+            with patch("scripts.generate_skill_index.generate_index_content", return_value="EXPECTED\n"):
                 out_file.write_text("EXPECTED\n", encoding="utf-8", newline="\n")
                 with patch("sys.argv", ["generate_skill_index.py", "--check", "--output", str(out_file)]):
                     with patch("sys.stdout", new_callable=io.StringIO):
@@ -105,7 +141,7 @@ class TestCheckDriftDetection(unittest.TestCase):
             tmp_path = Path(tmp_dir)
             out_file = tmp_path / "SKILL_INDEX.md"
 
-            with patch("instructions.scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
+            with patch("scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
                 out_file.write_text("OLD\n", encoding="utf-8")
                 with patch("sys.argv", ["generate_skill_index.py", "--check", "--output", str(out_file)]):
                     with patch("sys.stdout", new_callable=io.StringIO):
@@ -117,7 +153,7 @@ class TestCheckDriftDetection(unittest.TestCase):
             tmp_path = Path(tmp_dir)
             out_file = tmp_path / "NON_EXISTENT.md"
 
-            with patch("instructions.scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
+            with patch("scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
                 with patch("sys.argv", ["generate_skill_index.py", "--check", "--output", str(out_file)]):
                     with patch("sys.stdout", new_callable=io.StringIO):
                         rc = gsi.main()
@@ -206,26 +242,62 @@ class TestGeneratedFormat(unittest.TestCase):
             skills_root = Path(tmp_dir)
             active_skill = skills_root / "active" / "local-skill"
             external_skill = skills_root / "external" / "humanizer" / "external-skill"
-            for skill in (active_skill, external_skill):
-                skill.mkdir(parents=True)
-                (skill / "SKILL.md").write_text(
-                    f"---\nname: {skill.name}\ndescription: Example\n---\n",
-                    encoding="utf-8",
-                )
+            active_skill.mkdir(parents=True)
+            external_skill.mkdir(parents=True)
+            (active_skill / "SKILL.md").write_text(
+                "---\nname: local-skill\ndomain: workflow\ndescription: Example\n---\n",
+                encoding="utf-8",
+            )
+            (external_skill / "SKILL.md").write_text(
+                "---\nname: external-skill\ndescription: Example\n---\n",
+                encoding="utf-8",
+            )
 
             output = gsi.generate_index_content(
                 skills_root / "active", skills_root / "external", skills_root
             )
             self.assertIn("## Choose a Source\n", output)
-            self.assertIn("## Skills by Source\n", output)
+            self.assertIn("## Active Skills\n", output)
+            self.assertIn("## Archived Skills\n", output)
+            self.assertIn("## External Skills\n", output)
             overview = output.split("## Choose a Source\n", 1)[1].split(
-                "## Skills by Source\n", 1
+                "## Active Skills\n", 1
             )[0]
-            catalog = output.split("## Skills by Source\n", 1)[1]
-            self.assertLess(overview.index("[`active`]"), overview.index("[`humanizer`]"))
-            self.assertLess(catalog.index("### active"), catalog.index("### humanizer"))
+            self.assertLess(overview.index("[`active`]"), overview.index("[`archive`]"))
+            self.assertLess(overview.index("[`archive`]"), overview.index("[`humanizer`]"))
+            self.assertLess(output.index("## Active Skills"), output.index("## Archived Skills"))
+            self.assertLess(output.index("## Archived Skills"), output.index("## External Skills"))
             self.assertIn("| Source | Used for | Tier | Origin | Skills | Notes |", overview)
             self.assertIn("Find a skill by its purpose", output)
+
+    def test_active_grouped_by_domain_and_archive_listed_separately(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            skills_root = Path(tmp_dir)
+            active_dir = skills_root / "active"
+            archive_dir = skills_root / "archive"
+            external_dir = skills_root / "external"
+
+            s_eng = active_dir / "commit-slicer"
+            s_acad = active_dir / "learning"
+            s_arch = archive_dir / "skill-forge"
+            for d, content in (
+                (s_eng, "---\nname: commit-slicer\ndomain: engineering\ndescription: Split commits\n---\n"),
+                (s_acad, "---\nname: learning\ndomain: academy\ndescription: Goal-backward study\n---\n"),
+                (s_arch, "---\nname: skill-forge\ndomain: workflow\ndescription: Retired builder\n---\n"),
+            ):
+                d.mkdir(parents=True)
+                (d / "SKILL.md").write_text(content, encoding="utf-8")
+
+            output = gsi.generate_index_content(active_dir, external_dir, skills_root, archive_dir=archive_dir)
+            active_section = output.split("## Active Skills\n", 1)[1].split("## Archived Skills\n", 1)[0]
+            archive_section = output.split("## Archived Skills\n", 1)[1].split("## External Skills\n", 1)[0]
+            self.assertIn("### academy", active_section)
+            self.assertIn("### engineering", active_section)
+            self.assertLess(active_section.index("### academy"), active_section.index("### engineering"))
+            self.assertIn("[learning](active/learning/SKILL.md)", active_section)
+            self.assertNotIn("skill-forge", active_section)
+            self.assertIn("| # | Skill | Domain | Description |", archive_section)
+            self.assertIn("[skill-forge](archive/skill-forge/SKILL.md) | `workflow` |", archive_section)
 
     def test_minimal_catalog_format(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -236,15 +308,20 @@ class TestGeneratedFormat(unittest.TestCase):
             skill_a = active_dir / "alpha-skill"
             skill_b.mkdir(parents=True)
             skill_a.mkdir(parents=True)
-            (skill_b / "SKILL.md").write_text("---\nname: zeta-skill\ndescription: Zeta desc\n---\n", encoding="utf-8")
-            (skill_a / "SKILL.md").write_text("---\nname: alpha-skill\ndescription: Alpha desc\n---\n", encoding="utf-8")
+            (skill_b / "SKILL.md").write_text(
+                "---\nname: zeta-skill\ndomain: engineering\ndescription: Zeta desc\n---\n",
+                encoding="utf-8",
+            )
+            (skill_a / "SKILL.md").write_text(
+                "---\nname: alpha-skill\ndomain: engineering\ndescription: Alpha desc\n---\n",
+                encoding="utf-8",
+            )
 
             out = gsi.generate_index_content(active_dir, external_dir, tmp_path)
             self.assertNotIn("For human developers:", out)
             self.assertNotIn("For AI agents:", out)
             self.assertNotIn("Exported ID", out)
             self.assertIn("| # | Skill | Description |", out)
-            # Alphabetical order inside source
             idx_a = out.index("[alpha-skill]")
             idx_b = out.index("[zeta-skill]")
             self.assertLess(idx_a, idx_b)
