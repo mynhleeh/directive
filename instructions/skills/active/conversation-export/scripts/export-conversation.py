@@ -1,81 +1,120 @@
 #!/usr/bin/env python3
-"""
-export-conversation.py
-======================
-CLI helper for the conversation-export skill.
+"""CLI helper for the conversation-export skill.
 
 Usage:
     python export-conversation.py < conversation.txt
-    python export-conversation.py --file conversation.txt [--out exports/]
-    python export-conversation.py --stdin
+    python export-conversation.py --stdin [--out <dir>] [--title "Session"] [--environment CLI]
+    python export-conversation.py --file conversation.txt [--out <dir>] [--max-code-lines N]
 
 Input format (plain text, one turn per block separated by blank lines):
     User: ...
-    Agent: ...
 
-    User: ...
     Agent: ...
 
 Output:
     - <out>/conversation-export-YYYY-MM-DD.md   (Markdown Report)
     - Prints Context Prompt to stdout
 
-Dependencies: None (standard library only)
+Dependencies: Python standard library only.
 """
 
-import sys
+from __future__ import annotations
+
 import argparse
-import re
 from datetime import date
 from pathlib import Path
+import re
+import sys
+from typing import Optional
 
-
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
 FILLER_PATTERNS = re.compile(
     r"^(thanks?|thank you|ok|okay|got it|sure|great|cool|sounds good|"
     r"perfect|alright|understood|noted|hi|hello|bye|goodbye)[\.\!]*$",
     re.IGNORECASE,
 )
 
-MAX_CODE_LINES = 50
 CODE_BLOCK_RE = re.compile(r"```[\s\S]*?```", re.MULTILINE)
+FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
+def _escape_cell(text: str) -> str:
+    """Flatten text into a single Markdown-table-safe line with escaped pipes."""
+    flat = " ".join(part.strip() for part in text.splitlines() if part.strip())
+    flat = re.sub(r" +", " ", flat).replace("\t", " ")
+    flat = flat.replace("→", "->").replace("⇒", "->")
+    return flat.replace("|", r"\|")
+
+
+def _flatten_inline(text: str) -> str:
+    """Flatten multiline text into a single clean prose line."""
+    flat = " ".join(text.split())
+    return flat.replace("→", "->").replace("⇒", "->")
 
 
 # ---------------------------------------------------------------------------
 # Phase 1 — Extract
 # ---------------------------------------------------------------------------
+def _split_blocks(raw: str) -> list[str]:
+    """Split normalized text on blank lines outside fenced code blocks."""
+    normalized = raw.replace("\r\n", "\n").replace("\r", "\n")
+    blocks: list[str] = []
+    current: list[str] = []
+    fence: Optional[tuple[str, int]] = None
+    for line in normalized.split("\n"):
+        match = FENCE_LINE_RE.match(line)
+        if fence is None:
+            if line.strip() == "":
+                if current:
+                    blocks.append("\n".join(current).strip())
+                    current = []
+                continue
+            if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+                fence = (match.group(1)[0], len(match.group(1)))
+            current.append(line)
+        else:
+            current.append(line)
+            if (
+                match
+                and not match.group(2).strip()
+                and match.group(1)[0] == fence[0]
+                and len(match.group(1)) >= fence[1]
+            ):
+                fence = None
+    if current:
+        blocks.append("\n".join(current).strip())
+    return [b for b in blocks if b]
+
+
 def extract_turns(raw: str) -> list[dict]:
     """Parse raw text into classified turns."""
-    turns = []
-    blocks = [b.strip() for b in re.split(r"\n{2,}", raw.strip()) if b.strip()]
+    turns: list[dict] = []
+    blocks = _split_blocks(raw)
 
     for block in blocks:
-        if block.lower().startswith("user:"):
+        low = block.lower()
+        if low.startswith("user:"):
             role = "user"
             content = block[5:].strip()
-        elif block.lower().startswith(("agent:", "assistant:", "ai:")):
+        elif low.startswith(("agent:", "assistant:", "ai:")):
             role = "agent"
             content = re.split(r"^(agent|assistant|ai):", block, maxsplit=1, flags=re.IGNORECASE)[-1].strip()
         else:
-            # Unknown role — treat as agent
             role = "agent"
             content = block
 
-        # Classify
+        clow = content.lower()
         if FILLER_PATTERNS.match(content):
             category = "FILLER"
         elif CODE_BLOCK_RE.search(content):
             category = "CODE"
-        elif any(w in content.lower() for w in ["goal:", "objective:", "i want", "i need", "i'm trying", "we should"]):
+        elif any(w in clow for w in ("goal:", "objective:", "i want", "i need", "i'm trying", "we should")):
             category = "GOAL"
-        elif any(w in content.lower() for w in ["decided", "we'll use", "let's use", "use ", "chosen", "agreed"]):
+        elif any(w in clow for w in ("decided", "we'll use", "let's use", "use ", "chosen", "agreed")):
             category = "DECISION"
-        elif any(w in content.lower() for w in ["must", "should not", "required", "constraint", "limit", "rule:"]):
+        elif any(w in clow for w in ("must", "should not", "required", "constraint", "limit", "rule:")):
             category = "CONSTRAINT"
         else:
-            category = "DECISION"  # Default: treat as a decision/context item
+            category = "DECISION"
 
         turns.append({"role": role, "category": category, "content": content})
 
@@ -85,49 +124,45 @@ def extract_turns(raw: str) -> list[dict]:
 # ---------------------------------------------------------------------------
 # Phase 2 — Compress
 # ---------------------------------------------------------------------------
-def compress_code_block(block: str) -> str:
-    """Truncate long code blocks."""
-    lines = block.splitlines()
-    if len(lines) <= MAX_CODE_LINES:
+def compress_code_block(block: str, max_code_lines: Optional[int] = None) -> str:
+    """Preserve a code block verbatim by default; truncate only when max_code_lines is set."""
+    if max_code_lines is None:
         return block
-    head = lines[:20]
-    tail = lines[-10:]
-    omitted = len(lines) - 30
-    return "\n".join(head) + f"\n[... {omitted} lines omitted ...]\n" + "\n".join(tail)
+    lines = block.splitlines()
+    if len(lines) <= max_code_lines:
+        return block
+    head_n = min(20, max(1, max_code_lines // 2)) if max_code_lines < 30 else 20
+    tail_n = min(10, max(0, max_code_lines - head_n)) if max_code_lines < 30 else 10
+    head = lines[:head_n]
+    tail = lines[-tail_n:] if tail_n > 0 else []
+    omitted = len(lines) - len(head) - len(tail)
+    marker = f"[... {omitted} lines omitted ...]"
+    if tail:
+        return "\n".join(head) + f"\n{marker}\n" + "\n".join(tail)
+    return "\n".join(head) + f"\n{marker}"
 
 
-def compress(turns: list[dict]) -> dict:
+def compress(turns: list[dict], max_code_lines: Optional[int] = None) -> dict:
     """Compress extracted turns into structured sections."""
-    goals = []
-    decisions = []
-    constraints = []
-    artifacts = []
-
-    seen_decisions = {}  # dedup by first 8 words
+    goals: list[str] = []
+    constraints: list[str] = []
+    artifacts: list[str] = []
+    seen_decisions: dict[str, str] = {}
 
     for t in turns:
         if t["category"] == "FILLER":
             continue
-
         content = t["content"]
-
         if t["category"] == "GOAL":
             goals.append(content)
-
         elif t["category"] == "DECISION":
             key = " ".join(content.split()[:8])
-            seen_decisions[key] = content  # keep latest version
-
+            seen_decisions[key] = content
         elif t["category"] == "CONSTRAINT":
             constraints.append(content)
-
         elif t["category"] == "CODE":
-            # Extract code blocks
-            code_blocks = CODE_BLOCK_RE.findall(content)
-            for i, cb in enumerate(code_blocks):
-                compressed_cb = compress_code_block(cb)
-                artifacts.append(compressed_cb)
-            # Non-code prose in the same turn
+            for cb in CODE_BLOCK_RE.findall(content):
+                artifacts.append(compress_code_block(cb, max_code_lines=max_code_lines))
             prose = CODE_BLOCK_RE.sub("", content).strip()
             if prose:
                 key = " ".join(prose.split()[:8])
@@ -145,12 +180,14 @@ def compress(turns: list[dict]) -> dict:
 # Phase 3 — Emit
 # ---------------------------------------------------------------------------
 def build_context_prompt(data: dict, title: str, session_date: str) -> str:
-    lines = [f"[CONTEXT HANDOFF]", f"Session: {title} — {session_date}", ""]
+    """Build Artifact 1 (Context Prompt)."""
+    clean_title = _flatten_inline(title) or "Exported Session"
+    lines = ["[CONTEXT HANDOFF]", f"Session: {clean_title}", f"Date: {session_date}", ""]
 
     lines.append("## GOAL")
     if data["goals"]:
-        for g in data["goals"][-3:]:  # max 3 goals
-            lines.append(f"- {g.splitlines()[0]}")
+        for g in data["goals"][-3:]:
+            lines.append(f"- {_flatten_inline(g)}")
     else:
         lines.append("- [Not explicitly stated]")
 
@@ -158,7 +195,7 @@ def build_context_prompt(data: dict, title: str, session_date: str) -> str:
     lines.append("## CONTEXT")
     if data["constraints"]:
         for c in data["constraints"][:5]:
-            lines.append(f"- {c.splitlines()[0]}")
+            lines.append(f"- {_flatten_inline(c)}")
     else:
         lines.append("- [No explicit constraints recorded]")
 
@@ -166,7 +203,7 @@ def build_context_prompt(data: dict, title: str, session_date: str) -> str:
     lines.append("## DECISIONS")
     if data["decisions"]:
         for d in data["decisions"]:
-            lines.append(f"- {d.splitlines()[0]}")
+            lines.append(f"- {_flatten_inline(d)}")
     else:
         lines.append("- None.")
 
@@ -192,127 +229,164 @@ def build_markdown_report(
     title: str,
     session_date: str,
     compression_pct: int,
+    environment: str = "CLI",
 ) -> str:
+    """Build Artifact 2 (Markdown Report) conforming to compact Markdown hygiene."""
+    clean_title = _flatten_inline(title) or "Exported Session"
+    clean_env = _flatten_inline(environment) or "CLI"
     lines = [
-        f"# Conversation Export: {title}",
+        f"# Conversation Export: {clean_title}",
         "",
-        f"**Date**: {session_date}  ",
-        f"**Session Length**: {len(turns)} turns  ",
-        f"**Compression Ratio**: ~{compression_pct}% of original  ",
-        "",
-        "---",
+        f"**Date**: {session_date}",
+        f"**Environment**: {clean_env}",
+        f"**Session Length**: {len(turns)} turns",
+        f"**Compression Ratio**: ~{compression_pct}% of original",
         "",
         "## Summary",
+        "",
         f"This session covered {len(data['decisions'])} decisions and produced "
         f"{len(data['artifacts'])} code/data artifacts. "
-        f"See sections below for details.",
+        "See sections below for details.",
         "",
         "## Goal",
+        "",
     ]
     if data["goals"]:
         for g in data["goals"][-3:]:
-            lines.append(f"- {g.splitlines()[0]}")
+            lines.append(f"- {_flatten_inline(g)}")
     else:
         lines.append("- [Not explicitly stated]")
 
     lines += [
         "",
         "## Key Decisions",
-        "| # | Decision |",
-        "|---|---|",
+        "",
+        "| # | Decision | Rationale |",
+        "| --- | --- | --- |",
     ]
-    for i, d in enumerate(data["decisions"], 1):
-        lines.append(f"| {i} | {d.splitlines()[0]} |")
+    if data["decisions"]:
+        for i, d in enumerate(data["decisions"], 1):
+            lines.append(f"| {i} | {_escape_cell(d)} |  |")
+    else:
+        lines.append("| 1 | None. |  |")
 
     lines += [
         "",
         "## Artifacts Produced",
-        "| # | Type | Preview |",
-        "|---|---|---|",
+        "",
+        "| Artifact | Type | Description |",
+        "| --- | --- | --- |",
     ]
-    for i, a in enumerate(data["artifacts"], 1):
-        first = a.splitlines()[0].strip("`").strip() or "[code block]"
-        lines.append(f"| {i} | code | `{first[:60]}` |")
+    if data["artifacts"]:
+        for i, a in enumerate(data["artifacts"], 1):
+            lang = a.splitlines()[0].strip("`").strip()
+            short_lang = _escape_cell(lang[:40].rstrip())
+            desc = f"Code block ({short_lang})" if short_lang else "Code block"
+            lines.append(f"| artifact-{i} | code | {desc} |")
+    else:
+        lines.append("| None |  | No artifacts produced |")
 
     lines += [
         "",
         "## Constraints & Requirements",
+        "",
     ]
     if data["constraints"]:
         for c in data["constraints"]:
-            lines.append(f"- {c.splitlines()[0]}")
+            lines.append(f"- {_flatten_inline(c)}")
     else:
         lines.append("- None.")
 
     lines += [
         "",
         "## Open Items / Next Steps",
+        "",
         "- [Fill in manually after reviewing the session]",
         "",
         "## Raw Extraction Log",
+        "",
         "<details>",
-        "<summary>Click to expand</summary>",
+        "<summary>Click to expand extraction log</summary>",
         "",
     ]
-    for i, t in enumerate(turns, 1):
-        lines.append(f"- Turn {i} [{t['role'].upper()} / {t['category']}]: {t['content'][:80]}...")
+    if turns:
+        for i, t in enumerate(turns, 1):
+            preview = _flatten_inline(t["content"])[:80].rstrip()
+            header = f"- Turn {i} [{t['role'].upper()} / {t['category']}]"
+            lines.append(f"{header}: {preview}" if preview else header)
+    else:
+        lines.append("- No turns extracted.")
     lines += ["", "</details>"]
 
-    return "\n".join(lines)
+    return "\n".join(lines) + "\n"
 
 
 # ---------------------------------------------------------------------------
-# Main
+# CLI
 # ---------------------------------------------------------------------------
-def main():
+def build_parser() -> argparse.ArgumentParser:
+    """Construct the CLI argument parser."""
     parser = argparse.ArgumentParser(description="Export and compress a conversation.")
-    parser.add_argument("--file", "-f", help="Input file (plain text). Defaults to stdin.")
-    parser.add_argument("--out", "-o", default=".", help="Output directory for the .md file.")
+    src = parser.add_mutually_exclusive_group()
+    src.add_argument("--file", "-f", help="Input plain-text file. Defaults to stdin when omitted.")
+    src.add_argument("--stdin", action="store_true", help="Read conversation text from stdin.")
+    parser.add_argument("--out", "-o", default=".", help="Output directory for the Markdown report.")
     parser.add_argument("--title", "-t", default="Exported Session", help="Short session title.")
-    args = parser.parse_args()
+    parser.add_argument("--environment", default="CLI", help="Environment label for the report header.")
+    parser.add_argument(
+        "--max-code-lines",
+        type=int,
+        default=None,
+        help="Optional opt-in maximum lines per code block before truncating (default: verbatim).",
+    )
+    return parser
 
-    # Read input
+
+def main(argv: Optional[list[str]] = None) -> int:
+    """Run the 3-phase conversation export CLI."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.max_code_lines is not None and args.max_code_lines <= 0:
+        parser.error("--max-code-lines must be a positive integer.")
+
     if args.file:
         raw = Path(args.file).read_text(encoding="utf-8")
     else:
-        print("Reading from stdin (Ctrl+D to finish)...", file=sys.stderr)
+        if sys.stdin.isatty():
+            print("Reading from stdin (EOF to finish)...", file=sys.stderr)
         raw = sys.stdin.read()
 
     session_date = date.today().isoformat()
-    title = args.title
-
-    # Phase 1 — Extract
     turns = extract_turns(raw)
     raw_token_approx = len(raw.split()) * 133 // 100
+    data = compress(turns, max_code_lines=args.max_code_lines)
 
-    # Phase 2 — Compress
-    data = compress(turns)
-
-    # Phase 3 — Emit
-    context_prompt = build_context_prompt(data, title, session_date)
+    context_prompt = build_context_prompt(data, args.title, session_date)
     compressed_token_approx = len(context_prompt.split()) * 133 // 100
     compression_pct = (
         round(compressed_token_approx / raw_token_approx * 100) if raw_token_approx > 0 else 0
     )
 
-    markdown_report = build_markdown_report(data, turns, title, session_date, compression_pct)
+    markdown_report = build_markdown_report(
+        data, turns, args.title, session_date, compression_pct, environment=args.environment
+    )
 
-    # Write Markdown Report
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     md_path = out_dir / f"conversation-export-{session_date}.md"
-    md_path.write_text(markdown_report, encoding="utf-8")
-    print(f"✅ Markdown Report saved to: {md_path}", file=sys.stderr)
+    with md_path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(markdown_report)
+    print(f"Markdown Report saved to: {md_path}", file=sys.stderr)
 
-    # Print Context Prompt to stdout
     print("=" * 60)
-    print("ARTIFACT 1 — CONTEXT PROMPT (paste into new session)")
+    print("ARTIFACT 1 - CONTEXT PROMPT (paste into new session)")
     print("=" * 60)
     print(context_prompt)
     print("=" * 60)
     print(f"Compression ratio: ~{compression_pct}%")
     print(f"Turns processed: {len(turns)}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
