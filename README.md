@@ -87,6 +87,10 @@ python -m pytest -q
 
 `pytest.ini` declares the default test paths. Install `pytest` in the repository environment with `python -m pip install "pytest>=9,<10"`. Workspace-specific configuration checks should be scoped to the workspace being changed and need not be kept as repository test files. A synchronized index confirms agreement with its source trees, not runtime activation.
 
+### Markdown Validation
+
+Validate edited owned Markdown files (excluding generated catalogs and intentional test fixtures) with [check_markdown.py](scripts/check_markdown.py) (default lint, `--report-spans`, `--check-invariant`, and `--check-parity`). Verify the generated [Skills Index](instructions/skills/INDEX.md) with `python scripts/generate_skill_index.py --check` rather than hand-editing or linting it for inline-code rules.
+
 ### Repository Instruction Sources
 
 Selected canonical agent and rule sources for this repository reside in `.agents/`. The repository's instruction configuration identifies the rules supplied to its current runtime. Reading a source, loading an applicable rule, selecting a persona, and registering a native agent are separate operations.
