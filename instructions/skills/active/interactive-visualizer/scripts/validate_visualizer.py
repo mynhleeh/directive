@@ -8,7 +8,7 @@ import re
 import sys
 from typing import Any
 
-VALID_MODES = frozenset({"auto", "diagram", "explorer", "stepper"})
+VALID_MODES = frozenset({"auto", "diagram", "explorer", "stepper", "map"})
 VALID_PACKAGINGS = frozenset({"auto", "single", "modular"})
 
 _HTML_VOID_TAGS = frozenset(
@@ -47,6 +47,8 @@ _EXPLORER_ATTRS = frozenset(
         "data-part",
         "data-component",
         "data-node",
+        "data-group",
+        "data-edge",
         "data-block",
         "data-stage",
         "data-step",
@@ -61,6 +63,7 @@ _EXPLORER_ATTRS = frozenset(
         "data-view",
         "data-tab",
         "data-kv-control",
+        "data-iv-control",
         "aria-controls",
         "onclick",
         "tabindex",
@@ -101,6 +104,28 @@ _RESET_TOKENS = frozenset({"reset", "restart", "clear"})
 _RESET_PHRASES = ("đặt lại", "làm lại")
 _PREDICT_TOKENS = frozenset({"predict", "guess", "reveal"})
 _PREDICT_PHRASES = ("dự đoán", "predict", "reveal answer", "hiển thị đáp án", "gợi ý")
+_MAP_VIEWPORT_KEYS = frozenset({"zoom", "zoom-in", "zoom-out", "fit", "pan"})
+_MAP_FOLD_KEYS = frozenset({"expand", "collapse"})
+_MAP_VIEWPORT_TOKENS = frozenset({"zoom", "zoomin", "zoomout", "pan"})
+_MAP_VIEWPORT_EXACT = frozenset({"fit"})
+_MAP_VIEWPORT_PHRASES = (
+    "zoom in",
+    "zoom out",
+    "zoom fit",
+    "zoom to fit",
+    "fit to view",
+    "fit view",
+    "fit to screen",
+    "fit screen",
+    "phóng to",
+    "thu nhỏ",
+    "vừa khung",
+    "khớp khung",
+)
+_MAP_FOLD_TOKENS = frozenset({"expand", "collapse"})
+_MAP_FOLD_PHRASES = ("expand all", "collapse all", "mở rộng", "thu gọn")
+_DIAGRAM_NODE_ATTRS = frozenset({"data-node", "data-region", "data-part", "data-component", "data-block", "data-edge"})
+_NON_STAGE_SVG_ANCESTORS = frozenset({"button", "a", "label", "svg"})
 
 
 class _VisualizerHTMLParser(HTMLParser):
@@ -108,6 +133,7 @@ class _VisualizerHTMLParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.open_stack: list[str] = []
         self.svg_count = 0
+        self.stage_svg_count = 0
         self.canvas_count = 0
         self.inline_styles: list[str] = []
         self.inline_scripts: list[str] = []
@@ -205,13 +231,18 @@ class _VisualizerHTMLParser(HTMLParser):
     ) -> None:
         if tag_l == "svg":
             self.svg_count += 1
+            ancestors = set(self.open_stack if is_self_closing else self.open_stack[:-1])
+            if attr_map.get("aria-hidden", "").strip().lower() != "true" and not (ancestors & _NON_STAGE_SVG_ANCESTORS):
+                self.stage_svg_count += 1
         elif tag_l == "canvas":
             self.canvas_count += 1
 
-        if "data-kv-archetype" in attr_map and not self.kv_archetype:
-            val = attr_map["data-kv-archetype"].strip().lower()
-            if val in {"stepper", "explorer", "diagram"}:
-                self.kv_archetype = val
+        for arch_attr in ("data-iv-archetype", "data-kv-archetype"):
+            if arch_attr in attr_map and not self.kv_archetype:
+                val = attr_map[arch_attr].strip().lower()
+                if val in {"stepper", "explorer", "diagram", "map"}:
+                    self.kv_archetype = val
+                    break
 
         for attr_name in _EXTERNAL_URL_ATTRS.get(tag_l, ()):
             if attr_name in attr_map and attr_map[attr_name].strip():
@@ -260,17 +291,21 @@ class _VisualizerHTMLParser(HTMLParser):
             self.select_count += 1
             self._record_control_attrs(attr_map)
         elif attr_map.get("role", "").lower() in {"button", "tab", "switch"}:
-            self._record_control_attrs(attr_map)
-            if not is_self_closing:
-                self._capture_stack.append((tag_l, []))
+            has_explicit_ctrl = bool(attr_keys & {"data-iv-control", "data-kv-control"})
+            in_svg_node = bool(attr_keys & _DIAGRAM_NODE_ATTRS) and ("svg" in self.open_stack)
+            if has_explicit_ctrl or not in_svg_node:
+                self._record_control_attrs(attr_map)
+                if not is_self_closing:
+                    self._capture_stack.append((tag_l, []))
 
         if self._is_explorer_hook(tag_l, attr_map, attr_keys):
             self.explorer_hook_count += 1
 
     def _record_control_attrs(self, attr_map: dict[str, str]) -> None:
-        kv_control = attr_map.get("data-kv-control", "").strip().lower()
-        if kv_control:
-            self.kv_controls.add(kv_control)
+        for ctrl_attr in ("data-iv-control", "data-kv-control"):
+            ctrl_val = attr_map.get(ctrl_attr, "").strip().lower()
+            if ctrl_val:
+                self.kv_controls.add(ctrl_val)
         pieces = [
             attr_map.get(key, "")
             for key in (
@@ -279,6 +314,7 @@ class _VisualizerHTMLParser(HTMLParser):
                 "aria-label",
                 "title",
                 "value",
+                "data-iv-control",
                 "data-kv-control",
                 "data-predict",
                 "data-mode",
@@ -346,7 +382,7 @@ def validate_visualizer(
     mode: str = "auto",
     packaging: str = "auto",
 ) -> dict[str, Any]:
-    """Validate an HTML knowledge visualizer against offline, CORS, and structure contracts."""
+    """Validate an HTML interactive visualizer against offline, CORS, and structure contracts."""
     if mode not in VALID_MODES:
         raise ValueError(f"Unsupported mode '{mode}'. Expected one of {sorted(VALID_MODES)}.")
     if packaging not in VALID_PACKAGINGS:
@@ -481,6 +517,7 @@ def validate_visualizer(
         errors.append("Missing visual stage: at least one <svg> or <canvas> element is required.")
 
     tokens, joined_labels = _tokenize_labels(parser.control_attr_labels, parser.control_text_labels)
+    exact_labels = {label.strip().lower() for label in parser.control_text_labels if label.strip()}
     has_step_nav = bool(tokens & _STEP_NAV_TOKENS) or bool(parser.kv_controls & {"prev", "next", "play", "pause", "step"})
     has_reset = bool(tokens & _RESET_TOKENS) or ("reset" in parser.kv_controls) or any(
         phrase in joined_labels for phrase in _RESET_PHRASES
@@ -489,10 +526,25 @@ def validate_visualizer(
         phrase in joined_labels for phrase in _PREDICT_PHRASES
     )
     has_explorer_controls = parser.explorer_hook_count >= 2 and bool(js_sources)
+    has_map_viewport = (
+        bool(tokens & _MAP_VIEWPORT_TOKENS)
+        or bool(exact_labels & _MAP_VIEWPORT_EXACT)
+        or bool(parser.kv_controls & _MAP_VIEWPORT_KEYS)
+        or any(phrase in joined_labels for phrase in _MAP_VIEWPORT_PHRASES)
+    )
+    has_map_fold = (
+        bool(tokens & _MAP_FOLD_TOKENS)
+        or bool(parser.kv_controls & _MAP_FOLD_KEYS)
+        or any(phrase in joined_labels for phrase in _MAP_FOLD_PHRASES)
+    )
+    has_map_controls = has_map_viewport and has_map_fold
+    stage_plane_count = parser.stage_svg_count + parser.canvas_count
 
     if mode == "auto":
         if parser.kv_archetype:
             detected_mode: str | None = parser.kv_archetype
+        elif has_map_controls and bool(js_sources):
+            detected_mode = "map"
         elif has_step_nav:
             detected_mode = "stepper"
         elif has_explorer_controls:
@@ -507,6 +559,17 @@ def validate_visualizer(
             errors.append("Stepper mode requires explicit step navigation controls (Prev/Next/Play/Step).")
         if not js_sources:
             errors.append("Stepper mode requires JavaScript state logic.")
+    elif detected_mode == "map":
+        if not has_map_viewport:
+            errors.append("Map mode requires explicit viewport navigation controls (zoom/pan/fit).")
+        if not has_map_fold:
+            errors.append("Map mode requires explicit group expand/collapse controls (expand/collapse).")
+        if not js_sources:
+            errors.append("Map mode requires JavaScript state logic.")
+        if stage_plane_count != 1:
+            errors.append(
+                f"Map mode requires exactly 1 unified <svg> or <canvas> stage plane (found {stage_plane_count}); avoid isolated tabbed stage panels or mixing SVG and canvas stages."
+            )
     elif detected_mode in {"explorer", "diagram"}:
         if not has_explorer_controls:
             errors.append(
@@ -514,7 +577,7 @@ def validate_visualizer(
             )
     else:
         errors.append(
-            "No valid interactive stepper (step controls + JS) or diagram/explorer (>= 2 interactive node/region/view hooks + JS) controls detected."
+            "No valid interactive stepper (step controls + JS), map (zoom/pan/fit/expand controls + >= 2 hooks + JS), or diagram/explorer (>= 2 interactive node/region/view hooks + JS) controls detected."
         )
 
     combined_css = "\n".join(css_texts)
@@ -544,6 +607,7 @@ def validate_visualizer(
         "checked_files": checked_files,
         "metrics": {
             "svg_count": parser.svg_count,
+            "stage_svg_count": parser.stage_svg_count,
             "canvas_count": parser.canvas_count,
             "inline_style_count": len(parser.inline_styles),
             "inline_script_count": len(parser.inline_scripts),
@@ -557,6 +621,9 @@ def validate_visualizer(
             "has_reset_control": has_reset,
             "has_predict_control": has_predict,
             "has_explorer_controls": has_explorer_controls,
+            "has_map_controls": has_map_controls,
+            "has_map_viewport": has_map_viewport,
+            "has_map_fold": has_map_fold,
         },
         "errors": errors,
         "warnings": warnings,
@@ -565,7 +632,7 @@ def validate_visualizer(
 
 def _build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Validate offline knowledge-visualizer HTML/SVG/Canvas labs for zero-CDN and file:// CORS safety."
+        description="Validate offline interactive-visualizer HTML/SVG/Canvas labs for zero-CDN and file:// CORS safety."
     )
     parser.add_argument("html_path", help="Path to the HTML visualizer entry file.")
     parser.add_argument(
