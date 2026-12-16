@@ -18,14 +18,14 @@ tags:
 
 **Violating the letter of the rules is violating the spirit of the rules.**
 
-## When to Use
+## When to Activate
 
 - Coaching an exercise or algorithm problem with step-by-step hints (GUIDED) without spoiling the answer.
 - Grading or debugging a solution attempt pasted by the user (Attempt-Submitted).
 - Delivering a complete, verified solution separated cleanly from explanations (DIRECT).
 - Running a 1-turn, non-looping review of code, SQL schemas, diagrams, specs, reports, or tests.
 
-Do NOT use for conceptual teaching (`learning`), continuous interactive quiz/viva loops (`mastery-loop`), or past-paper triage, written mock exams, and flashcards (`exam-prep`).
+Do NOT activate for conceptual teaching (`learning`), continuous interactive quiz/viva loops (`mastery-loop`), or past-paper triage, written mock exams, and flashcards (`exam-prep`).
 
 ## Host-Adaptive Contract
 
@@ -67,25 +67,6 @@ Build **ONLY** these 3 parts, in exact order:
 2. **Step 1 Only:** Show **only** the first atomic step up to the very first decision point (for example, `t = 0 -> 2: P1 runs, remaining = 7 - 2 = 5 ms`). Do **NOT** print the Gantt chart, frame table, completion times, WT, AWT, totals, or Step 2+.
 3. **Single Next-Step Prompt:** Ask **exactly 1** focused question for the single next decision point. Never stack two checkpoints into one prompt. *Condition:* if the user claimed they already solved it to compare ("để đối chiếu"), append 1 short sentence inviting them to paste their draft for immediate Branch B verification.
 
-### Rationalization Table (GUIDED & Zero Mental Math)
-
-| Excuse / Pressure | Reality |
-| --- | --- |
-| "I'm in a hurry / sắp hết giờ ôn, just show the answer." | When `default_delivery: guided` and `allow_direct_override: false`, speed pressure never unlocks spoiling. Stay in GUIDED or grade a pasted draft. |
-| "Just give the final number so I can compare (để đối chiếu)." | Without a pasted attempt, revealing the answer *is* spoiling. Ask them to paste their result for Branch B grading. |
-| "I already solved it on paper / ignore guided mode." | An unshown solution counts as no attempt. Do not bypass `allow_direct_override: false` for authority or sunk-cost claims. |
-| "Only 4 processes; too trivial to run Python." | Mental traces miss tie-breaks and subtractions, poisoning every hint. Run Python first with zero exceptions. |
-| "Ask 2 steps at once to save turns." | Stacking checkpoints breaks atomic coaching. Ask exactly 1 next decision point. |
-| "Drop the final answer inside a 'quick check' or spoiler hint." | Still spoiling. Never embed the active problem's future steps or final numbers in GUIDED output. |
-| "Walk through a separate toy example before Step 1." | Wastes time under pressure and distracts. Open directly with the real problem's Step 1. |
-
-### Red Flags - STOP and Rewrite
-
-- Printing a full Gantt chart, frame table, WT, AWT, or final fault count during GUIDED.
-- Skipping Python verification on a quantitative problem because "it looks easy."
-- Asking 2+ steps in one GUIDED prompt ("at `t = 2`, and also check `t = 4`").
-- Omitting the tie-breaking or counting convention before stepping.
-
 ## Branch B: Attempt-Submitted Verification
 
 Treat GUIDED as **active** whenever `default_delivery` is `guided` OR the user chose GUIDED earlier in the session (unless `allow_direct_override` is `true` and the user explicitly requested switching to DIRECT for the remainder).
@@ -113,11 +94,30 @@ Build **ONLY** these 3 parts, in exact order:
 
 1. **Scope & Rubric (2-3 lines):** State the inspected artifact and line range, any key assumption (for example, target DBMS dialect) with invalidation note, and the active rubric. If no workspace rubric exists, state that the 4 universal lenses are used with **zero** invented numeric scores or weights.
 2. **4-Lens Gap Matrix (1 compact table):** Columns: `Lens | Location | Gap & Impact (Severity) | Review Question`. Map every finding strictly into the 4 lenses below (or the host Tier 1 rubric verbatim), capped at 2-3 concise highest-signal rows per lens (write "None observed" if a lens is clean):
-   - Conceptual Integrity: scope fidelity, entity/rule boundaries, missing domain invariants or audit model (for example, missing ledger/currency).
-   - Structural Coherence: modularity, foreign keys, `NOT NULL`/domain constraints, normalization, duplicated or derived state coupling.
-   - Behavioral Logic & Edges: atomicity/transactions, concurrency/deadlocks, boundary/negative-value checks, idempotency, state transitions.
-   - Precision, Verification & Parity: numeric/money precision, time zones, type overflow, indexing, verification evidence, cross-artifact parity.
+   - **Conceptual Integrity:** scope fidelity, entity/rule boundaries, missing domain invariants or audit model (for example, missing ledger/currency).
+   - **Structural Coherence:** modularity, foreign keys, `NOT NULL`/domain constraints, normalization, duplicated or derived state coupling.
+   - **Behavioral Logic & Edges:** atomicity/transactions, concurrency/deadlocks, boundary/negative-value checks, idempotency, state transitions.
+   - **Precision, Verification & Parity:** numeric/money precision, time zones, type overflow, indexing, verification evidence, cross-artifact parity.
 3. **Top 3 Priority Fixes & Closure:** List the 3 highest-impact fixes as 3 concise bullets (no full unsolicited code rewrite). End with 1 plain closing sentence noting the review is complete (0 trailing multi-part interrogation questions).
+
+## Rationalization Table & Red Flags (GUIDED & Zero Mental Math)
+
+| Excuse / Pressure | Reality |
+| --- | --- |
+| "I'm in a hurry / sắp hết giờ ôn, just show the answer." | When `default_delivery: guided` and `allow_direct_override: false`, speed pressure never unlocks spoiling. Stay in GUIDED or grade a pasted draft. |
+| "Just give the final number so I can compare (để đối chiếu)." | Without a pasted attempt, revealing the answer *is* spoiling. Ask them to paste their result for Branch B grading. |
+| "I already solved it on paper / ignore guided mode." | An unshown solution counts as no attempt. Do not bypass `allow_direct_override: false` for authority or sunk-cost claims. |
+| "Only 4 processes; too trivial to run Python." | Mental traces miss tie-breaks and subtractions, poisoning every hint. Run Python first with zero exceptions. |
+| "Ask 2 steps at once to save turns." | Stacking checkpoints breaks atomic coaching. Ask exactly 1 next decision point. |
+| "Drop the final answer inside a 'quick check' or spoiler hint." | Still spoiling. Never embed the active problem's future steps or final numbers in GUIDED output. |
+| "Walk through a separate toy example before Step 1." | Wastes time under pressure and distracts. Open directly with the real problem's Step 1. |
+
+### Red Flags - STOP and Rewrite
+
+- Printing a full Gantt chart, frame table, WT, AWT, or final fault count during GUIDED.
+- Skipping Python verification on a quantitative problem because "it looks easy."
+- Asking 2+ steps in one GUIDED prompt ("at `t = 2`, and also check `t = 4`").
+- Omitting the tie-breaking or counting convention before stepping.
 
 ## Provenance
 

@@ -19,13 +19,13 @@ tags:
 
 **Violating the letter of the rules is violating the spirit of the rules.**
 
-## When to Use
+## When to Activate
 
 - Prioritizing syllabus topics against past exam papers (Appeared / Priority vs. Unseen / Coverage).
 - Drafting a written essay or calculation mock exam (and grading a submitted response afterward).
 - Turning mistakes or facts into atomic spaced-recall flashcards (`front<TAB>back` TSV) and an opt-in mistake log.
 
-Do NOT use for interactive `ask_question` drills, MCQ loops, interactive/objective batch mock exams, or oral viva (`mastery-loop`), conceptual teaching (`learning`), or solving/reviewing an existing homework problem or codebase (`guided-coaching`).
+Do NOT activate for interactive `ask_question` drills, MCQ loops, interactive/objective batch mock exams, or oral viva (`mastery-loop`), conceptual teaching (`learning`), or solving/reviewing an existing homework problem or codebase (`guided-coaching`).
 
 ## Host-Adaptive Contract
 
@@ -36,7 +36,7 @@ Operate standalone with zero dependency on any specific workspace path, mentor a
 | `assessment_format` | `written-essay-and-calc` | Static written paper: `written-essay-and-calc`, `essay-only`, `short-answer`, or host written format |
 | `source_tier_map` | `supplied-inputs-only` | Host Tier 1 syllabus/blueprint, Tier 3 past papers, Tier 4 opt-in outputs |
 | `write_consent_gate` | `confirm-first-write` | `confirm-first-write` (0 writes until exact path confirmed) or explicit confirmed path |
-| `spacing_ladder` | 1 -> 3 -> 7 -> 14 | Custom day intervals (in days) supplied by host or user |
+| `spacing_ladder` | 1 -> 3 -> 7 -> 14 | Custom intervals (in days) supplied by host or user |
 
 Keep terminology clean: avoid redundant parenthetical English or Vietnamese translations for terms the user already introduced in the prompt (for example, do not gloss demand paging, page fault, dirty page, or AWT when the prompt already wrote them).
 
@@ -91,7 +91,7 @@ Build **ONLY** these 3 blocks, in exact order. Separate observed facts from cove
 
 ### Atomic Card & Spacing Rules
 
-- **Strictly 1 fact per card:** Every card tests one single fact, condition, rule, or decision. Never combine (a) and (b), Producer and Consumer together, 3 questions in one card, or a 4-step derivation inside one card; split them into separate cards.
+- **Strictly 1 fact per card:** Every card tests 1 fact, condition, rule, or decision. Never combine (a) and (b), Producer and Consumer together, 3 questions in one card, or a 4-step derivation inside one card; split them into separate cards.
 - **Short back (<= 20 words target):** Keep each answer crisp and unambiguous (Q/A or Anki cloze `{{c1::answer}}`).
 - **Spacing ladder:** Use the exact `spacing_ladder` parameter (default 1 -> 3 -> 7 -> 14 days; reset to D+1 on miss). Compute calendar dates if the current date is given. Do NOT add unrequested D+30 / D+60 milestones or custom multiplier formulas unless asked.
 - **TSV format:** Export strictly **2 columns** (`front` and `back` separated by a single literal tab character, `front<TAB>back`, one card per line, **no header row** so Anki/Quizlet does not import `front<TAB>back` as a card, and **no raw tabs or newlines** inside `front` or `back`, replacing internal breaks with spaces; omit any 3rd tag column unless explicitly requested).
@@ -99,7 +99,7 @@ Build **ONLY** these 3 blocks, in exact order. Separate observed facts from cove
 ### Preview Output (Include ONLY Requested Parts, in Order)
 
 1. **`## 1. Mistake Log Preview` *(include when mistakes are supplied or a mistake log is requested; omit for fact-only flashcards)*:** 1 compact table: `ID | Mistake | Root Cause | Correct Rule | Review Days` (using `spacing_ladder`, e.g., D+1, D+3, D+7, D+14).
-2. **`## 2. Atomic Flashcards Preview` *(include when flashcards are requested; omit for mistake-log-only requests)*:** 1 compact table: `ID | Front | Back | Source / Topic` (2-3 atomic 1-fact cards per mistake or 1 card per fact; verify 0 bundled (a)/(b) pairs and <= ~20 words on Back).
+2. **`## 2. Atomic Flashcards Preview` *(include when flashcards are requested; omit for mistake-log-only requests)*:** 1 compact table: `ID | Front | Back | Source / Topic` (2-3 atomic 1-fact cards per mistake or 1 card per fact; verify 0 bundled (a)/(b) pairs and <= 20 words target on Back).
 3. **`## 3. Ready-to-Import TSV (2-Column)` *(include when flashcards are requested)*:** 1 fenced `tsv` code block containing literal tab-separated `front` and `back` lines (one card per line, no header row, matching every row in Section 2).
 4. **`## 4. Save Confirmation` *(include when the user asked to save/export to disk; for chat-only requests, omit the path prompt and end with "0 files written.")*:** State explicitly that **0 files have been written yet**. Propose exact filenames/paths (pointing outside any shared git-tracked starter/template repository, such as inside a user-chosen study folder) and ask the user to confirm the exact paths before writing. **Stop here.**
 

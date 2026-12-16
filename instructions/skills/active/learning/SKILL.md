@@ -15,13 +15,13 @@ tags:
 
 > Standalone, host-adaptive teaching skill grounded in Goal-Backward Learning and cognitive science. Anchor every explanation in 1 root trade-off and 1-3 goal landmarks, then derive mechanics, code, and traps in one unified flow instead of dumping flat textbook lists.
 
-## When to Use
+## When to Activate
 
 - Explaining a new concept, protocol, theory chapter, architecture decision, or library trap for coursework or an active engineering project.
 - Helping a learner reconstruct an algorithm or code pattern from invariants without rote memorization.
 - Re-explaining a topic after a learner signals confusion, or repairing a recurring misconception.
 
-Do NOT use for continuous interactive quizzes/viva (`mastery-loop`), step-by-step GUIDED/DIRECT exercise solving or 1-turn artifact reviews (`guided-coaching`), or past-paper triage, mock exams, and flashcards (`exam-prep`). If a request asks for an interactive offline diagram/stepper/map, pair with or hand off to `interactive-visualizer`.
+Do NOT activate for continuous interactive quizzes/viva (`mastery-loop`), step-by-step GUIDED/DIRECT exercise solving or 1-turn artifact reviews (`guided-coaching`), or past-paper triage, mock exams, and flashcards (`exam-prep`). If a request asks for an interactive offline diagram/stepper/map, pair with or hand off to `interactive-visualizer`.
 
 ## Host-Adaptive Contract
 

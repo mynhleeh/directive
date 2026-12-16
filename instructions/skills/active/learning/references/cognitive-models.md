@@ -50,9 +50,8 @@ When a learner says *"chưa hiểu"*, *"khó hiểu"*, or repeats the same quest
 2. **Concrete numeric or code example** (smallest input that exposes the mechanism)
 3. **Bounded analogy** (<= 2 sentences, explicit 1-to-1 mapping + "Where this analogy breaks:", retired immediately; skip this rung when `analogy_policy` is `none`)
 4. **Compact table or Mermaid diagram** (<= 10 nodes, <= 3 layers; do not restate every cell verbatim in prose)
-5. **Worked mini-trace** (step-by-step state snapshot on `N = 1` or 2)
+5. **Worked mini-trace** (step-by-step state snapshot on `N = 1` or `N = 2`)
 
 ### Concreteness Fading (for Abstract Topics)
 
-When introducing an unfamiliar formal abstraction, progress in order:
-concrete instance -> stripped representation (skeleton/table) -> formal notation.
+When introducing an unfamiliar formal abstraction, progress in order: concrete instance -> stripped representation (skeleton/table) -> formal notation.

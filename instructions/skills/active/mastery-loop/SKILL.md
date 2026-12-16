@@ -32,21 +32,6 @@ Activate when a learner asks to review, drill, test, quiz (including single-unit
 
 Do NOT activate when requesting static CSV/XLSX file creation only, plain multi-paragraph essay exams (Written Essay), or direct code/prose authoring.
 
-## Language Policy
-
-- Keep internal reasoning in English; write all user-facing text (confirmations, stems, options, reviews, re-teaching, closure summaries) in the learner's active language (`en` or `vi`), preserving canonical host terminology. If unclear, ask 1 plain-text question (English default).
-
-### Bilingual `ask_question` UI String Table (EN / VI)
-
-| UI Slot | English (`en`) | Vietnamese (`vi`) |
-| --- | --- | --- |
-| Epistemic exit (Review / Check) | "Not sure — give me a hint / explain" | "Chưa chắc — gợi ý / giải thích giúp mình" |
-| Batch skip option (Exam) | "Skip this question" | "Bỏ qua câu này" |
-| Fill-in-blank option 0 | "Fill in the blank (type the missing term/number in Other below)" | "Điền đáp án (gõ từ/số còn thiếu vào ô Other bên dưới)" |
-| Open Oral / Viva option 0 | "Answer orally (type your response in Other below)" | "Trả lời vấn đáp (gõ câu trả lời của bạn vào ô Other bên dưới)" |
-| Exam item prefix | `Q<N>:` | `Câu <N>:` |
-| Control cues | "stop" / "submit" / "switch unit" | "dừng" / "nộp bài" / "chuyển đơn vị" |
-
 ## Agent Precedence & Host Parameters
 
 **Authority Hierarchy (Highest Wins Always):**
@@ -70,6 +55,21 @@ Do NOT activate when requesting static CSV/XLSX file creation only, plain multi-
 - **Context-Reset Tool Verification Inheritance:** Never skip workspace grounding or quantitative CLIs (such as host calculation solvers, Python `run_command`, syllabus/reference maps, or exam-bank queries) after a context reset or inside a resumed or post-compaction session just because parent context taught the concept or numbers look trivial (Zero Mental Math holds on every quantitative item, including Rung 1).
 - **Locked Scope & Tracker Discipline:** Under Single-Unit Lock or Part Lock, never advance outside the locked unit/Part or silently exit when rungs clear; keep drilling fresh angles within that scope until "dừng" / "stop" / "chuyển đơn vị". Track node states in session `task.md` only (0 unsolicited workspace files without host/learner consent).
 
+## Language Policy
+
+- Keep internal reasoning in English; write all user-facing text (confirmations, stems, options, reviews, re-teaching, closure summaries) in the learner's active language (`en` or `vi`), preserving canonical host terminology. If unclear, ask 1 plain-text question (English default).
+
+### Bilingual `ask_question` UI String Table (EN / VI)
+
+| UI Slot | English (`en`) | Vietnamese (`vi`) |
+| --- | --- | --- |
+| Epistemic exit (Review / Check) | "Not sure — give me a hint / explain" | "Chưa chắc — gợi ý / giải thích giúp mình" |
+| Batch skip option (Exam) | "Skip this question" | "Bỏ qua câu này" |
+| Fill-in-blank option 0 | "Fill in the blank (type the missing term/number in Other below)" | "Điền đáp án (gõ từ/số còn thiếu vào ô Other bên dưới)" |
+| Open Oral / Viva option 0 | "Answer orally (type your response in Other below)" | "Trả lời vấn đáp (gõ câu trả lời của bạn vào ô Other bên dưới)" |
+| Exam item prefix | `Q<N>:` | `Câu <N>:` |
+| Control cues | "stop" / "submit" / "switch unit" | "dừng" / "nộp bài" / "chuyển đơn vị" |
+
 ## Timing × Progression (Multi-Unit Scope Routing)
 
 Timing and Progression are host/learner cues, not new `flow_mode` or `scope_lock` enum values.
@@ -81,13 +81,13 @@ Timing and Progression are host/learner cues, not new `flow_mode` or `scope_lock
 
 **Progression Changes Order, Not Quota:** Weighted Spread biases which unit comes next; it never imposes fixed per-chapter item counts, and the weight is a visit-order signal rather than a probability of being examined.
 
-**Turn-1 Clarify Scope Rule:** Start a single-unit drill immediately. For two or more units, including a Part, chapter or filtered error queue, resolve Timing (immediate practice or delayed test) and Progression (sequential or weighted spread) from the request and established session choices. If either is missing, ask one plain-text question covering only the missing choices and wait before item one. Start immediately when both are known. In Vietnamese, “ôn” supplies practice timing and “rải đều” supplies weighted progression.
+**Turn-1 Clarify Scope Rule:** Start a single-unit drill immediately. For two or more units, including a Part, chapter or filtered error queue, resolve Timing (immediate practice or delayed test) and Progression (sequential or weighted spread) from the request and established session choices. If either is missing, ask one plain-text question covering only the missing choices and wait before item one. Start immediately when both are known. In Vietnamese, "ôn" supplies practice timing and "rải đều" supplies weighted progression.
 
 **Default-with-Opt-Out Is Not a Clarify:** A non-blocking line such as *"Chế độ Luyện tập, cuốn chiếu — nhắn 'đổi kiểu' để đổi"* does **not** satisfy the rule. An unqualified multi-unit request requires a real question carrying 0 `ask_question` call.
 
 ## Overview
 
-`mastery-loop` runs interactive assessment over `ask_question` using atomic mastery nodes (K1..Km core nodes + A1..An learner-named gap nodes), a **3-Rung Easy-to-Hard Spiral**, DFS drilldowns on misses, **Interleaved Spaced Recall** (`probed -> consolidated -> Verification Gate -> verified`), zero-drop `ask_question` turns, and standardized closure summaries.
+`mastery-loop` runs interactive assessment over `ask_question` using atomic mastery nodes (K1..Km core nodes + A1..An learner-named gap nodes), a **3-Rung Easy-to-Hard Spiral**, DFS drilldowns on misses, **Interleaved Spaced Recall** (`probed` -> `consolidated` -> Verification Gate -> `verified`), zero-drop `ask_question` turns, and standardized closure summaries.
 
 ## Instructions
 
@@ -114,11 +114,11 @@ Timing and Progression are host/learner cues, not new `flow_mode` or `scope_lock
 
 ### Step 3: Build Deep-Mastery Items (3-Rung Spiral + Spaced Recall + Widget Contract)
 
-1. **3-Rung Easy-to-Hard Spiral & Spaced Interleaved Recall (`probed -> consolidated -> Verification Gate -> verified`):**
+1. **3-Rung Easy-to-Hard Spiral & Spaced Interleaved Recall (`probed` -> `consolidated` -> Verification Gate -> `verified`):**
    - **Rung 1 — Warm-Up Core (1 Core Idea):** First item on any `K<i>` MUST be short (1–2 line stem, concise 1-line options, 0 paragraph walls or multi-variable math dumps; run host CLI/Python first for any quantitative or calculation check).
-   - **Rung 2 — Distinction, Mechanism & Multi-Perspective Breadth:** Probe all natural independent dimensions (near-miss keyword swaps, Multi-select de-bundling, thresholds, causal links) across multiple distinct angles (`probed -> consolidated`).
+   - **Rung 2 — Distinction, Mechanism & Multi-Perspective Breadth:** Probe all natural independent dimensions (near-miss keyword swaps, Multi-select de-bundling, thresholds, causal links) across multiple distinct angles (`probed` -> `consolidated`).
    - **Rung 3 — Applied Scenarios & Quantitative Checks:** Test realistic applications and Zero Mental Math verified calculations.
-   - **Verification Gate (Spaced Recall):** Interleave 1 fresh-angle spaced-recall variation on an earlier `consolidated` unit (0 verbatim repeats), spaced 3–5 turns after a **correct** answer and 1–2 turns after a **miss**, **partial**, or **uncertain** answer; clear this Verification Gate to promote `consolidated -> verified`.
+   - **Verification Gate (Spaced Recall):** Interleave 1 fresh-angle spaced-recall variation on an earlier `consolidated` unit (0 verbatim repeats), spaced 3–5 turns after a **correct** answer and 1–2 turns after a **miss**, **partial**, or **uncertain** answer; clear this Verification Gate to promote `consolidated` -> `verified`.
    - **Zero Verbatim Repeats (In-Session & `error-bank`):** Apply 0 verbatim repeats across both in-session spaced recall AND session-level/historical `error-bank` items—always re-test the same trap/concept via a fresh stem, scenario, numbers, or distractors unless the host/learner explicitly requests verbatim past-paper replay.
 2. **Mechanical `ask_question` Widget Contract:**
    - Single-select MCQ: `is_multi_select: false`; 3–4 unnumbered plausible options omitting **Other**; localized "Not sure" / "Skip" last; randomize correct index uniformly across `[0..N-1]`.
@@ -132,7 +132,7 @@ Timing and Progression are host/learner cues, not new `flow_mode` or `scope_lock
    - **Dual Payload ("Selected option(s)" + 'Other' question, conditional stop, or "chuyển đơn vị"):** Execute strictly in order in the same response: (1) grade the selected answer, (2) update unit mastery state and include this final turn inside the session tally, and (3) honor the stop/switch directive—if stop/exit applies ("dừng", satisfied conditional stop, or "chuyển đơn vị" under Single-Unit Lock/Part Lock), emit the closure summary (0 new `ask_question`); if a conditional stop is not yet met, explain briefly and attach the next `ask_question`.
    - **Stop & Unit-Switch Cues:** "dừng", "stop", "dừng và tổng kết" always exit immediately with the closure summary. "chuyển đơn vị" / "switch unit" (even when naming another unit) switches to that unit **in place** under every `scope_lock`, resetting the per-unit rung ladder while keeping the session tally (0 silent unit hopping without the cue); a host may override this to exit with the closure summary instead.
 4. **Atomic-Item Rule:** 1 item tests exactly 1 micro-concept, formula, law, or trap. Never author a chapter- or Part-omnibus stem (for example one Multi-select that "tổng kết cả Chương 2") — explain why an omnibus stem is unmeasurable and split it into separate atomic items per Part or per node. If the learner insists on a single cross-chapter item, offer a one-axis variant (for example, which listed statements are inverted) instead of an omnibus stem.
-5. **Distractor Quality (Near-Miss Only):** Every distractor must be a plausible near-miss — a swapped attribute, an inverted quantifier, a boundary case, or a neighbouring concept. Reject absurd extremes (for example "xóa bỏ hoàn toàn…") because tone alone eliminates them, and replace them with a near-miss that costs the learner a real discrimination.
+5. **Distractor Quality (Near-Miss Only):** Every distractor must be a plausible near-miss — a swapped attribute, an inverted quantifier, a boundary case, or a neighboring concept. Reject absurd extremes (for example "xóa bỏ hoàn toàn…") because tone alone eliminates them, and replace them with a near-miss that costs the learner a real discrimination.
 
 ### Step 4: Post-Answer Review, Intuition-First Re-Teaching & DFS Drilldown
 
