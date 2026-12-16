@@ -17,9 +17,9 @@ Running Python or test runners directly inside `<source_dir>` creates `__pycache
 2. Execute tests, linters, formatters, and prototypes **only** inside `<output_dir>/sandbox/` after running `stage-sandbox`.
 3. Never write `.env`, `*.pem`, `*.key`, or credential values verbatim into `audits/`, `findings/`, `proposals/`, or `README.md`; redact secret values as `<REDACTED_SECRET>`.
 
-## 2. Three-Condition Autonomous Waiver (No User Impersonation)
+## 2. Three-Condition Autonomous Precondition (No User Impersonation)
 
-Explicit invocation of `deep-system-optimizer` activates the **Autonomous Read-Only External-Output Waiver** when all 3 conditions hold:
+Explicit invocation of `deep-system-optimizer` authorizes unattended execution without interactive pauses when all 3 conditions hold simultaneously:
 
 1. The user explicitly requested an autonomous read-only audit or optimization run.
 2. `<source_dir>` remains strictly immutable (0 file edits, 0 generated caches, verified by `burn_engine.py verify-readonly`).
@@ -29,7 +29,7 @@ Explicit invocation of `deep-system-optimizer` activates the **Autonomous Read-O
 
 ### External Side-Effect Guardrail
 
-Do **not** mutate external services or host state (no `git push`, no cloud deployments, no remote database/Notion writes, no global `pip`/`npm` installs). Write ready-to-review commands, migration plans, or patch scripts into `proposals/` instead.
+Do **not** mutate external services or host state (no `git push`, no cloud deployments, no remote database or external workspace writes, no global `pip`/`npm` installs). Write ready-to-review commands, migration plans, or patch scripts into `proposals/` instead.
 
 ## 3. Mandatory Preamble for Delegated Subagents and Companion Skills
 

@@ -1,67 +1,42 @@
 # Compression Format — Extended Reference
 
-> Read this file when you need the full compression schema, extended examples, or edge-case handling beyond what `SKILL.md` covers.
+Read this reference when you need strict section line budgets, step-by-step compression details, extended examples, or optional audit sections.
 
-## Compression Schema (Extended)
-
-The Context Prompt uses a **header-indexed bullet structure**. Each section has a strict line budget:
+## 1. Context Prompt Line Budgets
 
 | Section | Max Lines | Format |
 | --- | --- | --- |
 | `[CONTEXT HANDOFF]` header | 2 | Label + session title + date |
-| `## GOAL` | 3 lines max | Verb-object bullets ("Build X", "Fix Y", "Understand Z") |
-| `## CONTEXT` | 5 lines max | Noun-phrase bullets (facts, not sentences) |
-| `## DECISIONS` | Unlimited | One decision per line, verb-first ("Use Python 3.12", "Store config in `.env`") |
+| `## GOAL` | 3 lines max | Verb-object bullets ("Build X", "Fix Y") |
+| `## CONTEXT` | 5 lines max | Noun-phrase bullets (facts, constraints, environment) |
+| `## DECISIONS` | Unlimited | 1 decision per line, verb-first |
 | `## ARTIFACTS` | Unlimited | `filename.ext — one-line description` |
 | `## OPEN ITEMS` | Unlimited | Action-item bullets, or literal `None.` |
 
-If any section exceeds its budget:
-1. Combine two related bullets into one.
-2. If still over budget, keep only the most recent/final version of each concept.
+If a capped section exceeds its budget: combine related bullets first; if still over budget, keep only the final version of each concept.
 
-## Compression Algorithm (Step by Step)
+## 2. Compression Algorithm
 
 ```text
 Input: Raw conversation turns (classified in Phase 1)
-Output: Compressed Context Prompt ≤ 30% of raw token count
+Output: Compressed Context Prompt <= 30% of raw token count (approx: words * 1.33)
 
-Step 1 — Strip FILLER turns entirely (no partial retention).
-Step 2 — For each DECISION turn:
-    a. Extract the conclusion sentence only.
-    b. Drop all reasoning prose.
-    c. Write as verb-first bullet.
-Step 3 — For each GOAL turn:
-    a. Keep only the user's stated objective, not the discussion around it.
-    b. If the goal changed during the session, keep only the final version.
-Step 4 — For each CODE/DATA turn:
-    a. Preserve the artifact verbatim.
-    b. If > 50 lines: truncate to first 20 + last 10 lines with [... N lines omitted ...] marker.
+Step 1: Drop FILLER turns entirely.
+Step 2: For each DECISION turn, extract the conclusion only (verb-first bullet).
+Step 3: For each GOAL turn, keep the user's final stated objective.
+Step 4: For each CODE/DATA turn:
+    a. Preserve the artifact verbatim by default (never paraphrase).
+    b. Truncate to first 20 + last 10 lines with [... N lines omitted ...]
+       ONLY when the user explicitly opts in (or passes --max-code-lines N).
     c. List the artifact name in ## ARTIFACTS.
-Step 5 — For each CONSTRAINT turn:
-    a. Extract the rule verbatim (one line each).
-    b. Group under ## CONTEXT.
-Step 6 — Count tokens. If > 30% of raw:
-    a. Retry Step 2 (drop all reasoning) and Step 3 (final goal only).
-    b. Accept result after one retry. Note "Compression limit reached."
+Step 5: For each CONSTRAINT turn, keep the rule verbatim under ## CONTEXT.
+Step 6: Check token count. If > 30% of raw, repeat Steps 2–3 once;
+        after 1 retry, accept and note "Compression limit reached."
 ```
 
-## Token Counting (Approximation)
+## 3. Extended Example (Short Session)
 
-When exact tokenization is unavailable, use this approximation:
-
-```text
-Tokens ≈ words × 1.33
-```
-
-Example: 1000-word conversation ≈ 1330 tokens. Target compressed prompt <= 399 tokens.
-
-If a tokenizer is available (e.g., `tiktoken` in Python), use it instead.
-
-## Extended Compression Examples
-
-### Example A — Short Conversation (5 turns)
-
-**Raw** (~80 tokens):
+Raw (~80 tokens):
 
 ```text
 User: How do I center a div in CSS?
@@ -71,59 +46,56 @@ Agent: Use `top:50%; left:50%; transform:translate(-50%,-50%);`
 User: Thanks!
 ```
 
-**Compressed Context Prompt** (~25 tokens):
+Compressed Context Prompt (~25 tokens):
 
-```markdown
+```text
 [CONTEXT HANDOFF]
-Session: CSS Centering Techniques — 2026-09-24
+Session: CSS Centering Techniques
+Date: 2026-09-24
 
 ## GOAL
-- Learn how to center elements in CSS
+- Center elements in CSS
+
+## CONTEXT
+- None.
 
 ## DECISIONS
-- Flexbox method: `display:flex; justify-content:center; align-items:center;`
-- Absolute position method: `top:50%; left:50%; transform:translate(-50%,-50%);`
+- Use flexbox: `display:flex; justify-content:center; align-items:center;`
+- Use absolute positioning: `top:50%; left:50%; transform:translate(-50%,-50%);`
+
+## ARTIFACTS
+- None.
 
 ## OPEN ITEMS
-None.
+- None.
 ```
 
-**Compression ratio**: ~31% -> retry Step 2 not needed (acceptable margin).
+## 4. Optional Audit Sections (Markdown Report)
 
-### Example B — Long Technical Session (60+ turns)
-
-**Strategy**:
-1. Group all DECISION turns chronologically; keep only the final version of any overridden decision.
-2. All CODE turns: preserve verbatim, list in `## ARTIFACTS`.
-3. GOAL turns: keep only the final-state goal if it evolved.
-4. Apply `[... N lines omitted ...]` to code blocks > 50 lines.
-
-## Markdown Report — Extended Sections
-
-For sessions with audit or compliance requirements, add these optional sections to the Markdown Report:
+Append inside Artifact 2 when compliance or audit traceability is requested:
 
 ```markdown
 ## Model / Agent Used
-{Name and version of the AI model, if known}
+
+{Name and version, if known}
 
 ## Session Duration
+
 {Estimated wall-clock time, if trackable}
 
-## Conversation Source
-{Platform: CLI / Web / IDE / API — and the session ID or URL if available}
+## Change Log
 
-## Change Log (if applicable)
 | Turn # | Change | Reason |
-|---|---|---|
-| 12 | Switched from Node.js to Python | Performance requirement emerged |
+| --- | --- | --- |
+| 12 | Switched runtime | Performance requirement emerged |
 ```
 
-## Edge Cases
+## 5. Edge Cases
 
 | Case | Rule |
 | --- | --- |
-| Conversation is in a non-English language | Preserve original language in all artifacts; do not translate |
-| Conversation contains sensitive data (passwords, PII) | Replace with `[REDACTED]` in both artifacts; note in Summary |
-| Multiple users in conversation | Tag bullets as `[User A]` / `[User B]` in DECISIONS |
-| Conversation contains images | List image references as `image-{N}.png — [description inferred from context]` in ARTIFACTS |
-| No decisions were made | Write `None.` in `## DECISIONS`; do not omit the section |
+| Non-English conversation | Preserve the original language in both artifacts; do not translate |
+| Sensitive data (passwords, PII, keys) | Replace with `[REDACTED]` in both artifacts; note in `## Summary` |
+| Multiple users | Tag bullets `[User A]` / `[User B]` under `## DECISIONS` |
+| Images | List `image-{N}.png — [description]` under `## ARTIFACTS` |
+| Empty decisions or open items | Write `None.` explicitly; do not omit the section |

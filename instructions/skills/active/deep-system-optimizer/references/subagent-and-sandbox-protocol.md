@@ -43,5 +43,5 @@ Never run tests, linters, or prototypes directly in `<source_dir>`. Always isola
 Dispatch a fresh-context Critic subagent (or perform a separate read-only audit pass) on top proposals in `proposals/`:
 
 1. Verify every cited `file:line` claim against `<source_dir>` via read-only inspection (0 hallucinated symbols).
-2. Challenge each proposal on 4 axes: hidden regression blast radius, unnecessary complexity/abstraction (`karpathy-guidelines` simplicity check), missing rollback/migration path, and unsupported performance/security claims.
+2. Challenge each proposal on 4 axes: hidden regression blast radius, unnecessary complexity/abstraction (simplicity and minimalism check), missing rollback/migration path, and unsupported performance/security claims.
 3. Downgrade, revise, or prune weak proposals, log the Critic review via `log-subagent` + `render`, and append open human trade-offs to `reports/decisions-and-assumptions.md`.

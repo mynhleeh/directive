@@ -1,65 +1,62 @@
 ---
 trigger: glob
 globs: "**/src/**, **/test/**, **/tests/**, **/*.java, **/*.py, **/*.ts, **/*.js, **/*.go, **/*.cs, **/*.rs"
-description: "Language-agnostic clean engineering and testing discipline: decision-boundary delivery, inside-out dependencies, pre-implementation alignment, zero-guesswork halting, precision arithmetic, edge-case testing, and dual verification."
+description: "Language- and domain-agnostic code and testing standards: pre-implementation alignment, zero-guesswork halting, clean cohesive functions, conditional exact-decimal arithmetic, edge-case test coverage, mock isolation, and dual verification."
 ---
 
 # Clean Engineering & Testing Discipline
 
-Establishes incremental construction, code hygiene, exact-precision arithmetic, and automated verification standards across software implementation tasks.
+Establishes language- and domain-agnostic code hygiene, exact-precision arithmetic, and automated verification standards for software implementation tasks.
 
-## 1. Decision-Boundary Delivery & Pre-Implementation Alignment Gate
+## 1. Pre-Implementation Alignment & Zero-Guesswork Halting
 
-1. **One Confirmed Decision Group:** Author or modify one coherent group that resolves a confirmed decision and its direct dependencies. The group may include multiple dependent layers and their tests when required to keep the change valid. Keep independent decisions separate and process overlapping decisions sequentially against the latest state; bulk changes do not bypass approval or verification.
-2. **Inside-Out Build Order:** Construct from Layer 1 Domain Core outward to Layer 4 Controllers/UI without inverting domain-to-infrastructure dependencies.
-3. **Mandatory Alignment Gate:** Before writing or editing production source code, align on 4 required items (opening in plain language and placing raw coordinates, signatures, and IDs after the concrete summary or in a closing evidence block):
-   - *Target Coordinates:* File path, module/package, and exact type or function signature.
-   - *Public Contract:* Constructors/factories, parameter types, return types, and explicit error types.
+1. **Clean Dependency Direction:** Keep core logic independent of outer delivery, UI, persistence, and I/O adapters; never let core logic depend on infrastructure details.
+2. **Pre-Implementation Alignment:** Before writing or editing production code, align on 4 items (opening in plain language and placing raw signatures/coordinates after the summary):
+   - *Target Coordinates:* File path, module, and exact type or function signature.
+   - *Public Contract:* Inputs, return types, and explicit error types.
    - *Invariants & Traceability:* Non-null, range, and domain invariants mapped to confirmed requirement IDs.
-   - *Blast Radius & Test Plan:* Affected files and the specific boundary cases to verify for the group.
-4. **Zero-Guesswork Halting:** When any formula, rounding rule, validation threshold, or status default is absent or ambiguous in authoritative specs, HALT before authoring code and present candidate options (Option A vs. Option B, trade-offs, and a concrete example in plain language first) for user decision.
+   - *Blast Radius & Test Plan:* Affected files and specific boundary cases to verify.
+3. **Zero-Guesswork Halting:** When any formula, rounding mode, minimum/maximum fee, validation threshold, or status default is absent or ambiguous in authoritative specs, **HALT before writing production code** and present candidate options (Option A vs. Option B, trade-offs, and a concrete example) for user decision. Never pick an unconfirmed rounding mode or policy rule silently.
 
 ## 2. Clean Code Hygiene
 
-1. **Cohesive Function Cap:** Keep functions <= **25** lines of code; extract nested branches or multi-step transformations into clearly named private helper functions whenever a function exceeds 25 lines.
-2. **Self-Documenting Code:** Eliminate comments that restate syntax (`// get balance`, `// return list`). Reserve inline comments for non-obvious algorithms and explicit Tier 2 business rule IDs; limit docstrings to public API contracts and interfaces.
-3. **Contextual Naming:** Prohibit vague identifiers (`temp`, `res`, `data`, `val1`, or opaque 1-to-2-letter names outside conventional tiny loop indices). Use explicit domain-paired names (`sourceAccount` vs. `targetAccount`).
+1. **Cohesive Function Cap:** Keep every function <= 25 lines; extract nested branches or multi-step transformations into clearly named helper functions whenever a function exceeds 25 lines.
+2. **Self-Documenting Code:** Omit comments that restate syntax. Reserve inline comments for non-obvious algorithms, invariants, or confirmed requirement IDs; limit docstrings to public API contracts.
+3. **Contextual Naming:** Prohibit vague identifiers (`temp`, `tmp`, `res`, `data`, `val1`, or opaque 1–2 letter names outside conventional tiny loop indices). Use explicit domain-paired names (for example, `sourceBalance` vs. `targetBalance`).
 
-## 3. Precision Arithmetic & Domain Invariants (Conditional)
+## 3. Exact-Precision Arithmetic (Conditional)
 
-Apply strictly whenever implementing monetary balances, billing fees, interest rates, taxes, currency conversions, or exact-decimal quantities:
+Apply whenever implementing monetary balances, billing fees, interest rates, taxes, currency conversions, or other exact-decimal quantities:
 
-1. **Zero Binary Floating-Point:** Prohibit `float`, `double`, and IEEE-754 floating-point `number` operations for exact monetary or rate arithmetic.
-2. **Explicit Scale & Rounding Policy:** Use arbitrary-precision decimal types (`BigDecimal`, Python `Decimal`, dedicated decimal libraries) or integer minor units. Every division or rounding step MUST explicitly specify scale and rounding mode. Use banker's rounding (`HALF_EVEN`) when the confirmed domain spec explicitly selects standard financial rounding or delegates rounding policy to engineering standards; if the authoritative spec is silent on a domain rounding rule, halt per Section 1.4 and confirm `HALF_EVEN` vs. the domain alternative with the user.
-3. **Boundary & Temporal Types:** Enforce strict positivity invariants where required (`amount > 0`), validate against negative or invalid intervals (`used > total`, reversed dates), and use standard immutable calendar/date-time types (`java.time`, `datetime.date`, ISO 8601 libraries) instead of raw string slicing or float timestamps.
+1. **Zero Binary Floating-Point:** Prohibit binary floating-point types (`float`, `double`, IEEE-754 `number`) for exact monetary or rate arithmetic.
+2. **Exact Types & Explicit Rounding:** Use an arbitrary-precision decimal type or integer minor units. Every division or rounding step MUST explicitly specify scale and rounding mode. If the authoritative spec is silent on the rounding mode (or minimum/maximum charge), halt per Section 1.3 and confirm the exact policy (for example, round-half-even vs. round-half-up) with the user.
+3. **Boundary & Temporal Types:** Enforce strict positivity and range invariants where required (for example, non-negative amounts, `used <= total`, non-reversed intervals). Use standard immutable calendar/date-time types (ISO 8601) instead of raw string slicing or float timestamps.
 
 ## 4. Edge-Case Test Matrix & Isolation
 
-Every domain model, value object, and service unit requires a paired automated test suite structured in **Given-When-Then** (Arrange-Act-Assert) form covering all applicable groups below (parameterized where inputs vary):
+Pair every logic unit with automated tests written in **Given-When-Then** (Arrange-Act-Assert) form covering all applicable groups (parameterized where inputs vary):
 
-| Test Group | Mandatory Coverage Scenarios |
+| Test Group | Required Coverage Scenarios |
 | --- | --- |
-| **1. Happy Path** | Nominal valid inputs, standard state transitions, balanced post-operation invariants |
-| **2. Boundary & Precision** | Minimum representable units (0.01 or 1 minor unit), large values (10^12+), exact midpoint rounding cases (`HALF_EVEN` tie-to-even verification) |
-| **3. Negative, Zero & Limits** | Explicit rejection of zero or negative quantities where invalid, out-of-range bounds (`used > total`), overdraft/capacity denials |
-| **4. Temporal & Calendar** | Leap days (Feb 29, 365 vs. 366-day bases), month-end boundaries (28 to 31), reversed start/end intervals, and any confirmed day-count convention |
-| **5. State, Null & Idempotency** | Closed/frozen entity rejections, null/blank/malformed inputs, duplicate request or transaction ID idempotency |
+| **1. Happy Path** | Nominal valid inputs, standard state transitions, post-operation invariants |
+| **2. Boundary & Precision** | Minimum representable units (for example, 0.01 or 1 minor unit), large values (10^12+), exact midpoint rounding ties |
+| **3. Negative, Zero & Limits** | Explicit rejection of zero or negative quantities where invalid, out-of-range bounds (`used > total`), capacity/limit denials |
+| **4. Temporal & Calendar** | Leap days (Feb 29, 365 vs. 366-day bases), month-end boundaries (28–31), reversed start/end intervals, confirmed day-count convention |
+| **5. State, Null & Idempotency** | Closed/frozen states, null/blank/malformed inputs, duplicate request ID idempotency |
 
-**Isolation Boundary:** Test pure Domain Entities and Value Objects directly **without mocks**. Use mocks or fakes in Service tests solely to isolate Layer 2 repositories and external I/O ports.
+**Isolation Boundary:** Test pure domain logic and value types directly **without mocks**. Use mocks or fakes solely to isolate persistence, external I/O, or network ports.
 
-## 5. Dual-Verification Gate (Mandatory Before DONE)
+## 5. Dual-Verification Gate
 
-No code decision group may be marked complete until both gates pass after the final edit:
+No code change may be declared complete or ready to ship until both gates pass after the final edit:
 
-1. **Gate 1 - Automated Test Execution Log:** Run the project's test suite (`mvn test`, `pytest`, `npm test`, `go test`, etc.) and record the actual terminal summary proving **0** failures, **0** errors, and **0** skipped tests.
-2. **Gate 2 - Upstream Spec & Design Alignment:** Confirm 100% parity between implemented types, signatures, invariants, and error flows against confirmed requirements and design models. If implementation exposes an upstream flaw, stop and synchronize upstream specs and downstream artifacts before finalizing.
+1. **Gate 1 — Executed Test Output:** Run the project's automated test runner and record actual terminal output proving 0 failures, 0 errors, and 0 unexpected skips. If code cannot be executed in the current environment, state that explicitly — never claim tests pass without observed execution output.
+2. **Gate 2 — Upstream Spec Alignment:** Confirm full parity between implemented types, signatures, invariants, and error flows against confirmed requirements. If implementation exposes an upstream flaw, stop and synchronize upstream specs before finalizing.
 
-## 6. Rationalization Blockers & Red Flags
+## 6. Rationalization Blockers
 
 | Rationalization Under Pressure | Mandatory Counter-Rule |
 | --- | --- |
-| "`float` is built-in and fast for a quick prorated fee script." | Binary floats introduce silent rounding drift in money/rate math. Always use exact decimal or integer minor units with explicit rounding. |
-| "One happy-path `assert` is enough; the formula is obvious." | Obvious formulas fail at midpoints, leap years, zero/negative bounds, and frozen states. Cover all 5 matrix groups. |
-| "Skip running tests or pick a default rounding mode to meet the deadline." | Guessing business rules violates source-grounding discipline, and claiming readiness without post-edit test output fails verification. |
-
-**Red Flags:** using `float`/`double` for currency; writing only 1-to-2 happy-path assertions; combining unrelated decisions; declaring code ready without a post-edit test runner log.
+| "`float` is built-in and fast for a quick prorated fee function." | Binary floats introduce silent rounding drift in exact math. Use exact decimal types or integer minor units. |
+| "One happy-path `assert` is enough; the formula is obvious." | Obvious formulas fail at midpoints, leap years, zero/negative bounds, and invalid states. Cover all applicable test groups. |
+| "Pick round-half-up or skip running tests to meet the demo." | Guessing missing rules violates Section 1.3; claiming readiness without post-edit test output violates Gate 1. |

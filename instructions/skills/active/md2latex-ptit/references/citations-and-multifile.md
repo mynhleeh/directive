@@ -16,7 +16,7 @@ Use `scripts/build-report.py assemble`—or pass multi-file flags directly to `b
 - **Heading shifting:** Pass `--shift-headings +1` or `--shift-headings -1` to normalize ATX heading levels outside fenced code blocks cleanly.
 
 ```bash
-python scripts/build-report.py assemble --dir docs/chapters --shift-headings 0 --output build/report.md
+python scripts/build-report.py assemble --dir <chapters-dir> --shift-headings 0 --output <build-dir>/report.md
 ```
 
 ## Citation Modes Comparison

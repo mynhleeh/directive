@@ -19,7 +19,7 @@ Use when the user asks how to use a CLI tool, flag, or command workflow (such as
 
 ## 2. Diagnostic Coaching (`bug-diagnosis`)
 
-Mentor-oriented root-cause explanation for a concrete error, stack trace, or unexpected behavior. (For deep, multi-hypothesis production debugging without mentoring intent, delegate to `systematic-debugging`.)
+Mentor-oriented root-cause explanation for a concrete error, stack trace, or unexpected behavior. (Exclude deep, multi-hypothesis production debugging without mentoring intent.)
 
 ### Sequence
 

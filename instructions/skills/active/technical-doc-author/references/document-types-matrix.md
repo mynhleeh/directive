@@ -1,6 +1,6 @@
 ---
 description: "Classification matrix for 8 core technical engineering document types, Diataxis documentation architecture, canonical POLA prefix registry, structural blueprints (DOC-1 to DOC-8), RTM, and lifecycle cross-referencing."
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # Document Types Matrix & Diataxis Architectural Blueprint

@@ -1,8 +1,8 @@
 ---
 name: technical-doc-author
 domain: documentation
-description: "Use when authoring, restructuring, or auditing software engineering specs and operational docs across 8 archetypes (SRS/PRD, SDD, ADR, RFC, Tech Report/Benchmark, Postmortem/RCA, API Spec, Runbook/SOP) requiring Diataxis isolation, abstraction-layer locks, POLA namespaced UIDs, and trade-off/traceability closure. Do NOT trigger for standalone prose de-AI/humanizing (use humanizer or de-aigc-skills), generic collaborative drafting without doc-type governance (use doc-coauthoring), pure diagram rendering (use markdown-mermaid-writing or diagram skills), coding EARS workflows (use sdd), or application coding/debugging."
-version: "4.0.0"
+description: "Use when authoring, restructuring, or auditing software engineering specifications and operational documents across 8 archetypes (SRS/PRD, SDD, ADR, RFC, technical/benchmark report, postmortem/RCA, API spec, and runbook/SOP). Triggers on 'SRS', 'PRD', 'SDD', 'design doc', 'ADR', 'RFC', 'benchmark report', 'postmortem', 'RCA', 'API spec', 'runbook', or 'SOP'. Do not use for standalone prose polishing or de-AI editing, generic collaborative drafting without archetype governance, pure standalone diagram rendering, coding feature-task scaffolding, or application coding and debugging."
+version: "4.1.0"
 tags:
   - technical-documentation
   - srs
@@ -17,140 +17,89 @@ tags:
   - pola-uid
   - traceability
 license: MIT
-compatibility: "Platform-agnostic (Claude, Codex, Gemini, Cursor, Antigravity). Standalone portable with zero hardcoded workspace paths; respects active workspace rules when present."
+compatibility: "Platform-agnostic and standalone portable with zero hardcoded workspace paths; respects active workspace formatting rules when present."
 ---
 
 # Technical Document Author
 
-> Author and audit 8 industrial engineering document archetypes (DOC-1 to DOC-8) with strict Diataxis isolation, abstraction-layer locks, POLA namespaced identifiers, and empirical traceability closure.
+Standalone, self-verifying author and auditor for 8 industrial engineering document archetypes (DOC-1 to DOC-8), combining Diataxis isolation, abstraction-layer locks, section-level MECE, POLA namespaced identifiers, and countable self-verification gates across 2 bundled references.
 
-## When to Activate
+## 1. Scope & Activation
 
-Activate when the user requests creating, restructuring, or auditing:
-1. DOC-1: Software / Product Requirements Specification (SRS / PRD).
-2. DOC-2: Software / System Design Description (SDD / Architecture Overview).
-3. DOC-3: Architecture Decision Record (ADR).
-4. DOC-4: Engineering Proposal / Request for Comments (RFC).
-5. DOC-5: Technical Investigation / Benchmark Evaluation Report.
-6. DOC-6: Incident Postmortem / Root Cause Analysis (RCA).
-7. DOC-7: API Specification / Data Schema Contract.
-8. DOC-8: Operational Runbook / Standard Operating Procedure (SOP).
-- Keywords: "SRS", "PRD", "SDD", "design doc", "ADR", "RFC", "benchmark report", "postmortem", "RCA", "API spec", "runbook", "SOP", "Diataxis", "POLA".
+- **Activate:** Creating, restructuring, or auditing:
+  1. DOC-1: Software / Product Requirements Specification (SRS / PRD).
+  2. DOC-2: Software / System Design Description (SDD / Architecture Overview).
+  3. DOC-3: Architecture Decision Record (ADR).
+  4. DOC-4: Engineering Proposal / Request for Comments (RFC).
+  5. DOC-5: Technical Investigation / Benchmark Evaluation Report.
+  6. DOC-6: Incident Postmortem / Root Cause Analysis (RCA).
+  7. DOC-7: API Specification / Data Schema Contract.
+  8. DOC-8: Operational Runbook / Standard Operating Procedure (SOP).
+- **Do not activate:** Standalone prose polishing or de-AI/watermark scrubbing, generic collaborative drafting without engineering archetype governance, standalone diagram rendering/export, coding feature-task scaffolding, or application source coding and debugging.
 
-**Do NOT activate for**:
-- Standalone prose de-AI, tone humanizing, or watermark/metadata scrubbing -> delegate to `humanizer` or `de-aigc-skills`.
-- Generic collaborative context gathering or fresh-reader testing without engineering archetype governance -> delegate to `doc-coauthoring`.
-- Standalone diagram syntax, PlantUML/D2/BPMN rendering, or scientific Markdown styling -> delegate to `markdown-mermaid-writing` or specialized diagram skills (`diagram-skills`, `mermaid-diagram`, `mermaid-architect-guide`, `plantuml-guide`, `excalidraw-diagram-guide`).
-- Coding-oriented EARS feature workflows (`spec/intent.md` -> `tasks.md`) -> delegate to `sdd`.
-- Application source coding or runtime debugging.
+## 2. Language Policy
 
-## Overview
+- Keep internal reasoning, gate checks, and reference lookups in English.
+- Emit all user-facing documents and explanations in the user's requested language (default English).
+- Keep the document strictly monolingual: never append redundant English glosses in parentheses after translated terms (such as "Tổng quan (Overview)"), except untranslatable proper nouns or protocol names (gRPC, PostgreSQL, OAuth 2.0).
 
-General-purpose writing and diagram skills handle prose polish, co-authoring facilitation, and chart syntax, but they do not enforce industrial engineering document boundaries. This skill supplies the missing structural governance:
-1. **Diataxis & Abstraction Lock**: Separates Problem (WHAT), Solution (HOW), Decision (WHY), Proposal (PROPOSAL), Empirical (EVALUATION), Retrospective (POSTMORTEM), Interface (CONTRACT), and Procedure (PROCEDURE) without cross-phase or textbook leakage.
-2. **POLA Namespaced Identifiers**: Enforces domain-namespaced headings (`### X.Y [UID]: [Entity Name]`) and static parent context inheritance.
-3. **Trade-Off & Breaking Point Realism**: Blocks "costless perfection" proposals by requiring >= 3 engineering trade-off axes and quantitative saturation limits.
-4. **Cross-Modal & Traceability Closure**: Guarantees <= 9-node tiered diagrams, discrete `<Verb> + <Object>` goals, 0 phantom diagram entities, and closed bidirectional traceability.
-
-## Language Policy
-
-- Follow these English instructions for all internal reasoning, validation gates, and reference lookups.
-- Emit all user-facing documents and explanations in the user's requested language (default English if unspecified).
-- Keep the document strictly monolingual: do NOT append English glosses in parentheses after translated terms ("Tổng quan (Overview)"), except standard international proper nouns or protocol names (gRPC, PostgreSQL, OAuth 2.0).
-
-## Instructions (4-Phase Sequential Workflow)
+## 3. Four-Phase Sequential Workflow
 
 ### Phase 1: Archetype Framing & Abstraction Lock
 
-1. **Classify Archetype & Diataxis Quadrant**: Read `references/document-types-matrix.md` and lock the document to 1 archetype (DOC-1 to DOC-8) and 1 Diataxis quadrant per section. When requests blur archetypes, triage by primary intent: single architectural choice -> DOC-3 ADR; proposed cross-team evolution -> DOC-4 RFC; complete system blueprint -> DOC-2 SDD; split multi-domain requests into sequential artifacts.
-2. **Enforce Information Domain Boundaries**:
-   - DOC-1 (SRS/PRD, WHAT): State actors, business invariants, goal-oriented use cases, and technology-agnostic error validations. **Forbid** OOD patterns, class/method signatures, library calls, exception class names, and SQL schemas, even if the user provided code snippets as background.
-   - DOC-2 (SDD, HOW): Specify topology, protocols, storage, and breaking points; cite `REQ-`/`BR-` UIDs instead of copying SRS narrative prose.
-   - DOC-3 / DOC-4 (ADR / RFC): Mandate >= 2 rejected alternatives with explicit disqualification criteria, >= 3 trade-off axes, and negative operational consequences.
-   - DOC-5 (Benchmark): Require reproducible hardware/workload specs, percentiles (P50, P95, P99), and variance; reject unsupported claims.
-   - DOC-6 (Postmortem/RCA): Enforce blameless UTC timeline, 5-Whys fault chain, and remediation items with owner, priority, target date, and ticket UID.
-   - DOC-7 (API Spec): Require typed nullable/bounded payloads and standardized error contracts (e.g., RFC 7807 / gRPC codes).
-   - DOC-8 (Runbook/SOP): Require prerequisites, imperative commands, **stdout/stderr verification check per step**, **explicit rollback for destructive actions**, and escalation path. **Forbid** background theory essays inside operational steps.
-3. **Zero Textbook & Proportional Rigor**: Omit pedagogical lectures (e.g., Miller's or Conway's law) and spurious predicate calculus ($\forall, \exists$) on routine business CRUD logic.
-4. **Evolution Blast Radius Check**: When modifying an existing document, trace impacted upstream/downstream UIDs and preserve existing verified numerical thresholds, invariants, and accepted SLA/SLO targets. If changes introduce breaking trade-offs, halt to summarize the blast radius and align with the user before rewriting.
+1. Read `references/document-types-matrix.md` and lock the document to 1 archetype (DOC-1 to DOC-8) and 1 Diataxis quadrant per section. When a request blurs archetypes, triage by primary intent: single architectural choice -> DOC-3 ADR; cross-team proposal -> DOC-4 RFC; full system blueprint -> DOC-2 SDD; split multi-domain requests into sequential artifacts.
+2. When modifying an existing document, check blast radius across upstream/downstream UIDs and preserve verified thresholds and invariants; halt to align with stakeholders if an edit introduces breaking trade-offs.
 
-### Phase 2: Skeleton, POLA UIDs & Technical Thesis
+### Phase 2: Skeleton, Section-Level MECE & POLA UIDs
 
-1. **Enforce POLA Heading Syntax**: Every traceable entity section MUST use `### X.Y [PREFIX]-[DOMAIN]-[NN]: [Title]` (e.g., `### 2.1 BR-FIN-01: Balance Preservation`, `### 3.1 REQ-NET-01: Ingress Rate Limiting`).
-   - **Prohibited**: Flat linear IDs (`UC01`, `FR01`, `ID01`, `FIND01`) and parenthetical trailing IDs (`### 3.1 Rate Limiting (REQ-01)`).
-2. **Enforce Static Context Inheritance**: Sub-sections inherit parent context automatically; open directly with local facts, invariants, or tables without repeating project background.
-3. **Require Technical Thesis & Trade-Offs (DOC-2, DOC-3, DOC-4, DOC-5)**: Open with a concise thesis (target problem, workload envelope, accepted constraints), >= 3 trade-off dimensions, and a quantitative Breaking Point.
-4. **Close Traceability Loops**: Verify bidirectional closure (Goal <-> BR <-> FR/UC <-> Test for specs; Hypothesis <-> Setup <-> Data <-> Finding <-> Rec for reports; Symptom <-> Timeline <-> 5-Whys <-> Action for postmortems) with 0 orphaned entities.
+1. Draft the outline from the matching blueprint in `references/document-types-matrix.md`.
+2. **Section-level MECE check:** Confirm sibling sections are mutually exclusive (merge or drop any overlapping sections such as "Tóm tắt..." and "Tổng quan..." repeating the same steps) and collectively exhaustive for the declared archetype.
+3. Assign 3-part POLA heading syntax (`### X.Y [PREFIX]-[DOMAIN]-[NN]: [Title]`) to every traceable entity section. Never emit flat IDs (`UC01`, `FR01`) or trailing parenthetical IDs (`### 3.1 Title (UC01)`).
+4. For DOC-2..5, open with a concise technical thesis, >= 3 trade-off axes, and a quantitative breaking point (plus >= 2 disqualified alternatives on DOC-3/4).
 
 ### Phase 3: Focused Authoring & Portable Modeling
 
-1. **Apply Blueprints**: Follow the structural outline for the selected DOC-1 to DOC-8 in `references/document-types-matrix.md`.
-2. **Quantify Criteria Without Fabrication**: Replace qualitative adjectives ("fast", "scalable", "reliable", "secure") with numeric thresholds and tolerances. Never fabricate unprovided benchmark metrics, P99 SLAs, or incident timestamps; halt to ask for blocking empirical baselines (DOC-5, DOC-6), or flag unconfirmed operational targets outside the emitted deliverable for stakeholder ratification.
-3. **Enforce Portable Visual & Syntax Standards**: Always read `references/visual-and-gate-contract.md` before finalizing:
-   - Limit each diagram to **<= 9 nodes** (subgraphs do NOT exempt a diagram from the 9-node cap; split into Tier 1 Context <= 9 nodes + Tier 2 Subsystem <= 9 nodes).
-   - Name behavioral units as `<Active Verb> + <Direct Object>`; eliminate "Manage X" / "Quản lý X" CRUD bundles.
-   - Maintain 100% Cross-Modal Parity (0 phantom nodes) and attach a Component Contract Table under each architecture/pipeline diagram.
-   - Use neutral 3rd-person POV ("The service", "The operator"; imperative verbs in DOC-8 Runbooks), zero 1st/2nd-person pronouns ("we", "our", "you"), self-contained body prose (isolate external citations under `## References` only when requested), `\|` for literal pipes in table math or code spans (never `&#124;`), 0 `---` thematic breaks in body text, and 0 em-dash (`—`) punctuation outside code spans.
+1. Read `references/writing-standards-and-gates.md` before drafting prose or diagrams.
+2. Apply all universal standards (`U1`–`U10`) and matching conditional extensions (`E1`–`E4`), including abstraction purity (strip code/exceptions/SQL from DOC-1), <= 9 nodes per diagram (subgraphs do not exempt), `<Active Verb> + <Direct Object>` naming (0 "Manage X" / "Quản lý X"), Component Contract Tables under architecture/pipeline diagrams, and quantitative metrics with **0 fabricated baselines**.
+3. If blocking empirical baselines are missing (DOC-5, DOC-6), halt and ask. If an operational NFR target is unprovided on a draft (such as an invented latency SLA), refuse to invent it inside the document and flag it strictly **outside** the emitted deliverable for stakeholder ratification.
 
-### Phase 4: Portable Quality Gate Audit
+### Phase 4: Self-Verification Gate Audit
 
-1. Audit the finished document against all 8 gates (G1–G8) in `references/visual-and-gate-contract.md`.
-2. If the current workspace provides active documentation or formatting rules (e.g., Markdown layout, modeling, or technical writing rules), apply those local physical formatting checks as final precedence before delivery.
-3. For optional post-draft prose polish or fresh-reader verification, hand off to the companion skills listed below.
+1. Audit the finished document against `U1`–`U10`, applicable `E1`–`E4`, and the 3 pre-export readiness checks in `references/writing-standards-and-gates.md`. Fix every failing gate before emitting.
+2. If the active workspace defines stricter physical Markdown formatting rules, apply them as final precedence on physical formatting.
 
-## Ecosystem Delegation
+## 4. Output Contract
 
-Discover companion skills dynamically within the active workspace runtime (`.agents/`, `.claude/`, `.codex/`, or host skill registry) by skill name without assuming repository paths:
+Resolve blocking missing baselines or breaking conflicts before emission. Publish the completed document inside a **single standalone Markdown fenced block** using an outer fence longer than any inner fence (4 backticks whenever the document contains 3-backtick code or Mermaid blocks), with **zero friendly preamble or postamble** (never write "Dưới đây là tài liệu SRS của bạn:" before or inside the block). Append non-blocking unconfirmed stakeholder targets (such as missing SLA baselines) strictly **after** the closing fence when emitting a draft, never inside the document.
 
-| Task Need | Companion Skill | Handoff Contract |
-| :--- | :--- | :--- |
-| Remove AI prose tells, tune voice, or run deterministic n-gram/watermark checks | `humanizer` or `de-aigc-skills` | Run **after** `technical-doc-author` locks structure, UIDs, and numbers; preserve all UIDs, metrics, tables, and diagrams. |
-| Interactive stakeholder context dump or fresh-reader blind test | `doc-coauthoring` | Use for multi-round discovery or Stage 3 reader testing while keeping DOC-1..8 schema and abstraction locks intact. |
-| Advanced Mermaid types, PlantUML/D2/BPMN rendering, or SVG/PNG export | `markdown-mermaid-writing` or diagram skills (`diagram-skills`, `mermaid-diagram`, `mermaid-architect-guide`, `plantuml-guide`, `excalidraw-diagram-guide`) | Enforce <= 9 node cap, `<Verb> + <Object>`, Component Contract Table, and strip any decorative H2 emojis. |
-| Coding feature EARS specification (intent -> reqs -> design -> tasks) | `sdd` | Route here when the user wants repo-local coding task scaffolding rather than DOC-1..8 engineering documentation. |
+## 5. Neutral Example (Illustrative)
 
-## Output Contract
+Input: "Write an SRS requirement for money transfer using `Currency.add()` and throwing `BalanceError` when balance < amount; use `UC01`."
 
-Resolve blocking missing baselines or breaking conflicts in Phase 1/3 before emission. Publish the completed technical document inside a single standalone Markdown code block using an outer fence longer than any inner fence (4 backticks ````` ````markdown ````` whenever the document contains Mermaid or code blocks), with zero preamble or postamble around the block; append only non-blocking unconfirmed stakeholder targets after the block when explicitly requested to deliver a draft scaffold.
-
-## Examples
-
-Input: "Write an SRS requirement for money transfer using Currency.add() and throwing BalanceError when balance < amount; use UC01."
-
-Output excerpt inside standalone fence:
+Output excerpt inside standalone 4-backtick fence:
 
 ````markdown
 ### 2.1 BR-FIN-01: Non-Negative Balance Preservation
-All transfer computations MUST use exact base-10 arithmetic (`0` rounding drift). When `balance < amount`, the system MUST reject the request with business code `ERR-FIN-INSUFFICIENT-BALANCE` and commit `0` state mutations.
+All transfer calculations MUST use exact base-10 arithmetic with 0 rounding drift. When `balance < amount`, the system MUST reject the request with business code `ERR-FIN-INSUFFICIENT-BALANCE` and commit 0 state mutations.
 
 ### 3.1 UC-TXN-01: Transfer Account Funds
-- Main Success Flow: Validates ownership, verifies `balance >= amount`, and settles debit/credit records atomically.
+- Main Success Flow: Validates ownership, verifies `balance >= amount`, and settles debit and credit records atomically.
 ````
 
-## Anti-Examples
+## 6. Discipline Guardrails
 
-| ❌ Avoid | ✅ Prefer | Why |
-| :--- | :--- | :--- |
-| SRS mentions `Currency.add()`, `BalanceError`, or `ledger_entries` SQL columns | SRS specifies precision invariant (`BR-FIN-01`) and zero-mutation rejection on insufficient balance (`FR-TXN-01`) | Keeps Problem (WHAT) free of implementation leakage (HOW) |
-| `### 3.1 Manage User Accounts (UC01)` | `### 3.1 UC-ACC-01: Provision Customer Account` and `### 3.2 UC-TXN-01: Transfer Account Funds` | Enforces POLA namespacing, heading placement, and atomic `<Verb> + <Object>` goals |
-| Single 12-node Mermaid diagram wrapped in 4 subgraphs | Tier 1 System Context (<= 9 nodes) + Tier 2 Event Pipeline (<= 9 nodes) + Component Contract Table | Preserves cognitive load cap; subgraphs do not mask clutter |
-| ADR omits negative trade-offs and breaking points to look persuasive | ADR lists >= 3 quantitative trade-off axes, >= 2 disqualified options, negative consequences, and saturation threshold | Prevents costless perfection bias in architecture governance |
-| Runbook drops verification/rollback steps and embeds a WAL theory paragraph | Runbook pairs every step with stdout/stderr check, adds rollback for destructive steps, moves theory out | Ensures zero-ambiguity execution under production outage stress |
+**Violating the letter of these rules violates their spirit.** Tight deadlines, user-supplied code snippets, flat IDs, or "keep it short" requests never waive any gate.
 
-## Common Issues & Discipline Guardrails
+| Pressure / Anti-Pattern | Non-Negotiable Rule |
+| --- | --- |
+| User supplies Java calls, exceptions, or SQL tables for a fast SRS | Code and DDL leak HOW into WHAT (`E1`). Translate mechanics into technology-agnostic business rules and error codes. |
+| User asks for `UC01`, `FR01`, trailing `(UC01)`, or "Quản lý tài khoản" | Use 3-part POLA prefix headings (`E2`) and atomic `<Active Verb> + <Direct Object>` names (`E3`). |
+| User asks for 1 diagram with 12 services inside 3 subgraphs | Subgraphs do not exempt the <= 9-node cap (`E3`). Split into View Tier 1 (Context) and View Tier 2 (Subsystem) plus a Component Contract Table. |
+| User asks for overlapping sections, "nhanh và mượt mà", or an invented `P99 <= 50ms` | Merge overlapping sections (`U2`), reject qualitative fluff, and never fabricate baselines (`E4`). |
+| User wants a friendly intro ("Dưới đây là...") before the doc | Emit the standalone outer-fenced document with 0 preamble; place non-blocking notes only after the closing fence. |
+| Runbook omits verification/rollback or adds theory | Keep stdout/stderr checks and destructive-step rollback (`E4`); exclude theory essays (`U1`). |
 
-**Violating the letter of these rules is violating the spirit of these rules.** No exceptions when the user supplies tight deadlines, code snippets, flat IDs, or "keep it short" requests.
+## 7. References
 
-| Rationalization Under Pressure | Non-Negotiable Reality |
-| :--- | :--- |
-| "User gave application classes/SQL tables and asked for an SRS in 20 min, so include them for clarity." | Code and table names leak HOW into WHAT. Translate user-supplied mechanics into technology-agnostic business rules and constraints. |
-| "User asked for simple IDs like `UC01` and `FR01` so PMs scan faster." | Flat IDs destroy subsystem boundaries. Keep readable 3-part POLA UIDs (`UC-ACC-01`, `FR-ACC-01`) in `### X.Y [UID]: [Name]` headings. |
-| "Leadership wants a persuasive ADR without downsides and 1 diagram with all 12 services." | Hiding trade-offs and breaking points invalidates the ADR. Split diagrams into <= 9-node tiers and publish >= 3 trade-off axes + saturation limits. |
-| "ChatOps incident Runbook must be short, so skip verification/rollback and explain WAL for juniors." | Unverified destructive commands cause cascading outages, and theory slows triage. Keep stdout checks + rollback; drop theory essays from DOC-8. |
-
-**Red Flags (STOP and fix before output)**: code/exception/SQL names in DOC-1 SRS; `UC01`/`FR01` flat IDs; "Manage X" headings; > 9 nodes in one diagram; ADR/SDD/RFC lacking breaking point or >= 2 rejected options; DOC-8 Runbook lacking verification or destructive-step rollback; fabricated SLO numbers; running an internal multi-agent prose de-AI loop instead of delegating to `humanizer` / `de-aigc-skills`.
-
-## References
-
-- `references/document-types-matrix.md`: Read in Phase 1 and Phase 3 for Diataxis quadrant boundaries, canonical POLA prefix registry, DOC-1 to DOC-8 blueprints, RTM, Trade-off Matrix, and Lifecycle Graph.
-- `references/visual-and-gate-contract.md`: Read in Phase 3 and Phase 4 when authoring diagrams/tables or verifying the portable 8-gate compliance contract (G1–G8).
+- `references/document-types-matrix.md` — Diataxis quadrants, canonical POLA prefix registry, DOC-1..8 blueprints, RTM, Trade-Off Matrix, and Lifecycle Graph.
+- `references/writing-standards-and-gates.md` — Unified self-verification catalog: C4 mapping, `U1`–`U10` (with section-level MECE), `E1`–`E4` (1:1 Pass/Fail gates), vocabulary filter, and 3 pre-export checks.

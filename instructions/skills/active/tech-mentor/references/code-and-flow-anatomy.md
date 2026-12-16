@@ -36,7 +36,7 @@ Use when onboarding to an existing repository, explaining a folder or feature, o
 ### Progressive-Disclosure Order
 
 1. **Purpose & stack (1–2 sentences):** State what the project does before explaining *how*, naming only core technologies and how they connect inside this codebase.
-2. **Boundaries & layout:** Summarize the architectural pattern and key directories (such as `src/controllers/`, `src/services/`). Do not list every file or config.
+2. **Boundaries & layout:** Summarize the architectural pattern and key directories (illustrative example: request-handler and service directories such as `<src>/controllers/` and `<src>/services/`). Do not list every file or config.
 3. **Invariant vs. configurable parts:** Distinguish fixed core flow/contracts from entry points, config, or extension hooks.
 4. **Entry-to-storage flow trace (when asked for a feature or flow):** Trace the real call chain from ingress to output/storage, citing exact `file:line` references from inspected files.
 

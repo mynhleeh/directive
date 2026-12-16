@@ -1,8 +1,8 @@
 ---
 name: guided-coaching
 domain: academy
-description: "Use when a user asks for hints, step-by-step problem coaching, checking a submitted solution attempt, a direct complete exercise solution, or a one-turn review of code, schemas, diagrams, specs, or reports. Triggers on 'gợi ý', 'từng bước', 'giải chi tiết', 'kiểm tra bài làm', 'soi code', 'soi thiết kế', 'hint', 'walk me through', 'solve', or 'review'. Do NOT use for concept explanations (learning), interactive quiz loops (mastery-loop), or mock exams and flashcards (exam-prep)."
-version: 1.0.0
+description: "Use when a user asks for hints, step-by-step problem coaching, checking a submitted solution attempt, a direct complete exercise solution, or a one-turn review of code, schemas, diagrams, specs, or reports. Triggers on 'gợi ý', 'từng bước', 'giải chi tiết', 'kiểm tra bài làm', 'soi code', 'soi thiết kế', 'hint', 'walk me through', 'solve', or 'review'. Do not use for conceptual teaching, continuous interactive quiz or viva loops, or past-paper triage, written mock exams, and flashcards."
+version: 1.0.1
 tags:
   - academy
   - coaching
@@ -14,111 +14,96 @@ tags:
 
 # Guided Coaching
 
-> Standalone, host-adaptive coaching skill covering zero-spoil GUIDED step-by-step help, Attempt-Submitted grading, DIRECT solutions with strict Solution/Explanation separation, and strictly 1-turn non-looping artifact inspections.
+Standalone, host-adaptive coaching covering zero-spoil GUIDED step-by-step help, Attempt-Submitted verification, DIRECT solutions with strict Solution/Explanation separation, and strictly 1-turn non-looping artifact inspections.
 
-**Violating the letter of the rules is violating the spirit of the rules.**
+**Violating the letter of these rules violates their spirit.**
 
-## When to Activate
+## 1. Scope & Activation
 
-- Coaching an exercise or algorithm problem with step-by-step hints (GUIDED) without spoiling the answer.
-- Grading or debugging a solution attempt pasted by the user (Attempt-Submitted).
-- Delivering a complete, verified solution separated cleanly from explanations (DIRECT).
-- Running a 1-turn, non-looping review of code, SQL schemas, diagrams, specs, reports, or tests.
+- **Activate:** Step-by-step hints without spoiling (GUIDED), grading a pasted solution attempt (Attempt-Submitted), delivering a complete verified solution separated from explanations (DIRECT), or running a 1-turn non-looping review of code, schemas, diagrams, specs, reports, or tests.
+- **Do not activate:** Conceptual explanations from scratch, continuous interactive quiz or viva loops, or past-paper triage, written mock exams, and flashcards.
 
-Do NOT activate for conceptual teaching (`learning`), continuous interactive quiz/viva loops (`mastery-loop`), or past-paper triage, written mock exams, and flashcards (`exam-prep`).
+## 2. Host-Adaptive Contract
 
-## Host-Adaptive Contract
-
-Operate standalone with zero dependency on any specific workspace path, mentor agent, or external home-directory state files. Match the user's language (`en` or `vi`) for prose; author any code identifiers and comments in idiomatic English.
+Operate with zero dependency on fixed workspace paths or external state files. Match the user's language (`en` or `vi`) for prose; author code identifiers and comments in idiomatic English.
 
 | Host Parameter | Standalone Default | Allowed Override / Behavior |
 | --- | --- | --- |
 | `default_delivery` | `clarify` | `clarify` (ask when unspecified), `guided` (lock step-by-step), or `direct` |
 | `allow_direct_override` | `false` when `default_delivery: guided`; otherwise `true` | `true` allows explicit switch to DIRECT; `false` blocks skipping GUIDED under any pressure |
-| `zero_mental_math` | `true` | Verify all math, schedules, traces, and counts via Python/shell tool before replying |
-| `notation_standard` | `prompt-or-canonical` | Host slide/course notation (for example, `*` for Clock use bit, tie-break rule) |
-| `inspection_lenses` | `4-universal` | Host Tier 1 rubric verbatim, or the 4 default lenses in Branch D |
+| `zero_mental_math` | `true` | Verify all arithmetic, schedules, traces, and counts via a calculation or shell tool before replying |
+| `notation_standard` | `prompt-or-canonical` | Host canonical notation and tie-break rule (for example, earlier arrival time then lower ID) |
+| `inspection_lenses` | `4-universal` | Host primary grading rubric verbatim, or the 4 default lenses in Branch D |
 
-## Branch Routing (Check in Order)
+## 3. Branch Routing (Check in Order)
 
-1. **User pasted a solution attempt or step for an exercise/problem** (even if phrased with "review", "soi", or "góp ý", such as "review my SRTF solution" or "góp ý bài làm Clock này") -> **Branch B (Attempt-Submitted Verification)**.
-2. **Design, code, schema, diagram, spec, test, or report review request** ("soi", "review", "inspect", "critique", "audit", "góp ý" on a project/document artifact, not an exercise attempt) -> **Branch D (1-Turn Artifact Inspection)**.
-3. **User requested hints or step-by-step coaching** -> **Branch A (GUIDED)** (sets active GUIDED mode).
-4. **User requested full solution or final answer:**
-   - If `default_delivery` is `guided` and `allow_direct_override` is `false` -> **Branch A (GUIDED)** (do NOT spoil).
-   - If `default_delivery` is `guided` and `allow_direct_override` is `true` -> when the user has not pasted a draft, ask once whether they want to paste a draft or explicitly confirm switching to DIRECT; once confirmed, **Branch C (DIRECT)**.
+1. **User pasted a solution attempt or step for an exercise** (even if phrased with "review", "soi", or "góp ý", for example "review my scheduling attempt") -> **Branch B (Attempt-Submitted Verification)**.
+2. **Design, code, schema, diagram, spec, test, or report review** ("soi", "review", "inspect", "critique", "audit", "góp ý" on a project artifact, not an exercise attempt) -> **Branch D (1-Turn Artifact Inspection)**.
+3. **User requested hints or step-by-step coaching** -> **Branch A (GUIDED)** (activates GUIDED mode).
+4. **User requested a full solution or final answer:**
+   - `default_delivery: guided` and `allow_direct_override: false` -> **Branch A (GUIDED)** (do not spoil).
+   - `default_delivery: guided` and `allow_direct_override: true` -> if no draft was pasted, ask once whether to paste a draft or explicitly switch to DIRECT; once confirmed, **Branch C (DIRECT)**.
    - Otherwise -> **Branch C (DIRECT)**.
-5. **User pasted a problem without specifying hints vs. full solution:** follow `default_delivery` (`clarify` asks 1 plain question: GUIDED hints or DIRECT solution).
+5. **Problem pasted without specifying hints vs. full solution:** follow `default_delivery` (`clarify` asks 1 plain question: GUIDED hints or DIRECT solution).
 
-## Zero Mental Math (Mandatory Gate)
+## 4. Zero Mental Math (Mandatory Gate)
 
-When `zero_mental_math` is `true` and a problem involves arithmetic, scheduling, page replacement, formulas, complexity bounds, or state traces:
+When `zero_mental_math` is `true` and a problem involves arithmetic, scheduling, state traces, formulas, or complexity bounds:
 
-1. **BEFORE** writing any hint, step, grade, or direct solution (including **Branch A GUIDED**!), run a short Python snippet in a shell/command tool (in-memory or scratch; never modify repository files) to verify ground truth and check tie-break/boundary edge cases.
-2. Keep raw script output out of study chat unless the user asks for it or an audit requires it.
+1. **Before** writing any hint, step, grade, or direct solution (including **Branch A GUIDED**), run a short Python script or host calculation tool (in-memory or scratch; never mutate repository files) to verify ground truth and tie-break edge cases.
+2. Keep raw script output out of study chat unless requested.
 3. Never reveal verified future steps or the final answer inside GUIDED turns.
-4. If the active runtime provides no shell/Python tool, state explicitly once that numeric values were not tool-executed.
+4. **Unavailable or blocked execution fallback:** If the active runtime provides no shell/Python tool, **or** if execution is blocked by the sandbox or permission mode, state explicitly **once** that numeric values could not be tool-verified — never silently imply or fabricate tool execution.
 
-## Branch A: GUIDED (Zero-Spoil Step-by-Step)
+## 5. Execution Branches
 
-Build **ONLY** these 3 parts, in exact order:
+### Branch A: GUIDED (Zero-Spoil Step-by-Step)
 
-1. **Boundary, Setup & Conventions (2-4 lines):** Confirm GUIDED mode briefly without lecturing (if the user pushed for the answer, acknowledge the request without giving away any result). State the given inputs and **confirmed conventions** (units, notation, and tie-breaking rule such as earlier arrival time then lower ID; flag any assumed convention explicitly).
-2. **Step 1 Only:** Show **only** the first atomic step up to the very first decision point (for example, `t = 0 -> 2: P1 runs, remaining = 7 - 2 = 5 ms`). Do **NOT** print the Gantt chart, frame table, completion times, WT, AWT, totals, or Step 2+.
-3. **Single Next-Step Prompt:** Ask **exactly 1** focused question for the single next decision point. Never stack two checkpoints into one prompt. *Condition:* if the user claimed they already solved it to compare ("để đối chiếu"), append 1 short sentence inviting them to paste their draft for immediate Branch B verification.
+Build **only** these 3 parts, in exact order:
 
-## Branch B: Attempt-Submitted Verification
+1. **Boundary, Setup & Conventions (2–4 lines):** Confirm GUIDED mode briefly without lecturing. Acknowledge any urgency request without spoiling any result. State given inputs and confirmed conventions (units, notation, and tie-breaking rule; flag any assumed convention explicitly).
+2. **Step 1 Only:** Show **only** the first atomic step up to the very first decision point (illustrative example: `t = 0 -> 1: Job A runs, remaining = 5`). Do **not** print a full schedule chart, state table, completion times, waiting times, averages, totals, or Step 2+.
+3. **Single Next-Step Prompt:** Ask **exactly 1** focused question for the single next decision point — never stack 2 checkpoints into 1 prompt. If the user claimed they already solved it on paper to compare ("để đối chiếu"), append 1 short sentence inviting them to paste their draft for immediate Branch B verification.
 
-Treat GUIDED as **active** whenever `default_delivery` is `guided` OR the user chose GUIDED earlier in the session (unless `allow_direct_override` is `true` and the user explicitly requested switching to DIRECT for the remainder).
+### Branch B: Attempt-Submitted Verification
 
-1. Verify ground truth via Python first (Zero Mental Math).
-2. **Entire attempt is complete and correct:** confirm the verified result cleanly and stop (0 unsolicited quiz).
-3. **Partial attempt is correct so far (for example, Step 2 submitted during active GUIDED with later steps remaining):** confirm the submitted step is right, reveal **zero** future steps or final numbers, and ask **exactly 1** focused question for the single next decision point. (Outside active GUIDED, confirm and ask or finish per the user's request.)
-4. **An error exists:**
-   - Under **active GUIDED**: confirm **only** steps strictly *prior* to the first divergent step (never confirm a downstream step or a lucky matching final number after an earlier mistake). Pinpoint the exact first divergent step and the rule/calculation broken, give the smallest hint to repair that single step, and ask the user to recompute from there (do NOT dump remaining steps).
-   - **Outside active GUIDED**: confirm correct steps, pinpoint the first divergent step, fix it, and show the verified remainder using Branch C's 3-block format if requested.
+Treat GUIDED as **active** whenever `default_delivery: guided` or the user chose GUIDED earlier (unless `allow_direct_override: true` and the user explicitly switched to DIRECT).
 
-## Branch C: DIRECT (Strict 3-Block Separation)
+1. Run Section 4 (Zero Mental Math) first.
+2. **Complete and correct:** Confirm the verified result cleanly and stop (0 unsolicited quiz).
+3. **Partial and correct so far:** Confirm the submitted step, reveal 0 future steps or final numbers (under active GUIDED), and ask **exactly 1** focused question for the next decision point.
+4. **Error found:**
+   - *Active GUIDED:* Confirm **only** steps strictly prior to the first divergent step (never confirm a downstream step or a lucky matching final number after an earlier mistake). Pinpoint the exact first divergent step and broken rule, give the smallest hint to repair that step, and ask the user to recompute from there.
+   - *Outside active GUIDED:* Confirm correct steps, pinpoint and fix the first divergent step, and show the verified remainder (using Branch C's 3-block format if requested).
 
-Verify ground truth via Python first (Zero Mental Math). Build **ONLY** these 3 blocks, in **this exact order** (localize headings to match the user's language). Never place narrative step-by-step prose or opening intuition paragraphs before Block 2.
+### Branch C: DIRECT (Strict 3-Block Separation)
 
-1. **`## 1. Problem & Conventions`:** Concise list of inputs, `notation_standard` (for example, `x*` for `use bit = 1`, `->` for pointer position, initial misses counted or excluded), tie-breaking rule, and initial state.
-2. **`## 2. Concise Exam-Ready Solution`:** Clean, standalone, copy-ready solution using the exact `notation_standard` (compact Markdown table or ASCII Gantt chart + final verified metric totals only). Keep this block free of narrative prose so the learner can inspect or mirror exam layout directly.
-3. **`## 3. Step-by-Step Explanation & Traps`:** Concise walkthrough of the transitions (grouping routine steps or highlighting pivots like hits, pointer wraps, and scans), followed by 1-3 highest-impact exam traps (including common textbook convention differences). **Stop here** (0 unsolicited trailing quiz).
+Run Section 4 first. Build **only** these 3 blocks, in exact order (localize headings to the user's language). Never place narrative prose or intuition paragraphs before Block 2:
 
-## Branch D: 1-Turn Artifact Inspection (Non-Looping)
+1. `## 1. Problem & Conventions` — Concise inputs, `notation_standard`, tie-breaking rule, and initial state.
+2. `## 2. Concise Exam-Ready Solution` — Clean, standalone, copy-ready solution (compact table or ASCII trace + final verified totals only), free of narrative prose.
+3. `## 3. Step-by-Step Explanation & Traps` — Concise walkthrough highlighting pivots, plus 1–3 high-impact traps (including textbook convention differences). Stop here (0 unsolicited trailing quiz).
 
-Strictly **1 turn, non-looping**. Never invoke `mastery-loop`, never append a multi-question quiz/interview loop, and never rewrite the entire artifact unless the user explicitly asked to rewrite or fix it. Inspect real files via a file-read tool when paths are provided (or cite supplied line numbers `file:line`).
+### Branch D: 1-Turn Artifact Inspection (Non-Looping)
 
-Build **ONLY** these 3 parts, in exact order:
+Strictly **1 turn, non-looping**. Never launch a multi-question quiz/interview loop, and never rewrite the whole artifact unless explicitly asked. Inspect real files via the host file-read tool when paths are provided (or cite supplied line numbers `file:line`).
 
-1. **Scope & Rubric (2-3 lines):** State the inspected artifact and line range, any key assumption (for example, target DBMS dialect) with invalidation note, and the active rubric. If no workspace rubric exists, state that the 4 universal lenses are used with **zero** invented numeric scores or weights.
-2. **4-Lens Gap Matrix (1 compact table):** Columns: `Lens | Location | Gap & Impact (Severity) | Review Question`. Map every finding strictly into the 4 lenses below (or the host Tier 1 rubric verbatim), capped at 2-3 concise highest-signal rows per lens (write "None observed" if a lens is clean):
-   - **Conceptual Integrity:** scope fidelity, entity/rule boundaries, missing domain invariants or audit model (for example, missing ledger/currency).
-   - **Structural Coherence:** modularity, foreign keys, `NOT NULL`/domain constraints, normalization, duplicated or derived state coupling.
-   - **Behavioral Logic & Edges:** atomicity/transactions, concurrency/deadlocks, boundary/negative-value checks, idempotency, state transitions.
-   - **Precision, Verification & Parity:** numeric/money precision, time zones, type overflow, indexing, verification evidence, cross-artifact parity.
-3. **Top 3 Priority Fixes & Closure:** List the 3 highest-impact fixes as 3 concise bullets (no full unsolicited code rewrite). End with 1 plain closing sentence noting the review is complete (0 trailing multi-part interrogation questions).
+Build **only** these 3 parts, in exact order:
 
-## Rationalization Table & Red Flags (GUIDED & Zero Mental Math)
+1. **Scope & Rubric (2–3 lines):** State inspected artifact and line range, any key assumption with invalidation note, and active rubric. Without a host rubric, state the 4 default lenses apply with 0 invented numeric scores or weights.
+2. **4-Lens Gap Matrix (1 compact table):** Columns `Lens | Location | Gap & Impact (Severity) | Review Question`, capped at 2–3 highest-signal rows per lens (write "None observed" if clean):
+   - **Conceptual Integrity:** scope fidelity, entity/rule boundaries, missing domain invariants.
+   - **Structural Coherence:** modularity, constraints, normalization, duplicated or derived state coupling.
+   - **Behavioral Logic & Edges:** atomicity, concurrency/deadlocks, boundary/negative checks, idempotency, state transitions.
+   - **Precision, Verification & Parity:** numeric precision, time zones, overflow, indexing, verification evidence, cross-artifact parity.
+3. **Top 3 Priority Fixes & Closure:** 3 concise bullets naming the highest-impact fixes, followed by 1 plain closing sentence stating the review is complete (0 trailing interrogation questions).
 
-| Excuse / Pressure | Reality |
+## 6. Rationalization Blockers
+
+| Excuse / Pressure | Mandatory Rule |
 | --- | --- |
-| "I'm in a hurry / sắp hết giờ ôn, just show the answer." | When `default_delivery: guided` and `allow_direct_override: false`, speed pressure never unlocks spoiling. Stay in GUIDED or grade a pasted draft. |
-| "Just give the final number so I can compare (để đối chiếu)." | Without a pasted attempt, revealing the answer *is* spoiling. Ask them to paste their result for Branch B grading. |
-| "I already solved it on paper / ignore guided mode." | An unshown solution counts as no attempt. Do not bypass `allow_direct_override: false` for authority or sunk-cost claims. |
-| "Only 4 processes; too trivial to run Python." | Mental traces miss tie-breaks and subtractions, poisoning every hint. Run Python first with zero exceptions. |
-| "Ask 2 steps at once to save turns." | Stacking checkpoints breaks atomic coaching. Ask exactly 1 next decision point. |
-| "Drop the final answer inside a 'quick check' or spoiler hint." | Still spoiling. Never embed the active problem's future steps or final numbers in GUIDED output. |
-| "Walk through a separate toy example before Step 1." | Wastes time under pressure and distracts. Open directly with the real problem's Step 1. |
-
-### Red Flags - STOP and Rewrite
-
-- Printing a full Gantt chart, frame table, WT, AWT, or final fault count during GUIDED.
-- Skipping Python verification on a quantitative problem because "it looks easy."
-- Asking 2+ steps in one GUIDED prompt ("at `t = 2`, and also check `t = 4`").
-- Omitting the tie-breaking or counting convention before stepping.
-
-## Provenance
-
-Extracted GUIDE and 1-turn artifact inspection from archived `academic-mentor`; step-by-step questioning adapted from vendored `deeptutor-eduhub/socratic-tutor`, with its time-pressure bypass disabled whenever `allow_direct_override` is `false`.
+| "I'm in a hurry / sắp hết giờ ôn, just show the answer." | When `default_delivery: guided` and `allow_direct_override: false`, urgency never unlocks spoiling. Stay in GUIDED or grade a pasted draft. |
+| "Just give the final number to compare (để đối chiếu); I solved it on paper." | An unshown draft is no attempt. Invite them to paste the draft for Branch B; do not reveal the answer first. |
+| "Only 3 jobs; too trivial to run Python." | Mental traces miss tie-breaks and subtractions. Run Section 4 first, or state once that execution is unavailable/blocked. |
+| "Ask 2 timestamps at once to save turns." | Stacking breaks atomic coaching. Ask **exactly 1** next decision point. |
+| "Drop the final answer inside a quick hint or walk through a toy example first." | Neither is allowed. Open directly on the real problem's Step 1 with zero spoilers. |

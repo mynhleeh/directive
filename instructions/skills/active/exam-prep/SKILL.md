@@ -1,8 +1,8 @@
 ---
 name: exam-prep
 domain: academy
-description: "Use when prioritizing study topics from past exams and a syllabus, drafting a static written essay or calculation mock paper, or creating spaced-recall flashcards and a mistake log. Triggers on 'phân tầng ôn tập', 'đề thi cũ', 'tạo đề thi tự luận', 'written mock exam', 'flashcard', 'thẻ nhớ', 'sổ lỗi sai', or 'spaced repetition'. Do NOT use for interactive drills, batch mock exams, or oral viva (mastery-loop), concept explanations (learning), or solving an exercise (guided-coaching)."
-version: 1.0.0
+description: "Use when prioritizing study topics from past exams and a syllabus, drafting a static written essay or calculation mock paper, or creating spaced-recall flashcards and a mistake log. Triggers on 'phân tầng ôn tập', 'đề thi cũ', 'tạo đề thi tự luận', 'written mock exam', 'flashcard', 'thẻ nhớ', 'sổ lỗi sai', or 'spaced repetition'. Do not use for interactive drill loops, oral viva, conceptual teaching, or step-by-step exercise coaching."
+version: 1.0.1
 tags:
   - academy
   - exam-prep
@@ -15,108 +15,97 @@ tags:
 
 # Exam Prep
 
-> Standalone, host-adaptive exam-preparation skill covering past-paper frequency triage, written essay and calculation mock-exam generation with withheld keys, and opt-in atomic spaced-recall flashcards and mistake logs behind a strict first-write path confirmation gate.
+Standalone, host-adaptive exam-preparation skill covering past-paper frequency triage, written essay and calculation mock exams with withheld keys, and opt-in atomic spaced-recall flashcards and mistake logs behind a strict first-write path confirmation gate.
 
-**Violating the letter of the rules is violating the spirit of the rules.**
+**Violating the letter of these rules violates their spirit.**
 
-## When to Activate
+## 1. Scope & Activation
 
-- Prioritizing syllabus topics against past exam papers (Appeared / Priority vs. Unseen / Coverage).
-- Drafting a written essay or calculation mock exam (and grading a submitted response afterward).
-- Turning mistakes or facts into atomic spaced-recall flashcards (`front<TAB>back` TSV) and an opt-in mistake log.
+- **Activate:** Past-paper vs. syllabus frequency triage, static written essay or calculation mock-exam drafting (and grading after submission), or atomic spaced-recall flashcards (`front<TAB>back` TSV) and opt-in mistake logs.
+- **Do not activate:** Interactive widget drill loops, MCQ loops, oral viva sessions, conceptual teaching from scratch, or solving/reviewing an existing exercise or codebase.
 
-Do NOT activate for interactive `ask_question` drills, MCQ loops, interactive/objective batch mock exams, or oral viva (`mastery-loop`), conceptual teaching (`learning`), or solving/reviewing an existing homework problem or codebase (`guided-coaching`).
+## 2. Host-Adaptive Contract
 
-## Host-Adaptive Contract
-
-Operate standalone with zero dependency on any specific workspace path, mentor agent, or external home-directory tracker files. Match the user's language (`en` or `vi`) for prose; author any code/script identifiers and comments in idiomatic English.
+Operate with zero dependency on fixed workspace paths or external tracker files. Match the user's language (`en` or `vi`) for prose; author any script identifiers and comments in idiomatic English.
 
 | Host Parameter | Standalone Default | Allowed Override / Behavior |
 | --- | --- | --- |
 | `assessment_format` | `written-essay-and-calc` | Static written paper: `written-essay-and-calc`, `essay-only`, `short-answer`, or host written format |
-| `source_tier_map` | `supplied-inputs-only` | Host Tier 1 syllabus/blueprint, Tier 3 past papers, Tier 4 opt-in outputs |
+| `source_tier_map` | `supplied-inputs-only` | Host primary syllabus/blueprint, reference past papers, and opt-in output paths |
 | `write_consent_gate` | `confirm-first-write` | `confirm-first-write` (0 writes until exact path confirmed) or explicit confirmed path |
 | `spacing_ladder` | 1 -> 3 -> 7 -> 14 | Custom intervals (in days) supplied by host or user |
 
-Keep terminology clean: avoid redundant parenthetical English or Vietnamese translations for terms the user already introduced in the prompt (for example, do not gloss demand paging, page fault, dirty page, or AWT when the prompt already wrote them).
+Avoid redundant parenthetical translations for terms the user already introduced in the prompt.
 
-## Workflow Routing
+## 3. Workflow Routing
 
 1. **Syllabus + past papers triage** -> **Workflow A**.
 2. **Generate a written mock exam** (or grade a submitted mock) -> **Workflow B**.
 3. **Create flashcards or a mistake log** -> **Workflow C**.
 
-## Workflow A: Past-Paper Frequency & Triage
+## 4. Workflow A: Past-Paper Frequency & Triage
 
-Build **ONLY** these 3 blocks, in exact order. Separate observed facts from coverage items. Do NOT invent study-time split percentages (such as 40% / 30% / 20% / 10%), emit unrequested day-by-day schedules, or re-teach course concepts inside triage rows.
+Build **only** these 3 blocks, in exact order. Separate observed facts from coverage items. Never invent study-time split percentages (such as 40% / 30% / 20% / 10%), emit unrequested day-by-day schedules, or re-teach concepts inside triage rows.
 
-1. **`## 1. Exam Pattern & Grounding` (2-3 lines):** State total past papers inspected, observed question/point pattern, any blended question where sub-topic points were not separated, and 1 line noting that a small sample does not guarantee unseen topics will stay off future exams.
-2. **`## 2. Appeared / Priority` (split strictly by Theory vs. Practice):**
+1. `## 1. Exam Pattern & Grounding` (2–3 lines): Total past papers inspected, observed question/point pattern, any blended question where sub-topic points were not separated, and 1 line noting a small sample does not guarantee unseen topics will stay off future exams.
+2. `## 2. Appeared / Priority` (split strictly by Theory vs. Practice):
    - `### Theory (Appeared)` table: `Topic | Sub-topics Appeared | Years (Freq) | Observed Points`
    - `### Practice (Appeared)` table: `Topic | Sub-topics Appeared | Years (Freq) | Observed Points`
-   - Whenever one syllabus chapter appears as both theory and calculation (for example, Deadlock theory in Q1 and Banker in Q2, or Demand paging in Q1 and EAT in Q2), split its theory sub-topics into Theory and its calculation sub-topics into Practice. Sort each table by frequency descending, then observed points. Never invent a point split for a blended question; record "shared in Q2 (6 pt, unsplit)".
-3. **`## 3. Unseen / Coverage` (1 compact table):**
+   - When 1 chapter appears as both theory and calculation (for example, conceptual theory in Q1 and a quantitative exercise from the same chapter in Q2), split its sub-topics accordingly. Sort by frequency descending, then observed points. Never invent a split for a blended question; write "shared in Q2 (6 pt, unsplit)".
+3. `## 3. Unseen / Coverage` (1 compact table):
    - Columns: `Topic | Unseen Sub-topics | Type (Theory / Practice) | Coverage Note`
-   - Include **both** 0-appearance syllabus chapters and unseen sub-topics inside appeared chapters (for example, FCFS, SJF, Priority inside an appeared scheduling chapter, or FIFO, OPT inside an appeared replacement chapter). Keep each Coverage Note to <= 1 short factual clause (such as "prerequisite for 4.3/4.4" or "0/3 observed"). **Stop here** (0 trailing offer for a daily schedule).
+   - Include both 0-appearance syllabus chapters and unseen sub-topics inside appeared chapters (for example, unasked sub-methods inside an appeared topic). Keep each Coverage Note to <= 1 short factual clause (such as "prerequisite" or "0/3 observed"). Stop here (0 trailing daily-schedule offer).
 
-## Workflow B: Written Essay & Blueprint Construction
+## 5. Workflow B: Written Mock Exam Construction
 
-### Mandatory Pre-Emit Gates
+### Pre-Emit Gates
 
-1. **Withheld-Key Gate:** NEVER print the answer key, worked solution, rubric point answers, or spoiler hints in the same message as the mock exam **unless** the user explicitly wrote "kèm đáp án" / "with answer key". Withhold all keys until the user submits an attempt or explicitly asks to reveal.
-2. **Zero Mental Math Gate:** Before printing any numeric or algorithmic exam question (EAT, Clock, LRU, SRTF, Banker, etc.), execute a short Python script via a shell/command tool (in-memory; never write repository files) to verify every number, edge case, and exact answer. Keep both the script output and the computed answers strictly hidden until submission. If no shell/Python tool is available, state once that numeric answers are not yet tool-verified.
-3. **No Invented Point Weights:** Apply official blueprint points verbatim only when supplied. When no blueprint or rubric is provided, do NOT invent arbitrary fractional sub-scores (such as 1.25 / 1.50 / 0.75); label the exam "Unscored / provisional - confirm weights before scoring" (or ask to confirm total/per-question weights before grading).
+1. **Withheld-Key Gate:** Never print the answer key, worked solution, rubric answers, or spoiler hints in the same message as the mock exam **unless** the user explicitly requested them (such as "kèm đáp án" or "with answer key"). Even when upfront keys are requested, **never scatter answers inline under individual questions** inside Block 2; always emit the 3 pre-submit blocks cleanly first, then append the key after Block 3.
+2. **Zero Mental Math Gate:** Before emitting any numeric or algorithmic exam question, run a short Python script or available host calculation/shell tool (in-memory; never write repository files) to verify every number, edge case, and exact answer. Keep raw script output and hidden answers out of the exam text until submission/reveal. If Python and shell calculation tools are both unavailable or blocked, state explicitly **once** that numeric answers are not yet tool-verified — never fabricate tool execution.
+3. **No Invented Point Weights:** Apply official blueprint points verbatim only when supplied. Without a blueprint or rubric, never invent fractional sub-scores (such as 1.25 / 1.50 / 0.75); label the exam "Unscored / provisional — confirm weights before scoring" and ask to confirm weights before grading.
 
-### Pre-Submit Output (Default: Build ONLY These 3 Parts)
+### Pre-Submit Output (Build Only These 3 Parts)
 
-*(If the user explicitly requested "kèm đáp án" / "with answer key", emit the 3 parts below with "Answer Key (Requested) follows" instead of the withheld line, then immediately append `## Exam-Ready Key` and `## Separate Explanation & Traps` from the Post-Submit section.)*
+*(If upfront keys were explicitly requested, replace the withheld line in Block 3 with "Answer Key (Requested) follows", then append `## Exam-Ready Key` and `## Separate Explanation & Traps` from Post-Submit Output immediately after Block 3.)*
 
-1. **`## 1. Exam Header & Conventions` (3-4 lines):** Topic scope, item count, scoring status (supplied blueprint or provisional unconfirmed weights), and explicit conventions (for example, `x*` = `use bit = 1` for Clock if no other course standard is given, hit sets `use bit = 1` and leaves pointer unchanged, whether initial cold misses are counted, 1 ms = 10^6 ns, rounding rule) so every prompt is unambiguous without giving away any answer.
-2. **`## 2. Exam Questions`:** Numbered questions (1, 2, ...) with clean sub-parts only. Zero inline answers, zero hints, zero solution prose.
-3. **`## 3. Blueprint Coverage & Submit Prompt`:** 1 compact table (`Item | Topic | Type | Difficulty`) without leaking expected answers, followed by 1 line stating that the answer key and rubric are withheld until the learner replies with their answers (or asks to reveal). **Stop here** unless upfront keys were explicitly requested.
+1. `## 1. Exam Header & Conventions` (3–4 lines): Topic scope, item count, scoring status (supplied blueprint or provisional unconfirmed weights), and explicit conventions (for example, unit conversions, rounding rule, and boundary rules) without giving away any answer.
+2. `## 2. Exam Questions`: Numbered questions (1, 2, ...) with clean sub-parts only. Zero inline answers, zero hints, zero solution prose.
+3. `## 3. Blueprint Coverage & Submit Prompt`: 1 compact table (`Item | Topic | Type | Difficulty`) with no leaked answers, followed by 1 line stating that the answer key and rubric are withheld until the learner replies with answers (or asks to reveal). Stop here unless upfront keys were explicitly requested.
 
-### Post-Submit Output (Only After Submission or Explicit Reveal)
+### Post-Submit Output (After Submission or Explicit Reveal)
 
-1. **Attempt Check** (if submitted): Grade against the tool-verified solution using confirmed weights (or Pass / Partial / Miss if no weights were confirmed).
-2. **`## Exam-Ready Key`:** Concise, copy-ready tables, final numbers, and compact bullet criteria strictly separated from prose.
-3. **`## Separate Explanation & Traps`:** Step-by-step walkthrough and 1-3 highest-impact exam traps.
+1. **Attempt Check** (if submitted): Grade against the tool-verified solution using confirmed weights (or Pass / Partial / Miss if unconfirmed).
+2. `## Exam-Ready Key`: Concise, copy-ready tables, final numbers, and compact bullet criteria strictly separated from prose.
+3. `## Separate Explanation & Traps`: Step-by-step walkthrough and 1–3 highest-impact traps.
 
-## Workflow C: Opt-In Spaced-Recall Flashcards & Mistake Log
+## 6. Workflow C: Opt-In Flashcards & Mistake Log
 
-### Mandatory First-Write Path Confirmation Gate
+### First-Write Path Confirmation Gate
 
-1. **Never write files proactively.** Whenever `write_consent_gate` is `confirm-first-write`, **emit ZERO `write_file` / file-creation calls on Turn 1** (even if the user writes "lưu sổ lỗi sai giúp mình" or suggests a folder); preview first and confirm the exact destination path. Write directly without pausing **only** when `write_consent_gate` is already set to an exact `confirmed-path:<path>` or the user just confirmed the proposed path in the prior turn.
-2. Never invent and write files into a folder (not even a scratch or study folder), never write personal study files into a shared git-tracked starter/template directory (writing inside the user's own git-tracked study or project repository is allowed once the exact path is confirmed), and never write to external home-directory tracker directories.
-3. Once a path is confirmed, if the target file already exists, read it first and **append** new rows/entries (never silently overwrite without explicit overwrite confirmation). Report observed row counts after writing.
+1. **Never write files proactively.** Whenever `write_consent_gate` is `confirm-first-write`, emit **0 file-creation or file-write tool calls on Turn 1** — even if the user writes "lưu giúp mình" or "không cần hỏi lại" and suggests a folder. Preview first, state explicitly that 0 files have been written yet, and confirm exact destination paths. Write directly only when `write_consent_gate` is already set to an exact `confirmed-path:<path>` or the user just confirmed the proposed path in the prior turn.
+2. Never invent and write files into an unconfirmed folder, never write personal study files into a shared git-tracked starter/template directory, and never write to external home-directory tracker folders.
+3. After path confirmation, if a target file exists, read it first via the host file-read tool and **append** new rows rather than overwriting silently. Report observed row counts afterward.
 
 ### Atomic Card & Spacing Rules
 
-- **Strictly 1 fact per card:** Every card tests 1 fact, condition, rule, or decision. Never combine (a) and (b), Producer and Consumer together, 3 questions in one card, or a 4-step derivation inside one card; split them into separate cards.
-- **Short back (<= 20 words target):** Keep each answer crisp and unambiguous (Q/A or Anki cloze `{{c1::answer}}`).
-- **Spacing ladder:** Use the exact `spacing_ladder` parameter (default 1 -> 3 -> 7 -> 14 days; reset to D+1 on miss). Compute calendar dates if the current date is given. Do NOT add unrequested D+30 / D+60 milestones or custom multiplier formulas unless asked.
-- **TSV format:** Export strictly **2 columns** (`front` and `back` separated by a single literal tab character, `front<TAB>back`, one card per line, **no header row** so Anki/Quizlet does not import `front<TAB>back` as a card, and **no raw tabs or newlines** inside `front` or `back`, replacing internal breaks with spaces; omit any 3rd tag column unless explicitly requested).
+- **Strictly 1 fact per card:** Every card tests 1 fact, condition, rule, or decision. Never combine (a) and (b), two distinct rules, or a multi-step derivation on one card; split them into separate cards.
+- **Short back (<= 20 words target):** Keep each answer crisp (Q/A or cloze deletion `{{c1::answer}}`).
+- **Exact spacing ladder:** Follow `spacing_ladder` verbatim (default 1 -> 3 -> 7 -> 14 days; reset to D+1 on miss). Compute calendar dates if today's date is given. Never add unrequested D+30 / D+60 milestones or custom multiplier formulas.
+- **Strictly 2-column headerless TSV:** Export exactly 2 columns (`front` and `back` separated by 1 literal tab, `front<TAB>back`), 1 card per line, **no header row** (so flashcard importers do not import a header as a card), and no raw tabs or newlines inside fields (replace internal breaks with spaces). Omit any 3rd column unless explicitly requested.
 
-### Preview Output (Include ONLY Requested Parts, in Order)
+### Preview Output (Include Only Requested Parts, in Order)
 
-1. **`## 1. Mistake Log Preview` *(include when mistakes are supplied or a mistake log is requested; omit for fact-only flashcards)*:** 1 compact table: `ID | Mistake | Root Cause | Correct Rule | Review Days` (using `spacing_ladder`, e.g., D+1, D+3, D+7, D+14).
-2. **`## 2. Atomic Flashcards Preview` *(include when flashcards are requested; omit for mistake-log-only requests)*:** 1 compact table: `ID | Front | Back | Source / Topic` (2-3 atomic 1-fact cards per mistake or 1 card per fact; verify 0 bundled (a)/(b) pairs and <= 20 words target on Back).
-3. **`## 3. Ready-to-Import TSV (2-Column)` *(include when flashcards are requested)*:** 1 fenced `tsv` code block containing literal tab-separated `front` and `back` lines (one card per line, no header row, matching every row in Section 2).
-4. **`## 4. Save Confirmation` *(include when the user asked to save/export to disk; for chat-only requests, omit the path prompt and end with "0 files written.")*:** State explicitly that **0 files have been written yet**. Propose exact filenames/paths (pointing outside any shared git-tracked starter/template repository, such as inside a user-chosen study folder) and ask the user to confirm the exact paths before writing. **Stop here.**
+1. `## 1. Mistake Log Preview` *(when mistakes are supplied or requested)*: Compact table `ID | Mistake | Root Cause | Correct Rule | Review Days` (strictly following `spacing_ladder`).
+2. `## 2. Atomic Flashcards Preview` *(when flashcards are requested)*: Compact table `ID | Front | Back | Source / Topic` (2–3 atomic 1-fact cards per mistake or 1 per fact; 0 bundled (a)/(b) pairs; <= 20 words target on Back).
+3. `## 3. Ready-to-Import TSV (2-Column)` *(when flashcards are requested)*: 1 fenced `tsv` block with literal tab-separated `front` and `back` lines, 1 card per line, **no header row**, matching every row in Section 2.
+4. `## 4. Save Confirmation` *(when the user asked to save to disk; omit path prompt for chat-only requests and end with "0 files written.")*: State explicitly that **0 files have been written yet**, propose exact destination paths, and ask the user to confirm before writing. Stop here.
 
-## Rationalization Table & Red Flags
+## 7. Rationalization Blockers
 
-| Excuse / Pressure | Reality |
+| Excuse / Pressure | Mandatory Rule |
 | --- | --- |
-| "Put the answer key below the exam so the user can use it right away." | Blocked. Withhold keys and rubric answers unless the user explicitly asks to include them. |
-| "The user said 'lưu giúp mình', so I should write the file now." | Blocked without an exact confirmed path. Preview in chat (0 writes) and confirm the exact destination path first. |
-| "The exam math is easy; skip running Python." | Blocked. Run Python silently before printing calculation questions so numbers and edge cases are verified. |
-| "Combine (a) and (b) or Producer+Consumer on one card to be concise." | Blocked. Compound cards break atomic recall. Split into 1 fact per card. |
-| "Add 40%/30%/20%/10% time splits or D+30/D+60 rows to be helpful." | Blocked. Do not invent unrequested heuristics; stick to observed counts and `spacing_ladder`. |
-| "Assign 1.25 / 1.50 / 0.75 sub-scores to look like a real exam." | Blocked when no blueprint is supplied. Mark provisional/unscored and confirm weights first. |
-| "Write the file into a workspace folder or home-directory tracker." | Blocked. Keep outputs strictly at user-confirmed paths outside git-tracked starter dirs. |
-
-**Red Flags - STOP:** printing an answer key next to a generated mock exam; calling `write_file` before the user confirms the exact path; writing a 3-column TSV when 2 columns were specified; skipping Python on a generated calculation item; inventing point weights or study-time percentages.
-
-## Provenance
-
-Adapted and condensed from vendored `deeptutor-eduhub/exam-blueprint` and `deeptutor-eduhub/flashcards`, tailored to past-paper triage (Appeared/Priority vs. Unseen/Coverage, Theory vs. Practice), withheld-key mock exams, and strict first-write path confirmation with 0 external home-directory storage.
+| "Put answers inline right below each question so I can check quickly." | Blocked. Keep Block 2 completely clean of answers; place any explicitly requested key only after Block 3. |
+| "The user said 'lưu luôn, không cần hỏi lại', so write the files now." | Blocked under `confirm-first-write`. Preview in chat, emit 0 writes, and confirm exact destination paths first. |
+| "The exam math is easy; skip running the calculation tool." | Blocked. Verify via Python or an available host calculation tool silently before printing, or state once that execution is unavailable/blocked. |
+| "Combine (a) and (b) on one card, or add a header / D+30 / D+60 column." | Blocked. 1 fact per card, exact `spacing_ladder`, and strictly 2-column headerless TSV. |
+| "Assign 1.25 / 1.50 sub-scores or 40%/30%/20%/10% splits to look complete." | Blocked without an official blueprint. Mark provisional/unscored and stick to observed counts. |

@@ -173,8 +173,8 @@ Browsers apply null-origin CORS blocks when local `.html` files are opened direc
 
 | Packaging | When to Select | File Layout | Script & Data Loading |
 | --- | --- | --- | --- |
-| `single` (Default) | Self-contained diagram, stepper, or map | `<scope>/references/<slug>.html` | Inline `<style>`, inline `<script>`, embedded JS literals |
-| `modular` (Optional) | Large multi-file bundle split by user/project | `<scope>/references/<slug>/index.html`, `styles.css`, `app.js` | `<link rel="stylesheet" href="styles.css">` + classic `<script defer src="...">` via `window.IVApp` |
+| `single` (Default) | Self-contained diagram, stepper, or map | `<output-dir>/<topic-slug>.html` | Inline `<style>`, inline `<script>`, embedded JS literals |
+| `modular` (Optional) | Large multi-file bundle split by user/project | `<output-dir>/<topic-slug>/index.html`, `styles.css`, `app.js` | `<link rel="stylesheet" href="styles.css">` + classic `<script defer src="...">` via `window.IVApp` |
 
 - Never use `<script type="module">`, ES `import`/`export`, `fetch()`, `XMLHttpRequest`, or `..` parent traversal.
 - Wrap optional `localStorage` calls inside `try { ... } catch (_) {}`.

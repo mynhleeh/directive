@@ -1,7 +1,7 @@
 ---
 name: agents-index
 description: "Catalog of maintained and archived agent definitions under instructions/agents/. Read to choose an agent and find its full definition."
-version: 2.2.0
+version: 2.2.1
 tags: [agents, index, tiers, lifecycle, orchestration, capabilities]
 metadata:
   author: "directive"
@@ -42,9 +42,9 @@ The following skill families and rules are references for adapting these agents 
 
 | Agent | Skill families | Rule references |
 | --- | --- | --- |
-| `cv-architect` | [`active/`](../skills/active/), `humanizer/`, `anthropics/`, `superpowers/`, `Auto-Empirical-Research-Skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`technical-writing-principles`](../rules/active/technical-writing-principles.rule.md), [`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md) |
+| `cv-architect` | [`active/`](../skills/active/), `humanizer/`, `anthropics/`, `superpowers/`, `Auto-Empirical-Research-Skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md) |
 | `academic-mentor` (archived) | [`active/`](../skills/active/), `superpowers/`, `scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md) |
-| `omni` (archived) | [`active/`](../skills/active/), `superpowers/`, `andrej-karpathy/`, `humanizer/`, `anthropics/`, `diagram-skills-package/`, `scientific-agent-skills/`, `ui-ux-pro-max-skill/`, `reuseforge-standalone-bundle-v1.0.0/`, `orca/`, `ppt-master/`, `AI-Research-SKILLs/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md), [`task-workflow-and-construction`](../rules/active/task-workflow-and-construction.rule.md), [`clean-engineering-and-testing`](../rules/active/clean-engineering-and-testing.rule.md), [`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md), [`file-folder-organization`](../rules/active/file-folder-organization.rule.md), [`technical-writing-principles`](../rules/active/technical-writing-principles.rule.md) |
+| `omni` (archived) | [`active/`](../skills/active/), `superpowers/`, `andrej-karpathy/`, `humanizer/`, `anthropics/`, `diagram-skills-package/`, `scientific-agent-skills/`, `ui-ux-pro-max-skill/`, `reuseforge-standalone-bundle-v1.0.0/`, `orca/`, `ppt-master/`, `AI-Research-SKILLs/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md), [`task-workflow-and-construction`](../rules/active/task-workflow-and-construction.rule.md), [`clean-engineering-and-testing`](../rules/active/clean-engineering-and-testing.rule.md), [`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md), [`file-folder-organization`](../rules/active/file-folder-organization.rule.md), [`technical-writing-principles`](../rules/archive/technical-writing-principles.rule.md) |
 
 Archived references describe historical setups; they do not make them active choices.
 

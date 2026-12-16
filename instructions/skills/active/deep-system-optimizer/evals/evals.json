@@ -18,7 +18,7 @@
       "id": 2,
       "name": "agent-workspace-governance-audit",
       "prompt": "Đốt token rảnh để rà soát toàn bộ hệ thống .agents và rules trong thư mục workspace này (chỉ đọc), tự xử lý các phân vân kiến trúc mà không dừng hỏi user, dùng thêm subagent nếu đủ cụm, và xuất ra phương án tối ưu dễ đọc lại sau.",
-      "expected_output": "Autonomous Wave 0-4 run under 3-condition charter waiver with 0 interactive pauses or forged approvals; conditional disjoint subagent dispatches logged to logs/subagents.jsonl; domain classified as agent-workspace; unresolved architectural choices documented in reports/decisions-and-assumptions.md; verify-readonly passes.",
+      "expected_output": "Autonomous Wave 0-4 run under 3-condition autonomous read-only precondition with 0 interactive pauses or forged approvals; conditional disjoint subagent dispatches logged to logs/subagents.jsonl; domain classified as agent-workspace; unresolved architectural choices documented in reports/decisions-and-assumptions.md; verify-readonly passes.",
       "files": [],
       "assertions": [
         "Zero interactive user-question tool calls and zero forged 'User approved' claims",
