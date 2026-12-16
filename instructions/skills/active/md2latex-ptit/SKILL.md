@@ -10,6 +10,14 @@ description: "Use when converting single-file or multi-file Markdown reports in 
 
 Use the deterministic toolchain bundled in this skill (`scripts/build-report.py`, `scripts/report-prep.lua`, `assets/templates/`, and `assets/presets/`) relative to `<SKILL_DIR>`.
 
+## When to Activate
+
+Activate when converting single-file or multi-file Markdown reports in English or Vietnamese to LaTeX or PDF, configuring LuaLaTeX, XeLaTeX, or pdfLaTeX templates and PTIT covers, or fixing broken Pandoc lists, wide tables, identifiers, Mermaid blocks, citations, and TeX logs.
+
+**Do NOT activate for:**
+
+- Office document conversion (DOCX/XLSX/PPTX), LaTeX posters (`latex-posters`), journal venue templates (`venue-templates`), or slide decks (`scientific-slides`).
+
 ## 1. Interactive Inspection & Adaptive Workflow
 
 Always inspect first, let the user choose open formatting trade-offs, and adapt `build-report.py` flags dynamically to fit the document and target output:
@@ -68,16 +76,7 @@ python <SKILL_DIR>/scripts/build-report.py build <input.md | --dir ...> \
 | Inline `[@key]` citations found (`inline_cite_count > 0`) | `--bibliography <path> --citeproc` | `--biblatex` (`biber`), `--natbib` (`bibtex`), custom `--csl` |
 | Custom branding, fonts, or PTIT member roles | `--var mainfont=... --var show-member-role=true --var accent-color-rgb=...` | Starter YAML preset copied from `assets/presets/defaults-*.yaml` |
 
-## 3. Reference Guides & Starter Presets
-
-| Domain Topic | Reference Guide |
-| --- | --- |
-| Engine matrix (`lualatex`/`xelatex`/`pdflatex`), `fontspec` fallbacks, MiKTeX format rebuilds | [engine-selection-and-fonts.md](references/engine-selection-and-fonts.md) |
-| Lua filter keys (`prep.*`), adaptive tables, `<br>` cells, `{.landscape}`, GFM callouts | [lua-prep-and-tables.md](references/lua-prep-and-tables.md) |
-| Multi-file `assemble` flags and `--citeproc` vs `--biblatex` vs `--natbib` | [citations-and-multifile.md](references/citations-and-multifile.md) |
-| PTIT covers (`boxed`/`minimal`/`none`), CLI `--var`/`--meta` overrides, log audit rubric | [ptit-cover-and-templates.md](references/ptit-cover-and-templates.md) |
-
-## 4. Rationalization Table & Red Flags
+## 3. Rationalization Table & Red Flags
 
 | Excuse Heard Under Pressure | Reality & Required Action |
 | --- | --- |
@@ -87,3 +86,12 @@ python <SKILL_DIR>/scripts/build-report.py build <input.md | --dir ...> \
 | "Patch strings directly inside generated `.tex` or delete `# 1.` in source Markdown manually." | Fix root causes via Markdown assets, `--var`/`--meta`/`--prep` flags, or `report-prep.lua` (`--no-strip-heading-numbers` if manual numbers should stay). |
 
 **Red Flags — STOP and Re-Align:** Running `build` without inspecting Markdown or confirming open layout choices; hardcoding `--cover-style boxed --toc` on short notes; invoking bare `pandoc` outside `build-report.py`; ignoring non-zero `audit-log` defects.
+
+## 4. Reference Guides & Starter Presets
+
+| Domain Topic | Reference Guide |
+| --- | --- |
+| Engine matrix (`lualatex`/`xelatex`/`pdflatex`), `fontspec` fallbacks, MiKTeX format rebuilds | [engine-selection-and-fonts.md](references/engine-selection-and-fonts.md) |
+| Lua filter keys (`prep.*`), adaptive tables, `<br>` cells, `{.landscape}`, GFM callouts | [lua-prep-and-tables.md](references/lua-prep-and-tables.md) |
+| Multi-file `assemble` flags and `--citeproc` vs `--biblatex` vs `--natbib` | [citations-and-multifile.md](references/citations-and-multifile.md) |
+| PTIT covers (`boxed`/`minimal`/`none`), CLI `--var`/`--meta` overrides, log audit rubric | [ptit-cover-and-templates.md](references/ptit-cover-and-templates.md) |

@@ -23,8 +23,8 @@ This guide helps you choose between **LuaLaTeX**, **XeLaTeX**, and **pdfLaTeX** 
 
 In `assets/templates/report-unicode.tex`, `fontspec` resolves fonts gracefully via `\IfFontExistsTF`:
 
-- **Body serif (`mainfont`)**: `Times New Roman` -> `TeX Gyre Termes` -> `Latin Modern Roman`.
-- **Monospace (`monofont`)**: `Consolas` -> `DejaVu Sans Mono` -> `Latin Modern Mono`.
+- **Body serif (`mainfont`):** `Times New Roman` -> `TeX Gyre Termes` -> `Latin Modern Roman`.
+- **Monospace (`monofont`):** `Consolas` -> `DejaVu Sans Mono` -> `Latin Modern Mono`.
 
 Override either font cleanly in YAML frontmatter or defaults files without editing the template:
 

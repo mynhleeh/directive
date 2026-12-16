@@ -9,7 +9,7 @@ Configure filter behavior under YAML frontmatter `prep:` or JSON `--metadata-fil
 | Option | Type | Default | Behavior |
 | --- | --- | --- | --- |
 | `prep.strip-cover` | string | `none` | `none`, `before-first-h1`, or `first-h1-cover` |
-| `prep.strip-heading-numbers` | bool | `true` | Removes manual prefixes (1., 1.1, `A.1`, `Appendix A:`, `Phụ lục B:`) |
+| `prep.strip-heading-numbers` | bool | `true` | Removes manual prefixes (for example, `# 1.`, `## 1.1`, `## A.1` at any heading level); level-1 `# Appendix A: Title` / `# Phụ lục B: Title` strip even when `false` (when followed by a title, before `first-h1-cover` promotion) |
 | `prep.code-listings` | bool | `true` | Renders code fences using `listings` `\begin{lstlisting}` |
 | `prep.code-verbatim` | bool | `false` | Drops `[language=...]` on `listings`, or uses `fvextra` `Verbatim` when `code-listings: false` |
 | `prep.prefer-vector-pdf` | bool | `true` | Swaps `.png`/`.jpg`/`.webp` images to sibling `.pdf` if present on disk |

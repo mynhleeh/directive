@@ -37,11 +37,11 @@ Activate when the user requests creating, restructuring, or auditing:
 8. DOC-8: Operational Runbook / Standard Operating Procedure (SOP).
 - Keywords: "SRS", "PRD", "SDD", "design doc", "ADR", "RFC", "benchmark report", "postmortem", "RCA", "API spec", "runbook", "SOP", "Diataxis", "POLA".
 
-Do NOT activate for:
+**Do NOT activate for**:
 - Standalone prose de-AI, tone humanizing, or watermark/metadata scrubbing -> delegate to `humanizer` or `de-aigc-skills`.
 - Generic collaborative context gathering or fresh-reader testing without engineering archetype governance -> delegate to `doc-coauthoring`.
 - Standalone diagram syntax, PlantUML/D2/BPMN rendering, or scientific Markdown styling -> delegate to `markdown-mermaid-writing` or specialized diagram skills (`diagram-skills`, `mermaid-diagram`, `mermaid-architect-guide`, `plantuml-guide`, `excalidraw-diagram-guide`).
-- Coding-oriented EARS feature workflows (`spec/intent.md -> tasks.md`) -> delegate to `sdd`.
+- Coding-oriented EARS feature workflows (`spec/intent.md` -> `tasks.md`) -> delegate to `sdd`.
 - Application source coding or runtime debugging.
 
 ## Overview
@@ -148,7 +148,7 @@ All transfer computations MUST use exact base-10 arithmetic (`0` rounding drift)
 | "Leadership wants a persuasive ADR without downsides and 1 diagram with all 12 services." | Hiding trade-offs and breaking points invalidates the ADR. Split diagrams into <= 9-node tiers and publish >= 3 trade-off axes + saturation limits. |
 | "ChatOps incident Runbook must be short, so skip verification/rollback and explain WAL for juniors." | Unverified destructive commands cause cascading outages, and theory slows triage. Keep stdout checks + rollback; drop theory essays from DOC-8. |
 
-**Red Flags (STOP and fix before output):** code/exception/SQL names in DOC-1 SRS; `UC01`/`FR01` flat IDs; "Manage X" headings; > 9 nodes in one diagram; ADR/SDD/RFC lacking breaking point or >= 2 rejected options; DOC-8 Runbook lacking verification or destructive-step rollback; fabricated SLO numbers; running an internal multi-agent prose de-AI loop instead of delegating to `humanizer` / `de-aigc-skills`.
+**Red Flags (STOP and fix before output)**: code/exception/SQL names in DOC-1 SRS; `UC01`/`FR01` flat IDs; "Manage X" headings; > 9 nodes in one diagram; ADR/SDD/RFC lacking breaking point or >= 2 rejected options; DOC-8 Runbook lacking verification or destructive-step rollback; fabricated SLO numbers; running an internal multi-agent prose de-AI loop instead of delegating to `humanizer` / `de-aigc-skills`.
 
 ## References
 
