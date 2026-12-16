@@ -18,6 +18,12 @@ canvas-fonts/
 docs/superpowers/
 
 # Local agent configuration
-.agents/skills/
+.agents/skills/*
+!.agents/skills/agent-workspaces/
+!.agents/skills/directive-research/
+
 .agents/worktrees/
-.opencode/skills/
+
+.opencode/skills/*
+!.opencode/skills/agent-workspaces/
+!.opencode/skills/directive-research/

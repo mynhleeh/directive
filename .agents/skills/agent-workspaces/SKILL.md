@@ -1,0 +1,62 @@
+---
+name: agent-workspaces
+description: "Use when inspecting, designing, creating, updating, bootstrapping, or archiving agent configuration in the Directive repository or a named target workspace."
+version: 2.0.0
+tags: [directive, agents, rules, skills, workspace-lifecycle, archive]
+---
+
+# Directive Workspace Agent Lifecycle
+
+## Purpose
+
+Use this skill for lifecycle work on agent configurations. It is tailored to Directive's modular resource library, catalogs, native stores, and mirror conventions. Ordinary research belongs to `directive-research`; use both only when a lifecycle task also needs a separate research deliverable.
+
+## Resource Model
+
+Treat each resource according to its role:
+
+| Resource | Directive role |
+| --- | --- |
+| Agents | Persona contracts and routing |
+| Rules | Scoped governance with declared activation |
+| Skills | Task workflows and domain procedures |
+| References | Evidence and detailed lookup sources |
+| Helpers | Deterministic validation or repeatable transformations |
+
+Discover canonical sources and owning indexes from the repository entry documentation. Directive's agent and rule sources are in `.agents/`; shared skills are cataloged under `instructions/skills/`; Directive-specific skills use `.agents/skills/` with corresponding `.opencode/skills/` mirrors. A catalog entry or file's presence does not prove runtime activation.
+
+## Inspect and Design
+
+1. Confirm whether the target is this Directive repository or another explicitly named workspace. Ask for a path if the target is unclear.
+2. Inspect the target root, entry documents, native agent stores, resource inventories, catalogs, and dependency links. Read governing sources fully.
+3. Classify each candidate as canonical, mirror, shared reference, workspace-specific resource, or external source. Preserve rule triggers and harness-specific declarations.
+4. Recommend the smallest set of agents, rules, skills, and helpers that cover distinct responsibilities. Prefer composition through references and declared interfaces over duplicated instructions.
+5. Present destination paths, source ownership, proposed resources, exact write/delete scope, verification, and unverified runtime behavior. Wait for approval before changing native configuration.
+
+## Implement and Verify
+
+1. Change only approved files and preserve unrelated work.
+2. Keep target source read-only during inspection. Before writes, require approval for the exact target and change scope.
+3. Keep corresponding source and mirror bodies aligned. Preserve native frontmatter and activation semantics.
+4. Update only the owning catalog, using its documented generator. Inspect the generated diff and stop if unrelated drift appears.
+5. Verify source/mirror parity, links, catalog entries, path and trigger semantics, tests, and formatting. Report static declarations separately from behavior exercised in the runtime.
+
+## Bootstrap
+
+Bootstrap only when explicitly requested for a named harness and target. Verify current official documentation for discovery paths, formats, permissions, and activation. Check declared tools against the observed runtime inventory. Do not create uncertain files or delete out-of-scope configuration. A successful write is not evidence that the harness loaded it.
+
+## Archive
+
+Keep target sources read-only while inspecting and classifying them. Identify the approved destination and classify skills as shared catalog resources, promotion candidates, or workspace-coupled resources. Reference shared skills rather than copying their folders. Present the archive map, catalog changes, and live-copy retirement scope; wait for approval before copying, moving, registering, or deleting. Verify archived content and hashes or parity after approval.
+
+## Coordination
+
+Use agents to route work, rules to govern applicable behavior, skills to execute specialized workflows, references to ground claims, and helpers for deterministic checks. Read each selected resource before relying on it. Do not flatten these formats into a single prompt or silently promote one resource type into another. When work spans formats, maintain traceability between the approved decision, affected sources, mirrors, catalogs, and checks.
+
+## Common Failures
+
+- Treating a mirror as canonical: verify ownership before editing.
+- Copying shared skills into a workspace bundle: record their source references.
+- Treating a file or index entry as proof of activation: run a bounded native check or state that activation remains unverified.
+- Combining unrelated resource changes: group by one approved decision and verify each group.
+- Archiving before approval: provide the read-only map first.
