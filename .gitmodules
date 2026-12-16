@@ -13,9 +13,6 @@
 [submodule "instructions/skills/external/ui-ux-pro-max-skill"]
 	path = instructions/skills/external/ui-ux-pro-max-skill
 	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
-[submodule "instructions/skills/external/orca"]
-	path = instructions/skills/external/orca
-	url = https://github.com/stablyai/orca.git
 [submodule "instructions/skills/external/humanizer"]
 	path = instructions/skills/external/humanizer
 	url = https://github.com/blader/humanizer.git

@@ -53,14 +53,6 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "notes": "Standalone skill",
         "rel_path": "external/humanizer/",
     },
-    "orca": {
-        "focus": "Orca CLI, worktrees, Linear/Jira tickets, orchestration",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "Skills under `skills/` and `resources/`",
-        "rel_path": "external/orca/",
-    },
     "ppt-master": {
         "focus": "Native editable PPTX generation, templates, and SVG-to-DrawingML workflows",
         "tier": 3,
