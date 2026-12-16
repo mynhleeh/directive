@@ -171,6 +171,7 @@ class TestCheckInvariant(unittest.TestCase):
             ("Use `'text'` here.\n", "Use 'text' here.\n"),
             ('Use `"text"` here.\n', "Use text here.\n"),
             ('Use `"text"` here.\n', "Use *text* here.\n"),
+            ('Set `"none"` here.\n', "Set `none` here.\n"),
             ("* one\n+ two\n", "- one\n- two\n"),
             ("1. a\n    - sub\n3. b\n", "1. a\n   - sub\n2. b\n"),
             ("## Title ##\n", "## Title\n"),

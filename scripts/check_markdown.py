@@ -454,7 +454,7 @@ def _span_alts(content: str, is_table: bool) -> list[str]:
         alts.update({f"`{esc}`", esc})
     if DOUBLE_QUOTE_RE.fullmatch(content):
         inner = content[1:-1]
-        alts.update({inner, f'"{inner}"', f"'{inner}'", f"*{inner}*", f"**{inner}**"})
+        alts.update({inner, f"`{inner}`", f'"{inner}"', f"'{inner}'", f"*{inner}*", f"**{inner}**"})
     return sorted(alts, key=len, reverse=True)
 
 
