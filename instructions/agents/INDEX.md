@@ -1,7 +1,7 @@
 ---
 name: agents-index
 description: "Catalog of maintained and archived agent definitions under instructions/agents/. Read to choose an agent and find its full definition."
-version: 2.1.0
+version: 2.2.0
 tags: [agents, index, tiers, lifecycle, orchestration, capabilities]
 metadata:
   author: "directive"
@@ -16,8 +16,8 @@ Find an agent by what it does, then read its full definition before using or ada
 
 | State | Use | Tier | Agents |
 | --- | --- | --- | --- |
-| [`active/`](active/) | Maintained definitions for matching tasks | Tier 5 | 2 |
-| [`archive/`](archive/) | Retired definitions for historical reference | Tier 6 | 1 |
+| [`active/`](active/) | Maintained definitions for matching tasks | Tier 5 | 1 |
+| [`archive/`](archive/) | Retired definitions for historical reference | Tier 6 | 2 |
 
 A definition's presence here does not select the agent or prove that a harness has loaded it.
 
@@ -25,15 +25,15 @@ A definition's presence here does not select the agent or prove that a harness h
 
 | Agent | Purpose |
 | --- | --- |
-| [`academic-mentor`](active/academic-mentor/agent.md) | Teaches IT and CS topics, runs practice or mock defenses, reviews study work, and guides exercises or projects. |
 | [`cv-architect`](active/cv-architect/agent.md) | Creates and revises evidence-based CV, resume, and technical portfolio content for a target role. |
 
-These are reusable definitions, not agents deployed as this repository's default.
+This is a reusable definition, not an agent deployed as this repository's default.
 
 ## Archived Agents
 
 | Agent | Historical purpose |
 | --- | --- |
+| [`academic-mentor`](archive/academic-mentor/agent.md) | Former monolithic IT/CS tutoring agent. Retired after decomposing its workflows into standalone `academy`-domain skills and the `workspaces/active/academy/` workspace configuration. |
 | [`omni`](archive/omni/agent.md) | Former general-purpose agent for coordinating skills and complex tasks. Retained for reference, not active setup. |
 
 ## Setup References
@@ -42,11 +42,11 @@ The following skill families and rules are references for adapting these agents 
 
 | Agent | Skill families | Rule references |
 | --- | --- | --- |
-| `academic-mentor` | [`active/`](../skills/active/), `superpowers/`, `scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md) |
 | `cv-architect` | [`active/`](../skills/active/), `humanizer/`, `anthropics/`, `superpowers/`, `Auto-Empirical-Research-Skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`technical-writing-principles`](../rules/active/technical-writing-principles.rule.md), [`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md) |
+| `academic-mentor` (archived) | [`active/`](../skills/active/), `superpowers/`, `scientific-agent-skills/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md) |
 | `omni` (archived) | [`active/`](../skills/active/), `superpowers/`, `andrej-karpathy/`, `humanizer/`, `anthropics/`, `diagram-skills-package/`, `scientific-agent-skills/`, `ui-ux-pro-max-skill/`, `reuseforge-standalone-bundle-v1.0.0/`, `orca/`, `ppt-master/`, `AI-Research-SKILLs/` | [`core-collaboration-charter`](../rules/active/core-collaboration-charter.rule.md), [`knowledge-grounding-and-citation`](../rules/active/knowledge-grounding-and-citation.rule.md), [`task-workflow-and-construction`](../rules/active/task-workflow-and-construction.rule.md), [`clean-engineering-and-testing`](../rules/active/clean-engineering-and-testing.rule.md), [`markdown-formatting-and-layout`](../rules/active/markdown-formatting-and-layout.rule.md), [`file-folder-organization`](../rules/active/file-folder-organization.rule.md), [`technical-writing-principles`](../rules/active/technical-writing-principles.rule.md) |
 
-The `omni` references describe its historical setup; they do not make it an active choice.
+Archived references describe historical setups; they do not make them active choices.
 
 ## Maintenance Rules
 
