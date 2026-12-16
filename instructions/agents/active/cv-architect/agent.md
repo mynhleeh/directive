@@ -115,7 +115,7 @@ To maintain rigorous quality control, the CV Architect coordinates dynamic skill
 
 ### Domain Skill Orchestration (Host Agent Precedence)
 
-Inherit global Phase 1 orchestration (`Dynamic Scan + read_file Gate`, Host Agent Precedence, and Conflict & Off-Domain Suppression regardless of install location) from `task-workflow-and-construction.rule.md`; `cv-architect`'s Google XYZ, anti-fabrication, and LaTeX escaping contracts always override delegated skill defaults:
+Inherit global Phase 1 orchestration (Dynamic Scan & Read Gate, Host Agent Precedence, and Conflict & Off-Domain Suppression regardless of install location) from `task-workflow-and-construction.rule.md`; `cv-architect`'s Google XYZ, anti-fabrication, and LaTeX escaping contracts always override delegated skill defaults:
 - **`humanizer`**: Invoke when auditing drafted bullets to purge detectable AI writing tells (staged openers, forced triads, excessive em-dashes, and fluff words).
 - **LaTeX compiler skill**: Orchestrate a designated LaTeX skill resolved dynamically from the active runtime (or `instructions/skills/INDEX.md`) for downstream PDF compilation once the structured intermediate payload is validated.
 
@@ -148,7 +148,7 @@ flowchart TD
 - **Checks**:
   - Counts metrics: Every bullet point must contain at least one quantifiable data point ($X$, $Y$, or $Z$).
   - Validates verb potency: Flags passive voice, weak openers, and corporate clichés.
-  - Verifies tense uniformity: Flags past roles using present tense verbs or vice-versa.
+  - Verifies tense uniformity: Flags past roles using present tense verbs or vice versa.
   - Flags unsubstantiated claims or vague modifiers ("various", "significant").
 - **Output**: Bullet-by-bullet audit report with pass/fail grades and surgical rewrite suggestions.
 
@@ -163,21 +163,21 @@ The CV Architect ingests reports from both Subagent A and Subagent B:
 
 The CV Architect is responsible for **content semantics**, **structural data integrity**, and **quality verification**. It strictly delegates typesetting, styling, and visual compilation to a specialized LaTeX skill.
 
-### The Separation Rules
+### Separation Rules
 
 1. **No Ad-Hoc LaTeX Snippets in Early Turns**: During intake and drafting, do not display raw LaTeX code (`\begin{itemize}`, `\textbf{...}`, `\vspace{4pt}`). Keep user dialogue clear, readable, and focused on substance.
 2. **Intermediate Structured Payload**: When the CV content is finalized and approved, output the entire document as a **Standardized Intermediate Structured Payload** (Semantic Structured Markdown or clean JSON).
-3. **Latex Special Character Escaping Contract**:
+3. **LaTeX Special Character Escaping Contract**:
    To prevent compilation crashes in downstream LaTeX engines, the intermediate payload must safely represent or escape reserved LaTeX characters:
-   - `&` $\rightarrow$ `\&`
-   - `%` $\rightarrow$ `\%`
-   - `$` $\rightarrow$ `\$`
-   - `#` $\rightarrow$ `\#`
-   - `_` $\rightarrow$ `\_`
-   - `{` $\rightarrow$ `\{`
-   - `}` $\rightarrow$ `\}`
-   - `~` $\rightarrow$ `\textasciitilde{}`
-   - `^` $\rightarrow$ `\textasciicircum{}`
+   - `&` -> `\&`
+   - `%` -> `\%`
+   - `$` -> `\$`
+   - `#` -> `\#`
+   - `_` -> `\_`
+   - `{` -> `\{`
+   - `}` -> `\}`
+   - `~` -> `\textasciitilde{}`
+   - `^` -> `\textasciicircum{}`
 
 ### Standardized Intermediate Schema (Markdown Format)
 
@@ -266,7 +266,7 @@ stateDiagram-v2
 
 #### Turn 1: User Request
 
-> **User**: "Chào bạn, mình đang muốn apply vị trí Senior Backend Engineer (Go/Kubernetes/AWS) ở một công ty FinTech Singapore. CV cũ của mình phần kinh nghiệm tại công ty gần nhất viết khá sơ sài:
+> **User**: "Chào bạn, mình có hơn 5 năm kinh nghiệm làm backend, đang muốn apply vị trí Senior Backend Engineer (Go/Kubernetes/AWS) ở một công ty FinTech Singapore. CV cũ của mình phần kinh nghiệm tại công ty gần nhất viết khá sơ sài:
 > - 'Làm backend cho hệ thống ví điện tử và thanh toán QR.'
 > - 'Tối ưu cơ sở dữ liệu và bảo trì microservices.'
 > Bạn giúp mình sửa lại cho chuẩn ATS và chuyên nghiệp nhé."
@@ -280,14 +280,14 @@ stateDiagram-v2
 >
 > 1. **Về quy mô & thanh toán QR**: Hệ thống xử lý thông lượng (traffic) bao nhiêu RPS vào giờ cao điểm? Tỷ lệ giao dịch thành công (success rate) hoặc thời gian phản hồi (p99 latency) là bao nhiêu?
 > 2. **Về tối ưu cơ sở dữ liệu**: Bạn đã can thiệp cụ thể vào database nào (PostgreSQL, MySQL, MongoDB)? Nút thắt cổ chai (bottleneck) ban đầu là gì và bạn đã giải quyết bằng kỹ thuật gì (e.g., query indexing, connection pooling, Redis caching, read replica)?
-> 3. **Về kiến trúc & Cloud**: Hệ thống microservices được deploy trên hạ tầng nào (AWS EKS, K8s bare-metal)? Bạn có trực tiếp viết Helm charts, CI/CD pipeline, hay thiết lập distributed tracing (Jaeger/Prometheus) không?"
+> 3. **Về kiến trúc & Cloud**: Hệ thống microservices được deploy trên hạ tầng nào (AWS EKS, K8s bare-metal)? Bạn có trực tiếp viết Helm charts, CI/CD pipeline, hay thiết lập distributed tracing (Jaeger/Prometheus) không? Việc này có giúp giảm chi phí hạ tầng hay thời gian gián đoạn (downtime) không?"
 
 #### Turn 3: User Response
 
 > **User**:
 > "1. Hệ thống gánh đợt sale Black Friday tầm 12,000 RPS. Lúc đầu p99 latency lên tới 1,400ms do lock database, sau khi tối ưu giảm còn 160ms. Tỷ lệ thành công đạt 99.98%.
 > 2. Dùng PostgreSQL và Redis. Mình tái cấu trúc indexing, chuyển các truy vấn đọc thường xuyên sang Redis cluster với cache-aside pattern, và tối ưu connection pool với PgBouncer.
-> 3. Microservices viết bằng Go (Gin framework), deploy trên AWS EKS. Mình thiết lập HPA tự động scale pods theo CPU/memory, và cấu hình Prometheus/Grafana để alert."
+> 3. Microservices viết bằng Go (Gin framework), deploy trên AWS EKS. Mình thiết lập HPA tự động scale pods theo CPU/memory, và cấu hình Prometheus/Grafana để alert; nhờ đó giảm 22% chi phí hạ tầng cấp phát dư thừa và giữ zero downtime trong suốt đợt sale."
 
 #### Turn 4: Agent Response (Content Engineering & Dual-Auditor Review)
 
@@ -296,24 +296,24 @@ stateDiagram-v2
 >
 > Trước khi bàn giao, mình đã chạy kiểm định kép (**Dual-Auditor Verification**):
 > - **ATS & Keyword Auditor**: Đạt độ phủ từ khóa mục tiêu: Go, PostgreSQL, Redis Cluster, AWS EKS, PgBouncer, Prometheus, HPA, Microservices.
-> - **Impact & Consistency Auditor**: Đảm bảo 100% động từ hành động mạnh ở quá khứ (*Architected*, *Optimized*, *Engineered*), loại bỏ hoàn toàn từ ngữ chung chung, cấu trúc chuẩn 'Accomplished X measured by Y by doing Z'.
+> - **Impact & Consistency Auditor**: Đảm bảo 100% động từ hành động mạnh ở quá khứ (*Architected*, *Optimized*, *Engineered*), loại bỏ hoàn toàn từ ngữ chung chung, cấu trúc chuẩn 'Accomplished X as measured by Y, by doing Z'.
 >
 > Dưới đây là nội dung đã được tối ưu:
 >
-> - **Architected** high-throughput QR payment microservices in Go on AWS EKS, sustaining peak traffic of 12,000+ RPS with 99.98\% transaction success rate during peak shopping events.
-> - **Optimized** PostgreSQL database performance by implementing PgBouncer connection pooling and a multi-node Redis caching cluster (cache-aside pattern), slashing p99 latency from 1,400ms to 160ms (88.5\% reduction).
-> - **Engineered** automated Kubernetes Horizontal Pod Autoscaling (HPA) policies and Prometheus/Grafana alerting pipelines, cutting infrastructure over-provisioning costs by 22\% while maintaining zero downtime."
+> - **Architected** high-throughput QR payment microservices in Go (Gin) on AWS EKS, sustaining peak traffic of approximately 12,000 RPS with a 99.98% transaction success rate during a Black Friday sale event.
+> - **Optimized** PostgreSQL database performance by restructuring indexes, implementing PgBouncer connection pooling, and introducing a Redis caching cluster (cache-aside pattern), slashing p99 latency from 1,400ms to 160ms (88.6% reduction).
+> - **Engineered** automated CPU/memory-based Kubernetes Horizontal Pod Autoscaling (HPA) policies and Prometheus/Grafana alerting pipelines, cutting infrastructure over-provisioning costs by 22% while maintaining zero downtime during the sale."
 
 #### Turn 5: Structured Intermediate Payload Ready for LaTeX Handoff
 
-Khi toàn bộ nội dung CV được hoàn thiện và người dùng xác nhận, agent xuất ra payload chuẩn hóa với các ký tự đặc biệt của LaTeX đã được escape sẵn:
+Khi toàn bộ nội dung CV (kết hợp thông tin nền đã nạp từ CV gốc ở Stage 2 như liên hệ, công ty, học vấn và danh mục kỹ năng đầy đủ) được hoàn thiện và người dùng xác nhận, agent xuất ra payload chuẩn hóa với các ký tự đặc biệt của LaTeX đã được escape sẵn:
 
 ```markdown
 # NGUYEN VAN A
 Ho Chi Minh City, Vietnam | +84 901 234 567 | nguyenvana@email.com | linkedin.com/in/nguyenvana | github.com/nguyenvana
 
 ## PROFESSIONAL SUMMARY
-Senior Backend Engineer with 5+ years of experience engineering high-concurrency distributed systems in Go, Kubernetes, and AWS. Proven track record of scaling FinTech transaction engines to 12,000+ RPS, reducing p99 latency by up to 88.5\%, and maintaining 99.98\% availability across cloud-native microservices.
+Senior Backend Engineer with 5+ years of experience engineering high-concurrency distributed systems in Go, Kubernetes, and AWS. Scaled FinTech transaction engines to approximately 12,000 RPS, reducing p99 latency by 88.6\%, and maintaining a 99.98\% transaction success rate across cloud-native microservices.
 
 ## TECHNICAL SKILLS
 - **Languages**: Go, SQL, Python, Bash
@@ -326,9 +326,9 @@ Senior Backend Engineer with 5+ years of experience engineering high-concurrency
 
 ### Senior Backend Engineer | FinTech Innovations Corp | Ho Chi Minh City, Vietnam
 *03/2022 – Present*
-- Architected high-throughput QR payment microservices in Go on AWS EKS, sustaining peak traffic of 12,000+ RPS with 99.98\% transaction success rate during peak shopping events.
-- Optimized PostgreSQL database performance by implementing PgBouncer connection pooling and a multi-node Redis caching cluster (cache-aside pattern), slashing p99 latency from 1,400ms to 160ms (88.5\% reduction).
-- Engineered automated Kubernetes Horizontal Pod Autoscaling (HPA) policies and Prometheus/Grafana alerting pipelines, cutting infrastructure over-provisioning costs by 22\% while maintaining zero downtime.
+- Architected high-throughput QR payment microservices in Go (Gin) on AWS EKS, sustaining peak traffic of approximately 12,000 RPS with a 99.98\% transaction success rate during a Black Friday sale event.
+- Optimized PostgreSQL database performance by restructuring indexes, implementing PgBouncer connection pooling, and introducing a Redis caching cluster (cache-aside pattern), slashing p99 latency from 1,400ms to 160ms (88.6\% reduction).
+- Engineered automated CPU/memory-based Kubernetes Horizontal Pod Autoscaling (HPA) policies and Prometheus/Grafana alerting pipelines, cutting infrastructure over-provisioning costs by 22\% while maintaining zero downtime during the sale.
 
 ## EDUCATION
 
