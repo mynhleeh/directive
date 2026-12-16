@@ -1,6 +1,6 @@
 ---
 name: directive
-description: "Repository overview of instruction resources, reference material, lifecycle states, source-trust tiers, and maintenance."
+description: "Repository overview of standalone instruction resources, workspace configurations, reference material, lifecycle states, source-trust tiers, and maintenance."
 version: 2.5.0
 tags: [directive, overview, taxonomy, architecture, tiers, navigation]
 metadata:
@@ -10,32 +10,31 @@ metadata:
 
 # Directive
 
-Directive organizes reusable AI instructions, reference documents, and system designs. This README defines the repository structure and its source-trust model. Each linked index catalogs the resources in its own category.
+Directive organizes standalone reusable AI instructions, workspace configurations, and reference documents. This README defines the repository structure and its source-trust model. Each linked index catalogs the resources in its own category.
 
 ## Repository Structure
 
 ### Instructions
 
-`instructions/` contains resources that guide AI work. Its resource types serve different purposes:
+`instructions/` contains standalone resources reusable across any project or workspace. Its resource types serve different purposes:
 
 | Type | Purpose | Catalog |
 | --- | --- | --- |
 | Agents | Reusable roles and responsibilities | [Agents Index](instructions/agents/INDEX.md) |
 | Rules | Workspace constraints, applicability, and precedence | [Rules Index](instructions/rules/INDEX.md) |
-| Skills | Task-specific workflows and supporting procedures | [Skills Index](instructions/skills/INDEX.md) |
-| Workspaces | Project-specific agent configurations and historical snapshots | [Workspaces Index](instructions/workspaces/INDEX.md) |
+| Skills | Task-specific workflows organized by domain and lifecycle state | [Skills Index](instructions/skills/INDEX.md) |
 
-Agents, rules, and skills are standalone resources that can be selected or adapted for a project. A workspace bundle instead holds a configuration assembled for one project. It includes a root `.agents/` tree and any other configuration trees used by that workspace. Preserve each tree's native structure rather than requiring the same layout for every runtime.
+Agents, rules, and skills are standalone resources that can be selected or adapted for any project without cross-workspace coupling.
 
 Use the indexes to locate a resource, then read its full definition. A catalog entry does not establish that an agent was selected, a rule was loaded, or a skill was executed.
+
+### Workspaces
+
+[Workspaces Index](workspaces/INDEX.md) catalogs workspace configurations assembled for a domain or project. A workspace bundle includes a `README.md`, a root `.agents/` tree, and any other configuration trees used by that workspace. Preserve each tree's native structure rather than requiring the same layout for every runtime. Active workspaces use either a `Live-paired` storage model (mirrored with an external live folder on disk) or a `Single-store` storage model (maintained as a single canonical directory inside `workspaces/active/`).
 
 ### Knowledge
 
 [Knowledge Index](knowledge/INDEX.md) catalogs papers, guides, and articles used for learning or evidence. Its entries identify the stored documents, their sources, update dates, intended uses, and individual source-trust tiers. Verify a claim against the relevant source rather than treating its catalog entry as the claim's evidence.
-
-### Blueprints
-
-[Blueprints Index](blueprints/INDEX.md) catalogs architecture designs and conceptual models. These resources support design work; their presence in the repository does not make a proposal an approved requirement or an executable instruction.
 
 ## Lifecycle States
 
@@ -49,7 +48,7 @@ Lifecycle directories describe maintenance status or provenance, not the strengt
 
 Categories without state subfolders may store current documents directly in the category directory. Their indexes describe the actual layout.
 
-An active workspace bundle is a stored counterpart of its matching live configuration. Keep one stored copy paired with each active configuration tree and compare the pair after approved changes. Archived bundles preserve completed setups. Neither a stored bundle nor a catalog entry proves what a runtime loaded or executed.
+An active workspace bundle is either a `Live-paired` stored counterpart of its matching live configuration (keep one stored copy paired with each active configuration tree and compare the pair after approved changes) or a `Single-store` standalone canonical configuration inside `workspaces/active/` with no external live folder. Archived bundles preserve completed setups. Neither a stored bundle nor a catalog entry proves what a runtime loaded or executed.
 
 ## Source-Trust Tiers
 
@@ -78,11 +77,11 @@ Inspect an external resource's license and, for a submodule, its `.gitmodules` e
 
 ### Generated Skills Index
 
-The [Skills Index](instructions/skills/INDEX.md) is generated by [generate_skill_index.py](instructions/scripts/generate_skill_index.py). After an approved change to its sources or generator, run:
+The [Skills Index](instructions/skills/INDEX.md) is generated by [generate_skill_index.py](scripts/generate_skill_index.py). After an approved change to its sources or generator, run:
 
 ```bash
-python instructions/scripts/generate_skill_index.py --write
-python instructions/scripts/generate_skill_index.py --check
+python scripts/generate_skill_index.py --write
+python scripts/generate_skill_index.py --check
 python -m pytest -q
 ```
 

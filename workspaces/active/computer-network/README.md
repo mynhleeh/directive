@@ -26,7 +26,7 @@ Keep `.agents/` in sync with the live course workspace. Do not add fixed compute
 
 ## Shared skills
 
-Shared skills stay in the [shared skills catalog](../../../skills/INDEX.md). The mentor finds them when needed instead of copying skill folders here.
+Shared skills stay in the [shared skills catalog](../../../instructions/skills/INDEX.md). The mentor finds them when needed instead of copying skill folders here.
 
 | Skill family | Used for |
 | --- | --- |

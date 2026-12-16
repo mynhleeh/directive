@@ -25,7 +25,7 @@ The `.agents/` tree holds the source instructions and workflows. The `.opencode/
 
 The project-specific `second-brain-workflows` skill stays in this bundle. Shared skills belong in the Directive catalog and should not be copied here.
 
-See the [shared skills catalog](../../../skills/INDEX.md) for available shared skills.
+See the [shared skills catalog](../../../instructions/skills/INDEX.md) for available shared skills.
 
 ## Maintenance
 
