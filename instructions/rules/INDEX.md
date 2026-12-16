@@ -49,6 +49,6 @@ Archived rules are reference material. Do not include them in active rule select
 
 1. List each rule under its matching `active/` or `archive/` state. Record the correct priority for each active rule.
 2. Record source-trust tiers here: Tier 5 for active rules and Tier 6 for archived rules. Do not add tier metadata to individual `*.rule.md` files.
-3. Keep active source rules aligned with their direct `.agents/rules/` mirrors for this repository. When adapting a rule elsewhere, check that it fits the target domain; do not copy an archived or software-only rule into an unrelated active setup by default.
-4. For this repository's source rules and direct mirrors, require `trigger: always_on` or `trigger: glob` with a nonempty `globs` declaration. Validate each declaration before comparing source and mirror bodies. Do not impose this schema on a different harness without checking its format.
-5. Preserve the selected rule body and activation meaning across corresponding stores of the same configuration. A customized deployment may differ from the reusable library source.
+3. Treat rules in this catalog as standalone library standards. A workspace may select, adapt, combine, or split rules to fit its domain and harness; do not assume its native rule set must match this catalog file for file.
+4. Validate each workspace's active rule declarations and behavior against that workspace's requirements and native format. Do not impose this catalog's trigger schema on another harness without checking its format.
+5. When a workspace explicitly maintains paired source and deployed stores, verify the intended relationship for that pair. Report approved customizations and unresolved differences rather than claiming exact parity by default.

@@ -86,7 +86,7 @@ python instructions/scripts/generate_skill_index.py --check
 python -m pytest -q
 ```
 
-`pytest.ini` declares the default test paths. Install test dependencies from `instructions/scripts/requirements-test.txt` in the repository environment. A synchronized index confirms agreement with its source trees, not runtime activation.
+`pytest.ini` declares the default test paths. Install `pytest` in the repository environment with `python -m pip install "pytest>=9,<10"`. Workspace-specific configuration checks should be scoped to the workspace being changed and need not be kept as repository test files. A synchronized index confirms agreement with its source trees, not runtime activation.
 
 ### Repository Instruction Sources
 
