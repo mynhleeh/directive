@@ -1,7 +1,7 @@
 ---
 name: workspaces-index
 description: "Catalog of active workspace configurations (live-paired and single-store) and archived snapshots under workspaces/. Read to find a workspace and its README."
-version: 1.3.0
+version: 1.4.0
 tags: [workspaces, index, tiers, lifecycle, snapshots, bundles]
 metadata:
   author: "directive"
@@ -16,7 +16,7 @@ Find a workspace configuration here, then open its README for its purpose, compo
 
 | State | Use | Tier | Workspaces |
 | --- | --- | --- | --- |
-| [`active/`](active/) | Live-paired mirrors and single-store standalone workspace configurations | Tier 5 | 2 |
+| [`active/`](active/) | Live-paired mirrors and single-store standalone workspace configurations | Tier 5 | 3 |
 | [`archive/`](archive/) | Historical snapshots for reference, not active deployment defaults | Tier 6 | 4 |
 
 An active bundle is either `Live-paired` (a stored copy mirrored 1:1 with its matching live harness configuration on disk) or `Single-store` (a single canonical directory maintained directly inside `workspaces/active/` with no external live folder). Its files do not, by themselves, prove what a runtime has loaded or executed.
@@ -25,6 +25,7 @@ An active bundle is either `Live-paired` (a stored copy mirrored 1:1 with its ma
 
 | Workspace | Storage | Purpose |
 | --- | --- | --- |
+| [`academy`](active/academy/README.md) | `Single-store` | General study workspace and standalone starter configuration for creating independent subject-specific workspaces. |
 | [`computer-network`](active/computer-network/README.md) | `Live-paired` | Supports beginner-friendly Computer Networks study, English multiple-choice practice, and checked networking calculations. |
 | [`second-brain`](active/second-brain/README.md) | `Live-paired` | Supports PARA file and Notion database administration through a workspace steward and its harness configuration. |
 
