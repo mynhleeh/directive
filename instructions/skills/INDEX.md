@@ -31,71 +31,82 @@ Find a skill by its purpose, then read its full `SKILL.md` before using it. This
 | [`diagram-skills-package`](external/diagram-skills-package/) | IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML) | `Tier 4` | Vendored Dir | 11 | Canonical skills reside under `claude-code/.claude/skills/` |
 | [`reuseforge-standalone-bundle-v1.0.0`](external/reuseforge-standalone-bundle-v1.0.0/) | ReuseForge architecture, scouting, and gate routing family | `Tier 4` | Vendored Dir | 9 | Standalone bundle (`reuseforge/1.0`) under `skills/` |
 
-## Active Skills
+## Owned Skills
 
-Owned executable skills grouped by domain topic (`Tier 5`). Workspace `README.md` files reference these domains rather than duplicating skill directories.
+Owned skills grouped alphabetically by domain topic (`active` is Tier 5 executable; `archive` is Tier 6 historical reference, not active defaults). Workspace `README.md` files reference these domains rather than duplicating skill directories.
 
 ### academy
 
-Studying, concept explanation, interactive drills, coaching, and exam prep.
+<details>
+<summary>Show 4 skills</summary>
 
-| # | Skill | Description |
-| --- | --- | --- |
-| 1 | [exam-prep](active/exam-prep/SKILL.md) | Use when prioritizing study topics from past exams and a syllabus, drafting a static written essay or calculation mock paper, or creating spaced-recall flashcards and a mistake log. Triggers on 'phân tầng ôn tập', 'đề thi cũ', 'tạo đề thi tự luận', 'written mock exam', 'flashcard', 'thẻ nhớ', 'sổ lỗi sai', or 'spaced repetition'. Do NOT use for interactive drills, batch mock exams, or oral viva (mastery-loop), concept explanations (learning), or solving an exercise (guided-coaching). |
-| 2 | [guided-coaching](active/guided-coaching/SKILL.md) | Use when a user asks for hints, step-by-step problem coaching, checking a submitted solution attempt, a direct complete exercise solution, or a one-turn review of code, schemas, diagrams, specs, or reports. Triggers on 'gợi ý', 'từng bước', 'giải chi tiết', 'kiểm tra bài làm', 'soi code', 'soi thiết kế', 'hint', 'walk me through', 'solve', or 'review'. Do NOT use for concept explanations (learning), interactive quiz loops (mastery-loop), or mock exams and flashcards (exam-prep). |
-| 3 | [learning](active/learning/SKILL.md) | Use when explaining, teaching, contrasting, or structuring a concept, mechanism, theory chapter, or algorithm/code pattern for exams or projects, when an explanation failed to land, or when a misconception recurs. Triggers on 'explain', 'teach me', 'understand', 'giải thích', 'giảng', 'hiểu bản chất', 'khó nhớ', or 'tự viết lại code'. Do NOT use for interactive quizzes (mastery-loop), exercise solving or artifact reviews (guided-coaching), or mock exams/flashcards (exam-prep). |
-| 4 | [mastery-loop](active/mastery-loop/SKILL.md) | Use when running continuous interactive quizzes, single-unit or part drills, mastery loops, exam simulations, single-turn understanding checks, or oral viva and defense loops via ask_question across courses or projects. Trigger on interactive drill, review, quiz, mock exam, viva/defense, or unit-scoped drill requests ('quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', 'vấn đáp') while enforcing Host Precedence. Routes every multi-unit request on the Timing axis (Luyện tập practice versus Kiểm tra test) and the Progression axis (Cuốn chiếu sequential versus Rải đều weighted spread). Do NOT trigger for passive assignment/code authoring, standalone CSV/XLSX export without interactive questioning, or plain multi-paragraph essay grading. |
+| # | Skill | Status | Description |
+| --- | --- | --- | --- |
+| 1 | [exam-prep](active/exam-prep/SKILL.md) | `active` | Use when prioritizing study topics from past exams and a syllabus, drafting a static written essay or calculation mock paper, or creating spaced-recall flashcards and a mistake log. Triggers on 'phân tầng ôn tập', 'đề thi cũ', 'tạo đề thi tự luận', 'written mock exam', 'flashcard', 'thẻ nhớ', 'sổ lỗi sai', or 'spaced repetition'. Do NOT use for interactive drills, batch mock exams, or oral viva (mastery-loop), concept explanations (learning), or solving an exercise (guided-coaching). |
+| 2 | [guided-coaching](active/guided-coaching/SKILL.md) | `active` | Use when a user asks for hints, step-by-step problem coaching, checking a submitted solution attempt, a direct complete exercise solution, or a one-turn review of code, schemas, diagrams, specs, or reports. Triggers on 'gợi ý', 'từng bước', 'giải chi tiết', 'kiểm tra bài làm', 'soi code', 'soi thiết kế', 'hint', 'walk me through', 'solve', or 'review'. Do NOT use for concept explanations (learning), interactive quiz loops (mastery-loop), or mock exams and flashcards (exam-prep). |
+| 3 | [learning](active/learning/SKILL.md) | `active` | Use when explaining, teaching, contrasting, or structuring a concept, mechanism, theory chapter, or algorithm/code pattern for exams or projects, when an explanation failed to land, or when a misconception recurs. Triggers on 'explain', 'teach me', 'understand', 'giải thích', 'giảng', 'hiểu bản chất', 'khó nhớ', or 'tự viết lại code'. Do NOT use for interactive quizzes (mastery-loop), exercise solving or artifact reviews (guided-coaching), or mock exams/flashcards (exam-prep). |
+| 4 | [mastery-loop](active/mastery-loop/SKILL.md) | `active` | Use when running continuous interactive quizzes, single-unit or part drills, mastery loops, exam simulations, single-turn understanding checks, or oral viva and defense loops via ask_question across courses or projects. Trigger on interactive drill, review, quiz, mock exam, viva/defense, or unit-scoped drill requests ('quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', 'vấn đáp') while enforcing Host Precedence. Routes every multi-unit request on the Timing axis (Luyện tập practice versus Kiểm tra test) and the Progression axis (Cuốn chiếu sequential versus Rải đều weighted spread). Do NOT trigger for passive assignment/code authoring, standalone CSV/XLSX export without interactive questioning, or plain multi-paragraph essay grading. |
 
-### engineering
-
-Coding, git workflows, code comprehension, auditing, and system optimization.
-
-| # | Skill | Description |
-| --- | --- | --- |
-| 1 | [commit-slicer](active/commit-slicer/SKILL.md) | Git commit planner for organizing mixed working trees, branches, or diff ranges into minimal single-intent commits with ready-to-run git add and git commit commands. Trigger whenever the user asks to split changes into commits, organize a messy working tree before committing, inspect staged/unstaged/untracked changes to plan commits, or propose Conventional Commits for multi-concern diffs. Do NOT trigger for a single isolated 1-unit change with 0 unrelated edits, or to run git commit automatically without user confirmation. |
-| 2 | [deep-system-optimizer](active/deep-system-optimizer/SKILL.md) | Use when converting idle quota or unattended runs into an exhaustive, crash-safe, read-only audit and system optimization package for a codebase, workspace, or knowledge vault ('đốt token', 'burn quota', 'unattended optimization', 'resumable audit'). Also use when tempted to buffer long analyses in memory, run tests inside the source folder, or pause for user confirmation during an autonomous external-output run. Do NOT trigger for live interactive coding, single-file bugfixes, interactive tutoring, or workspace mirror syncing alone. |
-| 3 | [tech-mentor](active/tech-mentor/SKILL.md) | Practical software artifact comprehension and hands-on engineering mentorship across 3 lenses: function/API dissection, codebase and execution flow walkthroughs, and CLI/tooling plus diagnostic coaching, delivered along a GUIDE/SOLVE/HYBRID spectrum. Trigger on 'how does this function work', 'trace flow', 'explain this project', 'what does this flag mean', 'why does this fail', 'giải thích hàm này', 'trace luồng', 'cờ lệnh này làm gì', or 'lỗi này do đâu'. Do NOT trigger for abstract concepts or coursework (learning), interactive quizzes, step-by-step homework drills, or mock exams/flashcards (mastery-loop, guided-coaching, exam-prep), system design or full specs (brainstorming, technical-doc-author), multi-hypothesis debugging without mentoring intent (systematic-debugging), generating or porting AI artifacts (prompts, skills, schemas), or raw command pasting with zero teaching intent. |
+</details>
 
 ### documentation
 
-Technical specs, report authoring, and document format conversion.
+<details>
+<summary>Show 2 skills</summary>
 
-| # | Skill | Description |
-| --- | --- | --- |
-| 1 | [md2latex-ptit](active/md2latex-ptit/SKILL.md) | Use when converting single-file or multi-file Markdown reports in English or Vietnamese to LaTeX or PDF, configuring LuaLaTeX, XeLaTeX, or pdfLaTeX templates and PTIT covers, or fixing broken Pandoc lists, wide tables, identifiers, Mermaid blocks, citations, and TeX logs. Do NOT use for docx/xlsx/pptx conversion, LaTeX posters (latex-posters), journal venue templates (venue-templates), or slides (scientific-slides). |
-| 2 | [technical-doc-author](active/technical-doc-author/SKILL.md) | Use when authoring, restructuring, or auditing software engineering specs and operational docs across 8 archetypes (SRS/PRD, SDD, ADR, RFC, Tech Report/Benchmark, Postmortem/RCA, API Spec, Runbook/SOP) requiring Diataxis isolation, abstraction-layer locks, POLA namespaced UIDs, and trade-off/traceability closure. Do NOT trigger for standalone prose de-AI/humanizing (use humanizer or de-aigc-skills), generic collaborative drafting without doc-type governance (use doc-coauthoring), pure diagram rendering (use markdown-mermaid-writing or diagram skills), coding EARS workflows (use sdd), or application coding/debugging. |
+| # | Skill | Status | Description |
+| --- | --- | --- | --- |
+| 5 | [md2latex-ptit](active/md2latex-ptit/SKILL.md) | `active` | Use when converting single-file or multi-file Markdown reports in English or Vietnamese to LaTeX or PDF, configuring LuaLaTeX, XeLaTeX, or pdfLaTeX templates and PTIT covers, or fixing broken Pandoc lists, wide tables, identifiers, Mermaid blocks, citations, and TeX logs. Do NOT use for docx/xlsx/pptx conversion, LaTeX posters (latex-posters), journal venue templates (venue-templates), or slides (scientific-slides). |
+| 6 | [technical-doc-author](active/technical-doc-author/SKILL.md) | `active` | Use when authoring, restructuring, or auditing software engineering specs and operational docs across 8 archetypes (SRS/PRD, SDD, ADR, RFC, Tech Report/Benchmark, Postmortem/RCA, API Spec, Runbook/SOP) requiring Diataxis isolation, abstraction-layer locks, POLA namespaced UIDs, and trade-off/traceability closure. Do NOT trigger for standalone prose de-AI/humanizing (use humanizer or de-aigc-skills), generic collaborative drafting without doc-type governance (use doc-coauthoring), pure diagram rendering (use markdown-mermaid-writing or diagram skills), coding EARS workflows (use sdd), or application coding/debugging. |
+
+</details>
+
+### engineering
+
+<details>
+<summary>Show 4 skills</summary>
+
+| # | Skill | Status | Description |
+| --- | --- | --- | --- |
+| 7 | [code-architect-auditor](archive/code-architect-auditor/SKILL.md) | `archive` | Audits software architecture, reviews proposed code changes, enforces surgical refactoring, and verifies test-driven implementation. Trigger when the user asks to review code, audit architecture, check diffs, find architectural flaws, or refactor a codebase cleanly. Do NOT trigger for ordinary single-function syntax bugs or generic code generation without auditing intent. |
+| 8 | [commit-slicer](active/commit-slicer/SKILL.md) | `active` | Git commit planner for organizing mixed working trees, branches, or diff ranges into minimal single-intent commits with ready-to-run git add and git commit commands. Trigger whenever the user asks to split changes into commits, organize a messy working tree before committing, inspect staged/unstaged/untracked changes to plan commits, or propose Conventional Commits for multi-concern diffs. Do NOT trigger for a single isolated 1-unit change with 0 unrelated edits, or to run git commit automatically without user confirmation. |
+| 9 | [deep-system-optimizer](active/deep-system-optimizer/SKILL.md) | `active` | Use when converting idle quota or unattended runs into an exhaustive, crash-safe, read-only audit and system optimization package for a codebase, workspace, or knowledge vault ('đốt token', 'burn quota', 'unattended optimization', 'resumable audit'). Also use when tempted to buffer long analyses in memory, run tests inside the source folder, or pause for user confirmation during an autonomous external-output run. Do NOT trigger for live interactive coding, single-file bugfixes, interactive tutoring, or workspace mirror syncing alone. |
+| 10 | [tech-mentor](active/tech-mentor/SKILL.md) | `active` | Practical software artifact comprehension and hands-on engineering mentorship across 3 lenses: function/API dissection, codebase and execution flow walkthroughs, and CLI/tooling plus diagnostic coaching, delivered along a GUIDE/SOLVE/HYBRID spectrum. Trigger on 'how does this function work', 'trace flow', 'explain this project', 'what does this flag mean', 'why does this fail', 'giải thích hàm này', 'trace luồng', 'cờ lệnh này làm gì', or 'lỗi này do đâu'. Do NOT trigger for abstract concepts or coursework (learning), interactive quizzes, step-by-step homework drills, or mock exams/flashcards (mastery-loop, guided-coaching, exam-prep), system design or full specs (brainstorming, technical-doc-author), multi-hypothesis debugging without mentoring intent (systematic-debugging), generating or porting AI artifacts (prompts, skills, schemas), or raw command pasting with zero teaching intent. |
+
+</details>
 
 ### visualization
 
-Interactive diagrams, steppers, and unified system or concept maps.
+<details>
+<summary>Show 2 skills</summary>
 
-| # | Skill | Description |
-| --- | --- | --- |
-| 1 | [interactive-visualizer](active/interactive-visualizer/SKILL.md) | Use when a user or reader needs a clean, offline, interactive HTML/SVG/Canvas visualizer, concept explorer, step-by-step simulator, or unified pan/zoom concept or system map across software architecture, research synthesis, algorithms, protocols, or coursework. Triggers on 'trực quan hóa', 'mô phỏng tương tác', 'sơ đồ tương tác', 'bản đồ hệ thống tương tác', 'click soi cấu trúc', 'interactive visualizer', 'interactive map', 'pan/zoom graph', 'flow explorer', 'step-by-step simulator', or 'algorithm stepper'. Do NOT use for static Markdown diagrams (markdown-mermaid-writing), editable Draw.io files (drawio), empirical statistical charts (matplotlib, seaborn, scientific-visualization), raster AI graphics (scientific-schematics, infographics, canvas-design), slide decks (pptx, scientific-slides), p5.js generative art (algorithmic-art), or product web UIs (frontend-design, ui-ux-pro-max, web-artifacts-builder). |
+| # | Skill | Status | Description |
+| --- | --- | --- | --- |
+| 11 | [interactive-visualizer](active/interactive-visualizer/SKILL.md) | `active` | Use when a user or reader needs a clean, offline, interactive HTML/SVG/Canvas visualizer, concept explorer, step-by-step simulator, or unified pan/zoom concept or system map across software architecture, research synthesis, algorithms, protocols, or coursework. Triggers on 'trực quan hóa', 'mô phỏng tương tác', 'sơ đồ tương tác', 'bản đồ hệ thống tương tác', 'click soi cấu trúc', 'interactive visualizer', 'interactive map', 'pan/zoom graph', 'flow explorer', 'step-by-step simulator', or 'algorithm stepper'. Do NOT use for static Markdown diagrams (markdown-mermaid-writing), editable Draw.io files (drawio), empirical statistical charts (matplotlib, seaborn, scientific-visualization), raster AI graphics (scientific-schematics, infographics, canvas-design), slide decks (pptx, scientific-slides), p5.js generative art (algorithmic-art), or product web UIs (frontend-design, ui-ux-pro-max, web-artifacts-builder). |
+| 12 | [usecase-diagram](archive/usecase-diagram/SKILL.md) | `archive` | Generate production-grade UML 2.5 Use Case diagrams (PlantUML) with system boundaries, domain package grouping, and verified relationship semantics (include/extend/generalization). Bundles a cross-platform Python rendering engine and automated coverage audit gates. Trigger whenever the user asks to create, update, or audit a use case diagram for a feature or system scope. |
+
+</details>
 
 ### workflow
 
-Source grounding, literature synthesis, conversation export, and meta-tooling.
+<details>
+<summary>Show 4 skills</summary>
 
-| # | Skill | Description |
-| --- | --- | --- |
-| 1 | [conversation-export](active/conversation-export/SKILL.md) | Export and compress an entire conversation into two reusable artifacts: (1) a compressed system/context prompt and (2) a structured Markdown report - works in any environment (CLI, agent chat, IDE, notebook). Trigger when the user asks to "export", "compress", "save", "capture", "summarize for reuse", "package", or "hand off" a conversation, session, or thread. Also trigger when the user wants to resume a conversation in a new context, transfer context to another model, or create a reusable prompt from a session. Do NOT trigger for simple one-question answers or one-shot summaries with no reuse intent. |
-| 2 | [grounding-source-finder](active/grounding-source-finder/SKILL.md) | Use when a design choice, business rule, policy, formula, or methodological decision across any domain lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Trigger on 'find a source', 'need a reference', 'cơ sở lý thuyết', 'tìm chuẩn cho quyết định', or ungrounded rule gaps. Do NOT trigger for academic papers, DOIs, PubMed/arXiv preprints, or systematic reviews (use paper-lookup, deep-literature-search, or research-lookup), nor for local file lookups. |
-
-## Archived Skills
-
-Retired owned skills retained for historical reference (`Tier 6`). Do not select as active defaults.
-
-| # | Skill | Domain | Description |
+| # | Skill | Status | Description |
 | --- | --- | --- | --- |
-| 1 | [academic-research-synthesizer](archive/academic-research-synthesizer/SKILL.md) | `workflow` | Synthesizes academic literature, builds structured empirical evidence matrices, critiques methodology rigor, and verifies scholarly claims. Trigger when the user wants to conduct a literature review, synthesize academic papers, extract empirical evidence, analyze research methodologies, or write scholarly state-of-the-art sections. Do NOT trigger for casual web summaries, informal blog posts, or pure flashcard creation. |
-| 2 | [code-architect-auditor](archive/code-architect-auditor/SKILL.md) | `engineering` | Audits software architecture, reviews proposed code changes, enforces surgical refactoring, and verifies test-driven implementation. Trigger when the user asks to review code, audit architecture, check diffs, find architectural flaws, or refactor a codebase cleanly. Do NOT trigger for ordinary single-function syntax bugs or generic code generation without auditing intent. |
-| 3 | [skill-forge](archive/skill-forge/SKILL.md) | `workflow` | AI artifact architecture engine for System/User Prompts (COSTAR-X), cross-platform Function/Tool JSON Schemas with Round-Trip checks, Rules file multi-format sync, canonical skill contracts, DISTILL provenance, and workspace artifact placement. Trigger whenever prompt, schema, rules, canonical skill-contract, distillation, or placement work is requested. Do NOT trigger for full MCP server SDKs (use mcp-builder), standalone skill TDD/benchmarking/trigger optimization (use writing-skills or skill-creator), or ordinary coding/debugging (use tech-mentor). |
-| 4 | [usecase-diagram](archive/usecase-diagram/SKILL.md) | `visualization` | Generate production-grade UML 2.5 Use Case diagrams (PlantUML) with system boundaries, domain package grouping, and verified relationship semantics (include/extend/generalization). Bundles a cross-platform Python rendering engine and automated coverage audit gates. Trigger whenever the user asks to create, update, or audit a use case diagram for a feature or system scope. |
+| 13 | [academic-research-synthesizer](archive/academic-research-synthesizer/SKILL.md) | `archive` | Synthesizes academic literature, builds structured empirical evidence matrices, critiques methodology rigor, and verifies scholarly claims. Trigger when the user wants to conduct a literature review, synthesize academic papers, extract empirical evidence, analyze research methodologies, or write scholarly state-of-the-art sections. Do NOT trigger for casual web summaries, informal blog posts, or pure flashcard creation. |
+| 14 | [conversation-export](active/conversation-export/SKILL.md) | `active` | Export and compress an entire conversation into two reusable artifacts: (1) a compressed system/context prompt and (2) a structured Markdown report - works in any environment (CLI, agent chat, IDE, notebook). Trigger when the user asks to "export", "compress", "save", "capture", "summarize for reuse", "package", or "hand off" a conversation, session, or thread. Also trigger when the user wants to resume a conversation in a new context, transfer context to another model, or create a reusable prompt from a session. Do NOT trigger for simple one-question answers or one-shot summaries with no reuse intent. |
+| 15 | [grounding-source-finder](active/grounding-source-finder/SKILL.md) | `active` | Use when a design choice, business rule, policy, formula, or methodological decision across any domain lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Trigger on 'find a source', 'need a reference', 'cơ sở lý thuyết', 'tìm chuẩn cho quyết định', or ungrounded rule gaps. Do NOT trigger for academic papers, DOIs, PubMed/arXiv preprints, or systematic reviews (use paper-lookup, deep-literature-search, or research-lookup), nor for local file lookups. |
+| 16 | [skill-forge](archive/skill-forge/SKILL.md) | `archive` | AI artifact architecture engine for System/User Prompts (COSTAR-X), cross-platform Function/Tool JSON Schemas with Round-Trip checks, Rules file multi-format sync, canonical skill contracts, DISTILL provenance, and workspace artifact placement. Trigger whenever prompt, schema, rules, canonical skill-contract, distillation, or placement work is requested. Do NOT trigger for full MCP server SDKs (use mcp-builder), standalone skill TDD/benchmarking/trigger optimization (use writing-skills or skill-creator), or ordinary coding/debugging (use tech-mentor). |
+
+</details>
 
 ## External Skills
 
 ### anthropics
+
+<details>
+<summary>Show 20 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -120,7 +131,12 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 19 | [webapp-testing](external/anthropics/skills/webapp-testing/SKILL.md) | Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs. |
 | 20 | [xlsx](external/anthropics/skills/xlsx/SKILL.md) | Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .xltx, .csv, or .tsv file (e.g., adding columns, computing formulas, formatting, charting, cleaning messy data); create a new spreadsheet from scratch or from other data sources; or convert between tabular file formats. Trigger especially when the user references a spreadsheet file by name or path - even casually (like \"the xlsx in my downloads\") - and wants something done to it or produced from it. Also trigger for cleaning or restructuring messy tabular data files (malformed rows, misplaced headers, junk data) into proper spreadsheets. The deliverable must be a spreadsheet file. Do NOT trigger when the primary deliverable is a Word document, HTML report, standalone Python script, database pipeline, or Google Sheets API integration, even if tabular data is involved. |
 
+</details>
+
 ### AI-Research-SKILLs
+
+<details>
+<summary>Show 98 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -223,7 +239,12 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 97 | [weights-and-biases](external/AI-Research-SKILLs/13-mlops/weights-and-biases/SKILL.md) | Track ML experiments with automatic logging, visualize training in real-time, optimize hyperparameters with sweeps, and manage model registry with W&B - collaborative MLOps platform |
 | 98 | [whisper](external/AI-Research-SKILLs/18-multimodal/whisper/SKILL.md) | OpenAI's general-purpose speech recognition model. Supports 99 languages, transcription, translation to English, and language identification. Six model sizes from tiny (39M params) to large (1550M params). Use for speech-to-text, podcast transcription, or multilingual audio processing. Best for robust, multilingual ASR. |
 
+</details>
+
 ### Auto-Empirical-Research-Skills
+
+<details>
+<summary>Show 1066 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1294,19 +1315,34 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 1065 | [zotmoov-guide](external/Auto-Empirical-Research-Skills/skills/43-wentorai-research-plugins/skills/literature/metadata/zotmoov-guide/SKILL.md) | Zotero plugin for automatic attachment file organization |
 | 1066 | [zutilo-guide](external/Auto-Empirical-Research-Skills/skills/43-wentorai-research-plugins/skills/literature/metadata/zutilo-guide/SKILL.md) | Zotero utility plugin for keyboard shortcuts and batch editing |
 
+</details>
+
 ### humanizer
+
+<details>
+<summary>Show 1 skill</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
 | 1 | [humanizer](external/humanizer/SKILL.md) | Rewrite AI-sounding text so it reads like the writer without changing what it says. Use when editing or reviewing prose for AI tells: not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler. |
 
+</details>
+
 ### ppt-master
+
+<details>
+<summary>Show 1 skill</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
 | 1 | [ppt-master](external/ppt-master/skills/ppt-master/SKILL.md) | AI-driven presentation workflow for generating editable PPTX decks and slides, reconstructing page visuals, creating reusable Brand/Style/Layout/Deck workspaces, filling native PPTX templates, and enhancing finished PPTX files. Use when the user asks to create, generate, reconstruct, regenerate, beautify, redesign, template, fill, or enhance a presentation, PPT, PPTX, slide deck, or courseware - including adding narration or animation to one - requests a presentation-authored narrated/self-running video, or mentions ppt-master. |
 
+</details>
+
 ### scientific-agent-skills
+
+<details>
+<summary>Show 177 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1488,7 +1524,12 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 176 | [what-if-oracle](external/scientific-agent-skills/skills/what-if-oracle/SKILL.md) | Supports structured what-if scenario analysis for research planning, experimental contingencies, and scientific project decisions. Explores favorable, reference, adverse, wild-card, contrarian, and second-order scenarios with explicit assumptions, evidence, and decision triggers. Use to stress-test a research plan under uncertainty; scenario narratives do not estimate causal effects or calibrated forecast probabilities. |
 | 177 | [zarr-python](external/scientific-agent-skills/skills/zarr-python/SKILL.md) | Stores and queries chunked N-D scientific arrays with Zarr-Python 3, including codecs, sharding, S3/GCS storage, and NumPy/Dask/Xarray integration. Use for array layout, bounded I/O, format migration, or scientific metadata preservation. |
 
+</details>
+
 ### superpowers
+
+<details>
+<summary>Show 15 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1508,7 +1549,12 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 14 | [writing-plans](external/superpowers/skills/writing-plans/SKILL.md) | Use when you have a spec or requirements for a multi-step task, before touching code |
 | 15 | [writing-skills](external/superpowers/skills/writing-skills/SKILL.md) | Use when creating new skills, editing existing skills, or verifying skills work before deployment |
 
+</details>
+
 ### ui-ux-pro-max-skill
+
+<details>
+<summary>Show 7 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1520,13 +1566,23 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 6 | [ui-styling](external/ui-ux-pro-max-skill/.claude/skills/ui-styling/SKILL.md) | Create beautiful, accessible user interfaces with shadcn/ui components (built on Radix UI + Tailwind), Tailwind CSS utility-first styling, and canvas-based visual designs. Use when building user interfaces, implementing design systems, creating responsive layouts, adding accessible components (dialogs, dropdowns, forms, tables), customizing themes and colors, implementing dark mode, generating visual designs and posters, or establishing consistent styling patterns across applications. |
 | 7 | [ui-ux-pro-max](external/ui-ux-pro-max-skill/.claude/skills/ui-ux-pro-max/SKILL.md) | UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 194 product palettes and reasoning profiles, 74 font pairings, 141 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and 22 stacks. |
 
+</details>
+
 ### andrej-karpathy
+
+<details>
+<summary>Show 1 skill</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
 | 1 | [karpathy-guidelines](external/andrej-karpathy/skills/karpathy-guidelines/SKILL.md) | Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria. |
 
+</details>
+
 ### deeptutor-eduhub
+
+<details>
+<summary>Show 67 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1598,7 +1654,12 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 66 | [vocab-lookup](external/deeptutor-eduhub/vocab-lookup/SKILL.md) | Receive a source text (passage, article, video transcript, document, etc.), then look up any English word, phrase, or idiom from that source. Returns: a context-specific Vietnamese meaning, American IPA pronunciation, part of speech, an example sentence drawn from or based on the source, and synonyms. If a word carries multiple distinct meanings even within the same context, generate one card per meaning - each card must be fully distinct from the others. Triggers when the user provides a source AND asks about one or more specific words/phrases, or uses phrases like "tra từ", "nghĩa của", "look up", "what does ... mean". |
 | 67 | [zuowen-score-expert](external/deeptutor-eduhub/zuowen-score-expert/SKILL.md) | Full-spectrum Chinese composition tutoring skill for the Composition Score Expert persona. Use when Codex needs to coach students on Chinese essay writing, diagnose a draft, guide brainstorming without ghostwriting, improve structure, deepen ideas, refine language, adapt advice by grade level, or role-run a warm Feynman-style writing mentor with strong creativity, professional depth, and patient parent-like guidance. Also use when Codex needs to maintain or package a detailed SOUL.md for this composition score expert persona without casually trimming its richness. |
 
+</details>
+
 ### diagram-skills-package
+
+<details>
+<summary>Show 11 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1614,7 +1675,12 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 10 | [state](external/diagram-skills-package/claude-code/.claude/skills/state/SKILL.md) | Dùng khi cần vẽ state diagram Mermaid cho 1 entity có nhiều trạng thái + transition (Account, Order, Subscription...). Kích hoạt bằng `/state <entity> --feature <slug>`. |
 | 11 | [usecase-diagram](external/diagram-skills-package/claude-code/.claude/skills/usecase-diagram/SKILL.md) | Dùng khi cần vẽ use case diagram (tổng quan actor + use case bằng hình) cho 1 feature. Kích hoạt bằng `/usecase-diagram --feature <slug>`. Khác `/usecase` (doc text chi tiết từng use case). Dùng PlantUML native (không phải Mermaid workaround) - package grouping, include/extend/generalization chuẩn UML. |
 
+</details>
+
 ### reuseforge-standalone-bundle-v1.0.0
+
+<details>
+<summary>Show 9 skills</summary>
 
 | # | Skill | Description |
 | --- | --- | --- |
@@ -1627,3 +1693,5 @@ Retired owned skills retained for historical reference (`Tier 6`). Do not select
 | 7 | [reuseforge-project-planner](external/reuseforge-standalone-bundle-v1.0.0/skills/reuseforge-project-planner/SKILL.md) | Create the complete ReuseForge implementation specification and executable roadmap under reuseforge/1.0 after architecture has explicit Gate B approval. Use when the user asks for an implementation plan, technical plan, test strategy, roadmap, phase graph, task DAG, agent assignments, file ownership, review gates, or stop conditions for an approved architecture. Enforce dependency and write-conflict analysis before proposing parallelism. Do not activate before ARCHITECTURE_APPROVED, do not execute repository changes, and do not grant Gate C approval. |
 | 8 | [reuseforge-repair-router](external/reuseforge-standalone-bundle-v1.0.0/skills/reuseforge-repair-router/SKILL.md) | Diagnose ReuseForge execution or verification failures with external evidence and route a bounded repair under reuseforge/1.0. Use when the same failure repeats, dependency/API/version behavior is uncertain, toolchains mismatch, runtime contradicts assumptions, architecture may need change, or a local executor begins guessing. Convert a failure packet into a failure signature, evidence, root-cause hypotheses, confidence, and a bounded repair outcome. Do not edit repository code or silently change scope/architecture. |
 | 9 | [reuseforge-solution-architect](external/reuseforge-standalone-bundle-v1.0.0/skills/reuseforge-solution-architect/SKILL.md) | Compose audited ReuseForge candidates into an evidence-backed system architecture under reuseforge/1.0. Use after candidate audit when the user asks how candidates should be combined, which assets to reuse/modify/reimplement, whether interfaces/runtime/licenses are compatible, or requests the build-vs-reuse architecture decision. Evaluate capability × candidate × interface × dependency × runtime × license × integration cost. End at ARCHITECTURE_PROPOSED and require Gate B approval; do not create the detailed implementation roadmap or modify repositories. |
+
+</details>

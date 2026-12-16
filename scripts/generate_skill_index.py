@@ -325,6 +325,90 @@ def compute_raw_counts(
     return raw_counts
 
 
+def _render_toggle_table(heading: str, header: str, delimiter: str, rows: List[str]) -> List[str]:
+    """Render an H3 subsection wrapping a compact Markdown table inside a collapsed toggle."""
+    label = f"Show {len(rows)} skill" if len(rows) == 1 else f"Show {len(rows)} skills"
+    return [
+        "",
+        f"### {heading}",
+        "",
+        "<details>",
+        f"<summary>{label}</summary>",
+        "",
+        header,
+        delimiter,
+        *rows,
+        "",
+        "</details>",
+    ]
+
+
+def _render_owned_skills(owned_by_domain: Dict[str, List[Dict[str, str]]]) -> List[str]:
+    """Render owned active and archived skills grouped by domain inside collapsed toggles."""
+    section = [
+        "",
+        "## Owned Skills",
+        "",
+        "Owned skills grouped alphabetically by domain topic (`active` is Tier 5 executable; `archive` is Tier 6 historical reference, not active defaults). Workspace `README.md` files reference these domains rather than duplicating skill directories.",
+    ]
+    row_number = 1
+    for domain in sorted(owned_by_domain, key=str.lower):
+        items = owned_by_domain[domain]
+        if not items:
+            continue
+        rows = [
+            f"| {row_number + offset} | [{item['display_name']}]({item['rel_path']}) | `{item['status']}` | {item['description']} |"
+            for offset, item in enumerate(items)
+        ]
+        row_number += len(items)
+        section.extend(_render_toggle_table(domain, "| # | Skill | Status | Description |", "| --- | --- | --- | --- |", rows))
+    return section
+
+
+def _render_external_skills(
+    sorted_sources: List[str], skills_by_source: Dict[str, List[Dict[str, str]]]
+) -> List[str]:
+    """Render external skill sources inside collapsed toggles below each H3 heading."""
+    section = ["", "## External Skills"]
+    for source in sorted_sources:
+        if source in ("active", "archive"):
+            continue
+        rows = [
+            f"| {idx} | [{item['display_name']}]({item['rel_path']}) | {item['description']} |"
+            for idx, item in enumerate(skills_by_source[source], 1)
+        ]
+        section.extend(_render_toggle_table(source, "| # | Skill | Description |", "| --- | --- | --- |", rows))
+    return section
+
+
+def _slice_section(content: str, start_heading: str, end_heading: Optional[str] = None) -> str:
+    """Return text between start_heading and end_heading, or empty string if absent."""
+    if start_heading not in content:
+        return ""
+    after = content.split(start_heading, 1)[1]
+    if end_heading is None:
+        return after
+    return after.split(end_heading, 1)[0] if end_heading in after else ""
+
+
+def _format_write_summary(output_path: Path, content: str) -> str:
+    """Build the single-line stdout summary reported after writing INDEX.md."""
+    choose_block = _slice_section(content, "## Choose a Source", "## Owned Skills")
+    owned_block = _slice_section(content, "## Owned Skills", "## External Skills")
+    external_block = _slice_section(content, "## External Skills")
+    owned_lines = owned_block.splitlines()
+    skill_count = sum(1 for line in content.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
+    source_count = sum(1 for line in choose_block.splitlines() if re.match(r"^\|\s*\[", line))
+    active_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|\s*[^|]+\|\s*`active`\s*\|", line))
+    archive_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|\s*[^|]+\|\s*`archive`\s*\|", line))
+    domain_count = sum(1 for line in owned_lines if line.startswith("### "))
+    ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
+    return (
+        f"SUCCESS: Generated {output_path} ({skill_count} canonical skills across {source_count} sources: "
+        f"{active_count} active, {archive_count} archived across {domain_count} domains, {ext_source_count} external sources)."
+    )
+
+
 def generate_index_content(
     active_dir: Path,
     external_dir: Path,
@@ -355,8 +439,9 @@ def generate_index_content(
     sorted_sources = sorted(SOURCE_METADATA.keys(), key=_source_sort_key)
 
     skills_by_source: Dict[str, List[Dict[str, str]]] = {src: [] for src in sorted_sources}
-    active_by_domain: Dict[str, List[Dict[str, str]]] = {dom: [] for dom in DOMAIN_METADATA}
-    archived_items: List[Dict[str, str]] = []
+    owned_by_domain: Dict[str, List[Dict[str, str]]] = {
+        dom: [] for dom in sorted(DOMAIN_METADATA.keys(), key=str.lower)
+    }
 
     for source, dir_name, path in skills:
         skill_file = path / "SKILL.md"
@@ -384,18 +469,15 @@ def generate_index_content(
                     f"Register it in DOMAIN_METADATA ({sorted(DOMAIN_METADATA.keys())})."
                 )
             entry["domain"] = domain
-            if source == "active":
-                active_by_domain[domain].append(entry)
-            else:
-                archived_items.append(entry)
+            entry["status"] = source
+            owned_by_domain[domain].append(entry)
 
         skills_by_source[source].append(entry)
 
     for src in sorted_sources:
         skills_by_source[src].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
-    for dom in active_by_domain:
-        active_by_domain[dom].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
-    archived_items.sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
+    for dom in owned_by_domain:
+        owned_by_domain[dom].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
 
     lines: List[str] = [
         "---",
@@ -429,52 +511,9 @@ def generate_index_content(
             f"| {source_link} | {meta['focus']} | {tier_str} | {meta['origin']} | {count_str} | {meta['notes']} |"
         )
 
-    lines.append("")
-    lines.append("## Active Skills")
-    lines.append("")
-    lines.append("Owned executable skills grouped by domain topic (`Tier 5`). Workspace `README.md` files reference these domains rather than duplicating skill directories.")
+    lines.extend(_render_owned_skills(owned_by_domain))
 
-    for dom, dom_desc in DOMAIN_METADATA.items():
-        items = active_by_domain[dom]
-        if not items:
-            continue
-        lines.append("")
-        lines.append(f"### {dom}")
-        lines.append("")
-        lines.append(dom_desc)
-        lines.append("")
-        lines.append("| # | Skill | Description |")
-        lines.append("| --- | --- | --- |")
-        for idx, item in enumerate(items, 1):
-            skill_link = f"[{item['display_name']}]({item['rel_path']})"
-            lines.append(f"| {idx} | {skill_link} | {item['description']} |")
-
-    lines.append("")
-    lines.append("## Archived Skills")
-    lines.append("")
-    lines.append("Retired owned skills retained for historical reference (`Tier 6`). Do not select as active defaults.")
-    lines.append("")
-    lines.append("| # | Skill | Domain | Description |")
-    lines.append("| --- | --- | --- | --- |")
-    for idx, item in enumerate(archived_items, 1):
-        skill_link = f"[{item['display_name']}]({item['rel_path']})"
-        lines.append(f"| {idx} | {skill_link} | `{item['domain']}` | {item['description']} |")
-
-    lines.append("")
-    lines.append("## External Skills")
-
-    for src in sorted_sources:
-        if src in ("active", "archive"):
-            continue
-        items = skills_by_source[src]
-        lines.append("")
-        lines.append(f"### {src}")
-        lines.append("")
-        lines.append("| # | Skill | Description |")
-        lines.append("| --- | --- | --- |")
-        for idx, item in enumerate(items, 1):
-            skill_link = f"[{item['display_name']}]({item['rel_path']})"
-            lines.append(f"| {idx} | {skill_link} | {item['description']} |")
+    lines.extend(_render_external_skills(sorted_sources, skills_by_source))
 
     lines.append("")
     return "\n".join(lines)
@@ -518,20 +557,7 @@ def main() -> int:
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(content, encoding="utf-8", newline="\n")
-    choose_block = content.split("## Choose a Source", 1)[1].split("## Active Skills", 1)[0] if "## Choose a Source" in content and "## Active Skills" in content else ""
-    active_block = content.split("## Active Skills", 1)[1].split("## Archived Skills", 1)[0] if "## Active Skills" in content and "## Archived Skills" in content else ""
-    archive_block = content.split("## Archived Skills", 1)[1].split("## External Skills", 1)[0] if "## Archived Skills" in content and "## External Skills" in content else ""
-    external_block = content.split("## External Skills", 1)[1] if "## External Skills" in content else ""
-    skill_count = sum(1 for line in content.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
-    source_count = sum(1 for line in choose_block.splitlines() if re.match(r"^\|\s*\[", line))
-    active_count = sum(1 for line in active_block.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
-    domain_count = sum(1 for line in active_block.splitlines() if line.startswith("### "))
-    archive_count = sum(1 for line in archive_block.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
-    ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
-    print(
-        f"SUCCESS: Generated {output_path} ({skill_count} canonical skills across {source_count} sources: "
-        f"{active_count} active across {domain_count} domains, {archive_count} archived, {ext_source_count} external sources)."
-    )
+    print(_format_write_summary(output_path, content))
     return 0
 
 
