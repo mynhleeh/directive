@@ -26,12 +26,12 @@ Apply the mechanical standards in Sections 2 through 5 subject to these 4 non-ne
 
 ## 2. Mechanical Naming & Delimiter Hierarchy
 
-### 2.1. Two-Tier Delimiter Rule
+### 2.1. Delimiter Hierarchy (Single Source of Truth)
 
-- **Macro Delimiter (`-`):** Separates independent semantic parts (`[prefix/date]-[entity]-[category]-[suffix]`).
-- **Micro Delimiter (`_`):** Joins words within a single semantic part whenever a name has >= 2 semantic parts.
-- **Single-Part Names (1 part):** Pure `kebab-case` using `-` only (`discrete-math`, `computer-network`, `phap-luat-dai-cuong`).
-- **Multi-Part Names (>= 2 parts):** Outer `-` between parts, inner `_` inside each part (`01-system_architecture`, `2026_03_31-annual_summary.pdf`).
+| Semantic Parts | Syntax | Rule | Vault Examples |
+| --- | --- | --- | --- |
+| Single-part (1 part) | Pure `kebab-case` | Join words with `-` only | `discrete-math`, `computer-network`, `phap-luat-dai-cuong` |
+| Multi-part (>= 2 independent parts: `[prefix/date]-[entity]-[category]-[suffix]`) | Hybrid outer `kebab-case`, inner `snake_case` | Separate independent parts with `-`; join words inside each part with `_` | `01-system_architecture`, `2026_03_31-annual_summary.pdf` |
 
 ### 2.2. Sequences & Dates
 
@@ -43,10 +43,12 @@ Apply the mechanical standards in Sections 2 through 5 subject to these 4 non-ne
 - **Allowed:** Lowercase ASCII a-z, digits 0-9, `-`, `_`, and `.` (for extension separator, compound extensions such as `.tar.gz`, and version numbers such as `v7.8.1.xlsm` or `firmware-v2.1.tar.gz`; avoid trailing dots or `..`).
 - **Forbidden (on new/renamed/moved names):** Spaces, uppercase A-Z (except `README.md`), special symbols (`@`, `#`, `$`, `%`, `&`, `*`, `(`, `)`, `+`, `=`, `[`, `]`, `{`, `}`), and accented Unicode characters.
 
-### 2.4. Language Policy (2-Tier)
+### 2.4. Language Policy (Language Tiers)
 
-- **Default (Tier 1):** Technical English (`computer-architecture`, `discrete-math`, and optional generic category folders).
-- **Identity Preservation (Tier 2):** Unaccented lowercase ASCII native names only when English translation breaks official record matching (`phap-luat-dai-cuong`, `kinh-te-chinh-tri-mac-lenin`).
+Applies two local naming-language priority tiers (unrelated to document-source rankings):
+
+- **Language Tier 1 — English-First Default:** Technical English (`computer-architecture`, `discrete-math`, and optional generic category folders).
+- **Language Tier 2 — Identity Preservation:** Unaccented lowercase ASCII native names only when English translation breaks official record matching (`phap-luat-dai-cuong`, `kinh-te-chinh-tri-mac-lenin`).
 
 ## 3. Optional Functional Folder Vocabulary (No Depth Cap)
 
@@ -72,7 +74,9 @@ Depth is unconstrained across `01-actions-cloud/`, `02-modules/`, `04-resources/
 
 ## 5. Four Verification Gates (On New, Renamed, or Moved Targets)
 
-- [ ] **Gate 1 (Delimiter):** 1-part uses `-` only (`kebab-case`); >= 2-part uses `-` between parts and `_` inside parts (exempt in `01-actions-cloud/`).
-- [ ] **Gate 2 (ASCII, Dots & Language):** Lowercase unaccented ASCII only; `.` allowed for extensions, compound extensions (`.tar.gz`), and version tokens (`v7.8.1.xlsm`); `README.md` folder-note exception and ADR 18 legacy tolerance (`01-actions-cloud/` enforces ASCII/dots only, language optional).
-- [ ] **Gate 3 (Folder Note, Scope & ADR 10 Hygiene):** At most 1 `README.md` at `<item>/` root; no new `.lnk` or OS junk anywhere (ADR 10); `99-archive/` stays flat at Level 1 (`99-archive/<item>/`) with internal tree unchanged on move (2A); `02-modules/` module folder singular matching `modules.db`. Depth is unconstrained and loose files at `<item>/` are allowed.
-- [ ] **Gate 4 (Date Format):** Multi-part dates follow `YYYY_MM_DD-<content>` or `YYYY_MM-<content>` (exempt in `01-actions-cloud/` and `02-modules/`).
+| Gate | Requirement & Vault Scope | Valid Example | Violating Example |
+| --- | --- | --- | --- |
+| 1. Delimiter | 1-part uses `-` only (`kebab-case`); >= 2-part uses `-` between parts and `_` inside parts (exempt in `01-actions-cloud/`). | `discrete-math`, `01-system_architecture` | `discrete_math`, `01-system-architecture` |
+| 2. ASCII, Dots & Language | Lowercase unaccented ASCII only; `.` allowed for extensions, compound extensions (`.tar.gz`), and version tokens (`v7.8.1.xlsm`); `README.md` folder-note exception; ADR 18 legacy tolerance; Language Tier 1/2 (`01-actions-cloud/` enforces ASCII/dots only, language optional). | `firmware-v2.1.tar.gz`, `phap-luat-dai-cuong/` | `Pháp-Luật/`, `report..md` |
+| 3. Folder Note, Scope & ADR 10 Hygiene | At most 1 `README.md` at `<item>/` root; no new `.lnk` or OS junk anywhere (ADR 10); `99-archive/` stays flat at Level 1 (`99-archive/<item>/`) with internal tree unchanged on move (2A); `02-modules/` folder name singular matching `modules.db`. Depth is unconstrained and loose files at `<item>/` are allowed. | `99-archive/old-course/README.md` | `99-archive/2025/old-course/`, new `desktop.ini` |
+| 4. Date Format | Multi-part dates follow `YYYY_MM_DD-<content>` or `YYYY_MM-<content>` (exempt in `01-actions-cloud/` and `02-modules/`). | `2026_03_31-annual_summary.pdf` | `2026_03_31-annual-summary.pdf` |

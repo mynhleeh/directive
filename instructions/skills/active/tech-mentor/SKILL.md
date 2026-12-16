@@ -1,7 +1,7 @@
 ---
 name: tech-mentor
 domain: engineering
-description: "Use when understanding, tracing, or safely operating on a concrete software artifact — including function/API dissection, codebase and execution-flow walkthroughs, and CLI/tooling or diagnostic coaching. Triggers on 'how does this function work', 'trace flow', 'explain this project', 'what does this flag mean', 'why does this fail', 'giải thích hàm này', 'trace luồng', 'cờ lệnh này làm gì', or 'lỗi này do đâu'. Do not use for abstract theory or coursework, interactive quizzes, homework coaching, mock exams, full system-design specs, non-mentoring debugging, or raw command pasting without teaching intent."
+description: "Use when understanding, tracing, or safely operating on a concrete software artifact: function/API dissection, codebase and execution-flow walkthroughs, or CLI/tooling and diagnostic coaching. Triggers on 'how does this function work', 'trace flow', 'explain this project', 'what does this flag mean', 'giải thích hàm này', 'trace luồng', 'cờ lệnh này làm gì', or 'lỗi này do đâu'. Do not use for abstract theory, quizzes, mock exams, full design specs, or debugging without teaching intent."
 version: 2.0.1
 tags:
   - mentorship

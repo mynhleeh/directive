@@ -145,6 +145,7 @@ HARNESS_DIR_RE = re.compile(r"(?<![A-Za-z0-9_.-])\.(?:agents|claude|codex|cursor
 HARNESS_FILE_RE = re.compile(r"\b(?:AGENTS|CLAUDE|GEMINI)\.md\b")
 TASK_MD_RE = re.compile(r"(?<![A-Za-z0-9_.-])task\.md\b")
 DOCS_SUB_RE = re.compile(r"(?<![<A-Za-z0-9_.-])docs/(?:exports|reference|chapters)\b")
+INSTRUCTIONS_PATH_RE = re.compile(r"(?<![<A-Za-z0-9_.-])instructions/(?:agents|rules|skills)/")
 BARE_PATH_RE = re.compile(
     r"(?:(?<=^)|(?<=[\s`(,]))(policies|standards|academic|knowledge|reference|figures|build)/"
     r"(?!scratch\b)(?=[\s`.,;:)\]<]|$|[A-Za-z0-9_*.-])"
@@ -179,7 +180,17 @@ LEAKED_TERM_PATTERNS: List[Tuple[str, re.Pattern[str], bool]] = [
     ("write_file", re.compile(r"\bwrite_file\b"), False),
     ("edit_file", re.compile(r"\bedit_file\b"), False),
     ("run_command", re.compile(r"\brun_command\b"), False),
+    ("list_plugin_accounts", re.compile(r"\blist_plugin_accounts\b"), False),
+    ("manage_task", re.compile(r"\bmanage_task\b"), False),
+    ("search_web", re.compile(r"\bsearch_web\b"), False),
+    ("search_marketplace", re.compile(r"\bsearch_marketplace\b"), False),
+    ("invoke_subagent", re.compile(r"\binvoke_subagent\b"), False),
+    ("define_subagent", re.compile(r"\bdefine_subagent\b"), False),
+    ("manage_subagents", re.compile(r"\bmanage_subagents\b"), False),
+    ("send_message", re.compile(r"\bsend_message\b"), False),
 ]
+ASK_QUESTION_RE = re.compile(r"\bask_question\b")
+SCHEDULE_YAML_RE = re.compile(r"^\s*-\s*['\"]?schedule['\"]?\s*(?:#.*)?$")
 
 
 def strip_jsonc_comments(text: str) -> str:
@@ -601,6 +612,8 @@ def find_hardcoded_urls_or_paths(path: Path, text: str) -> List[str]:
             hits.append(f"L{lineno}: hardcoded 'task.md'")
         for m in DOCS_SUB_RE.finditer(line):
             hits.append(f"L{lineno}: hardcoded path '{m.group(0)}'")
+        for m in INSTRUCTIONS_PATH_RE.finditer(line):
+            hits.append(f"L{lineno}: hardcoded library path '{m.group(0)}'")
         if not is_ffo:
             for m in BARE_PATH_RE.finditer(line):
                 hits.append(f"L{lineno}: bare path token '{m.group(1)}/'")
@@ -610,16 +623,21 @@ def find_hardcoded_urls_or_paths(path: Path, text: str) -> List[str]:
 def find_leaked_terms(path: Path, text: str) -> List[str]:
     """Return list of leaked project, vendor, IDE, or harness-tool terms."""
     hits: List[str] = []
+    own_slug = _own_slug_for_path(path)
     fm_lines, body_start, body_lines = split_frontmatter_and_body(text)
-    all_lines: List[Tuple[int, str, bool]] = [(i, l, False) for i, l in enumerate(fm_lines, 2)]
-    all_lines.extend(_iter_fenced_status(body_lines, body_start))
-    for lineno, line, in_fence in all_lines:
+    all_lines: List[Tuple[int, str, bool, bool]] = [(i, l, False, True) for i, l in enumerate(fm_lines, 2)]
+    all_lines.extend((ln, l, inf, False) for ln, l, inf in _iter_fenced_status(body_lines, body_start))
+    for lineno, line, in_fence, is_fm in all_lines:
         for label, rgx, prose_only in LEAKED_TERM_PATTERNS:
             target = _strip_inline_code(line) if prose_only else line
             if prose_only and in_fence:
                 continue
             if rgx.search(target):
                 hits.append(f"L{lineno}: leaked term '{label}'")
+        if own_slug != "mastery-loop" and ASK_QUESTION_RE.search(line):
+            hits.append(f"L{lineno}: leaked term 'ask_question'")
+        if (is_fm and SCHEDULE_YAML_RE.match(line)) or "`schedule`" in line:
+            hits.append(f"L{lineno}: leaked term 'schedule'")
     return hits
 
 
@@ -639,7 +657,7 @@ def _clean_rel_candidate(raw: str) -> Optional[str]:
 def find_broken_internal_links(path: Path, text: str, skill_root: Optional[Path] = None) -> List[str]:
     """Verify relative links and references/scripts/assets paths inside a skill resolve in-package."""
     if skill_root is None:
-        if path.name == "SKILL.md":
+        if path.name in ("SKILL.md", "agent.md"):
             skill_root = path.parent
         elif path.parent.name == "references":
             skill_root = path.parent.parent
@@ -706,7 +724,7 @@ def _scan_ids(paths: List[Path]) -> List[str]:
 
 ALL_SCAN_FILES = collect_scan_files()
 SKILL_DOC_FILES = [
-    p for p in ALL_SCAN_FILES if p.name == "SKILL.md" or p.parent.name == "references"
+    p for p in ALL_SCAN_FILES if p.name in ("SKILL.md", "agent.md") or p.parent.name == "references"
 ]
 OWNED_RESOURCES = collect_owned_resources()
 OWNED_SLUGS = set(OWNED_RESOURCES.keys())
@@ -825,6 +843,8 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
             "Show clickable file:///... or file:///<path> output and `file://`-safe loading.",
             "External Source Credibility Tier 1 applies to international standards.",
             "Delegate to Custom-Team leads when escalating an exception.",
+            "We schedule a quarterly review once milestones close.",
+            "- schedule a follow-up check after deployment",
         ]
     )
     assert find_cross_references(dummy, safe_doc, owned, ext, RULE_TITLE_ALIASES) == []
@@ -832,6 +852,8 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_leaked_terms(dummy, safe_doc) == []
     self_learning = Path("instructions/skills/active/learning/SKILL.md")
     assert find_cross_references(self_learning, "---\ntags: [learning]\n---\nBody", owned, ext, RULE_TITLE_ALIASES) == []
+    mastery_md = Path("instructions/skills/active/mastery-loop/SKILL.md")
+    assert find_leaked_terms(mastery_md, "Host interactive tool (for example, `ask_question`).") == []
     assert _strip_inline_code("a ``b`c`` d") == "a  d"
 
     # Rejected leaks
@@ -864,10 +886,27 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_hardcoded_urls_or_paths(dummy, "Open file:///.. now.")
     assert find_hardcoded_urls_or_paths(dummy, "Read C:/Users/demo/report.md.")
     assert find_hardcoded_urls_or_paths(dummy, "Read C:\\Users\\demo\\x.md.")
+    assert find_hardcoded_urls_or_paths(dummy, "See instructions/skills/INDEX.md for catalog.")
+    assert find_hardcoded_urls_or_paths(dummy, "Read instructions/rules/active/foo.rule.md.")
+    assert find_hardcoded_urls_or_paths(dummy, "Check instructions/agents/active/demo/agent.md.")
     assert find_leaked_terms(dummy, "Call `read_file` and use BigDecimal in Cursor.")
     assert find_leaked_terms(dummy, "Configure `Cursor` rules here.")
+    for tool_name in (
+        "list_plugin_accounts",
+        "manage_task",
+        "search_web",
+        "search_marketplace",
+        "invoke_subagent",
+        "define_subagent",
+        "manage_subagents",
+        "send_message",
+        "ask_question",
+    ):
+        assert find_leaked_terms(dummy, f"Invoke {tool_name} directly."), f"Expected hit for {tool_name}"
+    assert find_leaked_terms(dummy, "---\ntools:\n  - schedule\n---\nBody")
+    assert find_leaked_terms(dummy, "Call `schedule` to register a timer.")
 
-    # Internal link check including glob, escape, and sibling prefix-collision escape
+    # Internal link check including glob, escape, sibling prefix-collision escape, and agent.md
     sk = tmp_path / "demo"
     (sk / "references").mkdir(parents=True)
     (sk / "references" / "a.md").write_text("# A\n", encoding="utf-8")
@@ -882,3 +921,11 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_broken_internal_links(sk_md, "Read [out](../outside.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sib](../demo-out/x.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sibg](../demo-out/*.md).", sk)
+    ag_dir = tmp_path / "my-agent"
+    (ag_dir / "references").mkdir(parents=True)
+    (ag_dir / "references" / "guide.md").write_text("# G\n", encoding="utf-8")
+    ag_md = ag_dir / "agent.md"
+    assert find_broken_internal_links(ag_md, "See [guide](references/guide.md).") == []
+    assert find_broken_internal_links(ag_md, "See [missing](references/missing.md).")
+    assert find_broken_internal_links(ag_md, "See [out](../outside.md).")
+    assert any(p.name == "agent.md" and "cv-architect" in p.parts for p in SKILL_DOC_FILES)

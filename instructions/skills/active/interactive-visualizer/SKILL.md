@@ -1,7 +1,7 @@
 ---
 name: interactive-visualizer
 domain: visualization
-description: "Use when a user needs a clean, offline, interactive HTML/SVG/Canvas visualizer, concept explorer, step-by-step simulator, or unified pan/zoom concept or system map across architecture, research synthesis, algorithms, protocols, or coursework. Triggers on 'trực quan hóa', 'mô phỏng tương tác', 'sơ đồ tương tác', 'bản đồ hệ thống tương tác', 'interactive visualizer', 'interactive map', 'pan/zoom graph', 'flow explorer', or 'algorithm stepper'. Do not use for static Markdown or editable vector diagrams, statistical charts, raster AI graphics, slide decks, generative canvas artwork, text-only concept outlines, or product web UIs."
+description: "Use when a user needs an offline interactive HTML/SVG/Canvas visualizer, concept explorer, step-by-step simulator, or pan/zoom system map for architecture, algorithms, protocols, research, or coursework. Triggers on 'trực quan hóa', 'mô phỏng tương tác', 'sơ đồ tương tác', 'interactive visualizer', 'interactive map', 'pan/zoom graph', or 'algorithm stepper'. Do not use for static diagrams, charts, slide decks, raster AI art, text outlines, or product web UIs."
 version: 3.0.1
 tags:
   - visualization

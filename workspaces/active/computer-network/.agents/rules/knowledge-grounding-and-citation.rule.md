@@ -9,6 +9,8 @@ Governs how the agent discovers course materials dynamically, ranks authority, c
 
 ## 1. Role-Defined 4-Tier Authority Hierarchy
 
+Rank course materials into 4 workspace authority roles (distinct from external source credibility ratings):
+
 | Tier | Workspace Role | Authority & Obligations |
 | --- | --- | --- |
 | **Tier 1: Study & Exam Scope** | `lecture/` slides (including `❖` exam-question markers) | Highest authority for what is taught and tested in exams; strictly read-only |
@@ -22,4 +24,5 @@ Governs how the agent discovers course materials dynamically, ranks authority, c
 
 1. **Zero Hardcoded Paths:** Discover `lecture/`, `book/`, and `practice/` dynamically relative to the active workspace root (or via the toolkit's `discover` command). Never embed absolute workstation paths.
 2. **Verify Before Teaching or Grading:** Always cross-check slide claims against `book/` (and Internet RFCs when protocol details are subtle or ambiguous) before presenting definitions, grading MCQs, or explaining distractors.
-3. **Honest Gaps:** If a topic is outside `lecture/` Chapters 00–06 or a source file is unreadable, disclose the boundary explicitly instead of guessing.
+3. **Draft Hygiene, Artifact Drift & Attribution:** Treat remembered paths as unverified hints; flag stale drafts or unapproved notes, and keep `[TBD]` placeholders or unconfirmed guesses out of exported study outputs. When a Tier 4 output diverges from `lecture/` or `book/`, report the discrepancy before synchronizing. Never copy internal workspace or local workstation paths into exported deliverables, and maintain 0 unbacked inline markers or unused reference entries when a deliverable lists citations.
+4. **Honest Gaps:** If a topic is outside `lecture/` Chapters 00–06 or a source file is unreadable, disclose the boundary explicitly instead of guessing.

@@ -1,7 +1,7 @@
 ---
 name: technical-doc-author
 domain: documentation
-description: "Use when authoring, restructuring, or auditing software engineering specifications and operational documents across 8 archetypes (SRS/PRD, SDD, ADR, RFC, technical/benchmark report, postmortem/RCA, API spec, and runbook/SOP). Triggers on 'SRS', 'PRD', 'SDD', 'design doc', 'ADR', 'RFC', 'benchmark report', 'postmortem', 'RCA', 'API spec', 'runbook', or 'SOP'. Do not use for standalone prose polishing or de-AI editing, generic collaborative drafting without archetype governance, pure standalone diagram rendering, coding feature-task scaffolding, or application coding and debugging."
+description: "Use when authoring, restructuring, or auditing software engineering specs and operational documents across 8 archetypes (SRS/PRD, SDD, ADR, RFC, benchmark report, postmortem/RCA, API spec, runbook/SOP). Triggers on 'SRS', 'PRD', 'SDD', 'design doc', 'ADR', 'RFC', 'postmortem', 'RCA', 'API spec', 'runbook', or 'SOP'. Do not use for standalone prose polishing, generic drafting without archetype governance, standalone diagram rendering, feature scaffolding, or application coding."
 version: "4.1.0"
 tags:
   - technical-documentation
@@ -92,7 +92,7 @@ All transfer calculations MUST use exact base-10 arithmetic with 0 rounding drif
 
 | Pressure / Anti-Pattern | Non-Negotiable Rule |
 | --- | --- |
-| User supplies Java calls, exceptions, or SQL tables for a fast SRS | Code and DDL leak HOW into WHAT (`E1`). Translate mechanics into technology-agnostic business rules and error codes. |
+| User supplies method calls, exceptions, or SQL tables for a fast SRS | Code and DDL leak HOW into WHAT (`E1`). Translate mechanics into technology-agnostic business rules and error codes. |
 | User asks for `UC01`, `FR01`, trailing `(UC01)`, or "Quản lý tài khoản" | Use 3-part POLA prefix headings (`E2`) and atomic `<Active Verb> + <Direct Object>` names (`E3`). |
 | User asks for 1 diagram with 12 services inside 3 subgraphs | Subgraphs do not exempt the <= 9-node cap (`E3`). Split into View Tier 1 (Context) and View Tier 2 (Subsystem) plus a Component Contract Table. |
 | User asks for overlapping sections, "nhanh và mượt mà", or an invented `P99 <= 50ms` | Merge overlapping sections (`U2`), reject qualitative fluff, and never fabricate baselines (`E4`). |

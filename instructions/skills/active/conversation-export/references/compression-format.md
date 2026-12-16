@@ -6,7 +6,7 @@ Read this reference when you need strict section line budgets, step-by-step comp
 
 | Section | Max Lines | Format |
 | --- | --- | --- |
-| `[CONTEXT HANDOFF]` header | 2 | Label + session title + date |
+| `[CONTEXT HANDOFF]` header | 3 | Label + session title + date |
 | `## GOAL` | 3 lines max | Verb-object bullets ("Build X", "Fix Y") |
 | `## CONTEXT` | 5 lines max | Noun-phrase bullets (facts, constraints, environment) |
 | `## DECISIONS` | Unlimited | 1 decision per line, verb-first |

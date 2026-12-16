@@ -33,7 +33,6 @@ FILLER_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-CODE_BLOCK_RE = re.compile(r"```[\s\S]*?```", re.MULTILINE)
 FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
 
@@ -54,6 +53,53 @@ def _flatten_inline(text: str) -> str:
 # ---------------------------------------------------------------------------
 # Phase 1 — Extract
 # ---------------------------------------------------------------------------
+def _fence_open(line: str) -> Optional[tuple[str, int]]:
+    match = FENCE_LINE_RE.match(line)
+    if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
+        return (match.group(1)[0], len(match.group(1)))
+    return None
+
+
+def _fence_closes(line: str, fence: tuple[str, int]) -> bool:
+    match = FENCE_LINE_RE.match(line)
+    return bool(
+        match
+        and not match.group(2).strip()
+        and match.group(1)[0] == fence[0]
+        and len(match.group(1)) >= fence[1]
+    )
+
+
+def _split_fenced_segments(text: str) -> list[tuple[bool, str]]:
+    """Split text into (is_code_block, content) segments for backtick and tilde fences."""
+    segments: list[tuple[bool, str]] = []
+    prose: list[str] = []
+    code: list[str] = []
+    fence: Optional[tuple[str, int]] = None
+    for line in text.split("\n"):
+        if fence is None:
+            opened = _fence_open(line)
+            if opened is not None:
+                if prose:
+                    segments.append((False, "\n".join(prose)))
+                    prose = []
+                fence = opened
+                code = [line]
+            else:
+                prose.append(line)
+        else:
+            code.append(line)
+            if _fence_closes(line, fence):
+                segments.append((True, "\n".join(code)))
+                code = []
+                fence = None
+    if code:
+        prose.extend(code)
+    if prose:
+        segments.append((False, "\n".join(prose)))
+    return segments
+
+
 def _split_blocks(raw: str) -> list[str]:
     """Split normalized text on blank lines outside fenced code blocks."""
     normalized = raw.replace("\r\n", "\n").replace("\r", "\n")
@@ -61,24 +107,17 @@ def _split_blocks(raw: str) -> list[str]:
     current: list[str] = []
     fence: Optional[tuple[str, int]] = None
     for line in normalized.split("\n"):
-        match = FENCE_LINE_RE.match(line)
         if fence is None:
             if line.strip() == "":
                 if current:
                     blocks.append("\n".join(current).strip())
                     current = []
                 continue
-            if match and not (match.group(1)[0] == "`" and "`" in match.group(2)):
-                fence = (match.group(1)[0], len(match.group(1)))
+            fence = _fence_open(line)
             current.append(line)
         else:
             current.append(line)
-            if (
-                match
-                and not match.group(2).strip()
-                and match.group(1)[0] == fence[0]
-                and len(match.group(1)) >= fence[1]
-            ):
+            if _fence_closes(line, fence):
                 fence = None
     if current:
         blocks.append("\n".join(current).strip())
@@ -105,7 +144,7 @@ def extract_turns(raw: str) -> list[dict]:
         clow = content.lower()
         if FILLER_PATTERNS.match(content):
             category = "FILLER"
-        elif CODE_BLOCK_RE.search(content):
+        elif any(is_code for is_code, _ in _split_fenced_segments(content)):
             category = "CODE"
         elif any(w in clow for w in ("goal:", "objective:", "i want", "i need", "i'm trying", "we should")):
             category = "GOAL"
@@ -161,9 +200,13 @@ def compress(turns: list[dict], max_code_lines: Optional[int] = None) -> dict:
         elif t["category"] == "CONSTRAINT":
             constraints.append(content)
         elif t["category"] == "CODE":
-            for cb in CODE_BLOCK_RE.findall(content):
-                artifacts.append(compress_code_block(cb, max_code_lines=max_code_lines))
-            prose = CODE_BLOCK_RE.sub("", content).strip()
+            prose_parts: list[str] = []
+            for is_code, seg in _split_fenced_segments(content):
+                if is_code:
+                    artifacts.append(compress_code_block(seg, max_code_lines=max_code_lines))
+                else:
+                    prose_parts.append(seg)
+            prose = "\n".join(prose_parts).strip()
             if prose:
                 key = " ".join(prose.split()[:8])
                 seen_decisions[key] = prose
@@ -211,7 +254,7 @@ def build_context_prompt(data: dict, title: str, session_date: str) -> str:
     lines.append("## ARTIFACTS")
     if data["artifacts"]:
         for i, a in enumerate(data["artifacts"], 1):
-            first_line = a.splitlines()[0].strip("`").strip()
+            first_line = a.splitlines()[0].strip("`~").strip()
             lines.append(f"- artifact-{i}: {first_line or '[code block]'}")
     else:
         lines.append("- None.")
@@ -279,7 +322,7 @@ def build_markdown_report(
     ]
     if data["artifacts"]:
         for i, a in enumerate(data["artifacts"], 1):
-            lang = a.splitlines()[0].strip("`").strip()
+            lang = a.splitlines()[0].strip("`~").strip()
             short_lang = _escape_cell(lang[:40].rstrip())
             desc = f"Code block ({short_lang})" if short_lang else "Code block"
             lines.append(f"| artifact-{i} | code | {desc} |")

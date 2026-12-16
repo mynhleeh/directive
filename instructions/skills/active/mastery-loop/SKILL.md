@@ -1,7 +1,7 @@
 ---
 name: mastery-loop
 domain: academy
-description: "Use when running interactive quizzes, single-unit or part-scoped drills, adaptive mastery loops, exam simulations, single-turn understanding checks, or oral viva and defense sessions across courses or projects. Trigger on interactive drill, review, quiz, mock exam, or viva requests (such as 'quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', or 'vấn đáp'). Do not use for passive code or prose authoring, static spreadsheet or file export without interactive questioning, or plain multi-paragraph essay grading."
+description: "Use when running interactive quizzes, unit or part drills, adaptive mastery loops, exam simulations, single-turn checks, or oral viva and defense sessions across courses or projects. Triggers on interactive drill, review, quiz, mock exam, or viva requests (such as 'quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', or 'vấn đáp'). Do not use for passive code or prose authoring, static file export without interactive questioning, or plain multi-paragraph essay grading."
 version: 1.5.0
 tags:
   - mastery-loop

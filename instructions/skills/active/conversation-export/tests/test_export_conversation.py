@@ -243,3 +243,21 @@ def test_cli_rejects_non_positive_max_code_lines() -> None:
     with pytest.raises(SystemExit) as exc:
         mod.main(["--max-code-lines", "0"])
     assert exc.value.code == 2
+
+
+def test_tilde_fenced_code_block_with_blank_lines_extracted_and_lint_clean() -> None:
+    mod = _load_module()
+    expected_block = "~~~python\ndef greet(name):\n    msg = f'hi {name}'\n\n    return msg\n~~~"
+    raw = f"User: Goal: add greeting.\n\nAgent: Here is the helper:\n{expected_block}\n\nUser: Thanks!\n"
+    for sample in (raw, raw.replace("\n", "\r\n")):
+        turns = mod.extract_turns(sample)
+        assert len(turns) == 3
+        assert turns[1]["category"] == "CODE"
+        data = mod.compress(turns)
+        assert data["artifacts"] == [expected_block]
+        assert data["decisions"] == ["Here is the helper:"]
+        prompt = mod.build_context_prompt(data, "Tilde Test", "2026-12-16")
+        assert "- artifact-1: python" in prompt
+        report = mod.build_markdown_report(data, turns, "Tilde Test", "2026-12-16", 30)
+        assert "| artifact-1 | code | Code block (python) |" in report
+        assert lint_bytes(report.encode("utf-8")) == []
