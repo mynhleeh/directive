@@ -201,6 +201,32 @@ class TestSkillDiscovery(unittest.TestCase):
 
 
 class TestGeneratedFormat(unittest.TestCase):
+    def test_active_source_precedes_external_sources_in_both_catalogs(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            skills_root = Path(tmp_dir)
+            active_skill = skills_root / "active" / "local-skill"
+            external_skill = skills_root / "external" / "humanizer" / "external-skill"
+            for skill in (active_skill, external_skill):
+                skill.mkdir(parents=True)
+                (skill / "SKILL.md").write_text(
+                    f"---\nname: {skill.name}\ndescription: Example\n---\n",
+                    encoding="utf-8",
+                )
+
+            output = gsi.generate_index_content(
+                skills_root / "active", skills_root / "external", skills_root
+            )
+            self.assertIn("## Choose a Source\n", output)
+            self.assertIn("## Skills by Source\n", output)
+            overview = output.split("## Choose a Source\n", 1)[1].split(
+                "## Skills by Source\n", 1
+            )[0]
+            catalog = output.split("## Skills by Source\n", 1)[1]
+            self.assertLess(overview.index("[`active`]"), overview.index("[`humanizer`]"))
+            self.assertLess(catalog.index("### active"), catalog.index("### humanizer"))
+            self.assertIn("| Source | Used for | Tier | Origin | Skills | Notes |", overview)
+            self.assertIn("Find a skill by its purpose", output)
+
     def test_minimal_catalog_format(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir)

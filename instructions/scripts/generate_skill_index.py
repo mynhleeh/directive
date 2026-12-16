@@ -294,10 +294,10 @@ def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Pa
 
     raw_counts = compute_raw_counts(active_dir, external_dir)
 
-    # Sort sources: Tier ascending, then lowercase name
+    # Show owned skills first, then external sources by tier and name.
     sorted_sources = sorted(
         SOURCE_METADATA.keys(),
-        key=lambda k: (SOURCE_METADATA[k]["tier"], k.lower()),
+        key=lambda source: (source != "active", SOURCE_METADATA[source]["tier"], source.lower()),
     )
 
     # Group skills by source
@@ -325,7 +325,7 @@ def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Pa
     lines: List[str] = [
         "---",
         "name: skills-index",
-        'description: "Index and tier registry for all skills under instructions/skills/ (active and external). Read to select candidate sources by domain and tier, or drill into Skill Catalog by Source for individual skills."',
+        'description: "Catalog of skills under instructions/skills/. Read to choose a source, then find a skill by its name and description."',
         "version: 2.2.0",
         "tags: [skills, index, tiers, catalog, capabilities]",
         "metadata:",
@@ -335,11 +335,11 @@ def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Pa
         "",
         "# Skill Index",
         "",
-        "Comprehensive catalog and source-trust classification for all skills available under `instructions/skills/`. Canonical definitions of the 6-tier trust scale live in [README.md](../../README.md).",
+        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers skills stored under `instructions/skills/`. The [repository README](../../README.md) defines source-trust tiers.",
         "",
-        "## Source Overview",
+        "## Choose a Source",
         "",
-        "| Source | Focus & Capabilities | Tier | Origin | Count | Trigger / Notes |",
+        "| Source | Used for | Tier | Origin | Skills | Notes |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
 
@@ -355,7 +355,7 @@ def generate_index_content(active_dir: Path, external_dir: Path, skills_root: Pa
         )
 
     lines.append("")
-    lines.append("## Skill Catalog by Source")
+    lines.append("## Skills by Source")
 
     for src in sorted_sources:
         items = skills_by_source[src]
