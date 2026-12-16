@@ -16,19 +16,15 @@ Catalog and source-trust classification for prompt collections under `instructio
 
 | Lifecycle State | Focus & Provenance | Tier | Count | Notes |
 | --- | --- | --- | --- | --- |
-| [`active/`](active/) | In-house specialized persona prompts and multi-file packages | `Tier 5` | 3 packages | Active domain-specific prompt packages |
-| [`archive/`](archive/) | Retired in-house prompts kept for historical reference | `Tier 6` | 2 files | Standalone historical prompts |
+| [`active/`](active/) | In-house prompt packages | `Tier 5` | 0 packages | Reserved; no prompts are currently maintained |
+| [`archive/`](archive/) | Retired in-house prompts kept for historical reference | `Tier 6` | 5 entries | Two standalone prompts and three packages |
 | [`external/`](external/) | Third-party prompt captures and leak repositories | `Tier 6` | 2 submodules | Unverified captures; structural syntax examples only |
 
 ## Prompt Catalog by State
 
 ### Active Prompts
 
-| Prompt Package | Focus / Domain | Tier | Description |
-| --- | --- | --- | --- |
-| [`autonomous-software-engineer`](active/autonomous-software-engineer/instruction.md) | Software Engineering | `Tier 5` | Autonomous software engineer prompt with strict execution lifecycle and testing discipline |
-| [`deep-reasoning-researcher`](active/deep-reasoning-researcher/instruction.md) | Deep Research | `Tier 5` | Deep reasoning researcher prompt for structured hypothesis formulation and literature synthesis |
-| [`psychological-counselor`](active/psychological-counselor/instruction.md) | Psychological Counseling | `Tier 5` | Multi-file clinical counseling prompt bundle with CBT, interview pacing, and crisis protocols |
+No active prompt packages.
 
 ### Archived Prompts
 
@@ -36,6 +32,9 @@ Catalog and source-trust classification for prompt collections under `instructio
 | --- | --- | --- | --- |
 | [`dsa`](archive/dsa.md) | Data Structures & Algorithms | `Tier 6` | Retired problem-solving prompt for competitive programming and data structure practice |
 | [`n8n`](archive/n8n.md) | Workflow Automation | `Tier 6` | Retired workflow automation prompt for node-based orchestration and API triggers |
+| [`autonomous-software-engineer`](archive/autonomous-software-engineer/instruction.md) | Software Engineering | `Tier 6` | Retired autonomous software engineer prompt |
+| [`deep-reasoning-researcher`](archive/deep-reasoning-researcher/instruction.md) | Deep Research | `Tier 6` | Retired deep reasoning researcher prompt |
+| [`psychological-counselor`](archive/psychological-counselor/instruction.md) | Psychological Counseling | `Tier 6` | Retired multi-file counseling prompt package; not active clinical guidance |
 
 ### External Prompt Registries
 
