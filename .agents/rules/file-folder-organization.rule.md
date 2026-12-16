@@ -42,8 +42,8 @@ General multi-part structure (>= 2 parts):
 ### 2.2. Sequence Numbering
 
 - Zero-pad all sequence numbers to preserve natural lexicographical sorting across filesystems:
-  - Sequences under 100 items: minimum 2 digits (`01`, `02`, `03`, ..., `99`).
-  - Sequences of 100 or more items: minimum 3 digits (`001`, `002`, ..., `999`).
+  - Sequences under 100 items: minimum 2 digits (01, 02, 03, ..., 99).
+  - Sequences of 100 or more items: minimum 3 digits (001, 002, ..., 999).
 - Apply the delimiter hierarchy when pairing numbers with descriptive content: `nn-<part_two_content>` (for example, `01-executive_summary.md`, `02-baseline_metrics.pdf`).
 
 ### 2.3. Temporal Tokens
@@ -54,10 +54,10 @@ General multi-part structure (>= 2 parts):
 
 ### 2.4. Allowed Character Set
 
-- **Allowed:** Lowercase ASCII letters `a-z`, digits `0-9`, hyphen `-`, underscore `_`, and period `.` (for file extensions only).
+- **Allowed:** Lowercase ASCII letters a-z, digits 0-9, hyphen `-`, underscore `_`, and period `.` (for file extensions only).
 - **Strictly Forbidden:**
   - Spaces.
-  - Uppercase letters (`A-Z`).
+  - Uppercase letters (A-Z).
   - Special characters (`@`, `#`, `$`, `%`, `&`, `*`, `(`, `)`, `+`, `=`, `[`, `]`, `{`, `}`).
   - Unicode accented characters (transliterate all non-ASCII letters to plain unaccented ASCII).
 
@@ -77,7 +77,7 @@ Apply a two-tier priority rule to balance standardization with accurate official
 
 Apply English names mandatorily to:
 
-- `100%` of functional category directories (`docs/`, `references/`, `templates/`, `reports/`, `media/`, `data/`, `archive/`).
+- 100% of functional category directories (`docs/`, `references/`, `templates/`, `reports/`, `media/`, `data/`, `archive/`).
 - Universal technical, operational, or organizational subjects (`finance`, `risk-controls`, `customer-onboarding`, `release-process`).
 - Status markers and data categories.
 
@@ -86,7 +86,7 @@ Apply English names mandatorily to:
 Apply ASCII-transliterated native naming only when:
 
 - A statutory title, institutional record, contract entity, or localized module carries a native proper name whose translation causes recognition loss against official records.
-- Convert `100%` to **lowercase unaccented ASCII** obeying Section 2 delimiter rules (for example, preserve `luat-doanh-nghiep`, `quy-che-noi-bo`; standardize universal domains in English such as `finance`, `operations`, `analytics`).
+- Convert 100% to **lowercase unaccented ASCII** obeying Section 2 delimiter rules (for example, preserve `luat-doanh-nghiep`, `quy-che-noi-bo`; standardize universal domains in English such as `finance`, `operations`, `analytics`).
 
 ## 4. Four-Level Directory Hierarchy
 
@@ -143,9 +143,9 @@ Standardize functional category directories as plural English nouns (with `archi
 
 Every newly created or reorganized file and folder must pass all 6 mechanical gates:
 
-- [ ] **Gate 1 (Delimiter Rule):** Single-part names use `-` (`kebab-case`) only; multi-part names (`>= 2` parts) use `-` between parts and `_` inside each part.
+- [ ] **Gate 1 (Delimiter Rule):** Single-part names use `-` (`kebab-case`) only; multi-part names (>= 2 parts) use `-` between parts and `_` inside each part.
 - [ ] **Gate 2 (Language and ASCII Check):** Zero accented characters, uppercase letters, or spaces; English used by default, with lowercase ASCII transliteration reserved strictly for local identity-preservation exceptions.
 - [ ] **Gate 3 (Depth Check):** Zero data files placed deeper than Level 4 under organized storage roots.
 - [ ] **Gate 4 (Root Hygiene Check):** Level 2 scope directories hold zero loose asset files alongside subdirectories and at most 1 index/overview file.
-- [ ] **Gate 5 (Plurality Check):** `100%` of Level 3 functional category folders use plural English nouns (with `archive/` as the sole lifecycle singular exception).
+- [ ] **Gate 5 (Plurality Check):** 100% of Level 3 functional category folders use plural English nouns (with `archive/` as the sole lifecycle singular exception).
 - [ ] **Gate 6 (Date Format Check):** Multi-part dated artifacts follow `YYYY_MM_DD-<content>` or `YYYY_MM-<content>`.

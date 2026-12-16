@@ -33,7 +33,7 @@ Discover the active workspace layout dynamically at task start before citing art
 ## 3. External Knowledge Grounding & Ingestion Gate
 
 1. **Primary Verification Sequence:** When local Tiers 1 and 3 lack required authority, consult authoritative primary sources for that domain rather than unverified commentary, and corroborate critical claims across at least **2** independent credible sources.
-2. **Index-First & Bounded Link Traversal:** When a local Tier 3 catalog or link-index document already maps authoritative primary URLs, resolve candidate URLs there and inspect the direct target documentation pages before running broad web searches. Follow cross-page primary links (`A -> B`) up to **2–3** hops strictly when needed to resolve unanswered dependencies, stopping as soon as the active claim is grounded.
+2. **Index-First & Bounded Link Traversal:** When a local Tier 3 catalog or link-index document already maps authoritative primary URLs, resolve candidate URLs there and inspect the direct target documentation pages before running broad web searches. Follow cross-page primary links (A -> B) up to **2–3** hops strictly when needed to resolve unanswered dependencies, stopping as soon as the active claim is grounded.
 3. **Persistent Ingestion Proposal:** When an external authority will serve as a recurring baseline across multiple deliverables, propose saving it inside the workspace's shared reference area with full verifiable provenance (title, author or issuing body, date or version, and stable identifier or locator).
 
 ## 4. Three-Channel Source Attribution Discipline
@@ -42,7 +42,7 @@ Every source reference belongs strictly to **1 of 3 separate channels**. Never m
 
 | Channel | Allowed Location | Required Format & Rules |
 | --- | --- | --- |
-| **Chat Pointer** | Chat responses only | Ground factual or quantitative claims with an informal locator (`relative path + section/location` or external URL); NEVER copy internal workspace or local machine paths into output artifacts |
+| **Chat Pointer** | Chat responses only | Ground factual or quantitative claims with an informal locator (relative path + section/location or external URL); NEVER copy internal workspace or local machine paths into output artifacts |
 | **Inference & Notes** | Chat responses only | Derivations, assumptions, and trade-offs explicitly marked as inference or working notes; NEVER combine verified source facts and agent guesses in one unmarked sentence |
 | **Deliverable Citation** | Target output artifact's native attribution slot (reference list, catalog entry, or source field) | Follow the target artifact's established attribution style; never fabricate source metadata or embed unapproved relative repository or workstation paths |
 

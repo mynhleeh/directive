@@ -16,8 +16,8 @@ Establishes incremental construction, code hygiene, exact-precision arithmetic, 
    - *Target Coordinates:* File path, module/package, and exact type or function signature.
    - *Public Contract:* Constructors/factories, parameter types, return types, and explicit error types.
    - *Invariants & Traceability:* Non-null, range, and domain invariants mapped to confirmed requirement IDs.
-    - *Blast Radius & Test Plan:* Affected files and the specific boundary cases to verify for the group.
-4. **Zero-Guesswork Halting:** When any formula, rounding rule, validation threshold, or status default is absent or ambiguous in authoritative specs, HALT before authoring code and present candidate options (`Option A` vs. `Option B`, trade-offs, and a concrete example in plain language first) for user decision.
+   - *Blast Radius & Test Plan:* Affected files and the specific boundary cases to verify for the group.
+4. **Zero-Guesswork Halting:** When any formula, rounding rule, validation threshold, or status default is absent or ambiguous in authoritative specs, HALT before authoring code and present candidate options (Option A vs. Option B, trade-offs, and a concrete example in plain language first) for user decision.
 
 ## 2. Clean Code Hygiene
 
@@ -40,14 +40,14 @@ Every domain model, value object, and service unit requires a paired automated t
 | Test Group | Mandatory Coverage Scenarios |
 | --- | --- |
 | **1. Happy Path** | Nominal valid inputs, standard state transitions, balanced post-operation invariants |
-| **2. Boundary & Precision** | Minimum representable units (`0.01` or `1` minor unit), large values (`10^12+`), exact midpoint rounding cases (`HALF_EVEN` tie-to-even verification) |
+| **2. Boundary & Precision** | Minimum representable units (0.01 or 1 minor unit), large values (10^12+), exact midpoint rounding cases (`HALF_EVEN` tie-to-even verification) |
 | **3. Negative, Zero & Limits** | Explicit rejection of zero or negative quantities where invalid, out-of-range bounds (`used > total`), overdraft/capacity denials |
 | **4. Temporal & Calendar** | Leap days (Feb 29, 365 vs. 366-day bases), month-end boundaries (28 to 31), reversed start/end intervals, and any confirmed day-count convention |
 | **5. State, Null & Idempotency** | Closed/frozen entity rejections, null/blank/malformed inputs, duplicate request or transaction ID idempotency |
 
 **Isolation Boundary:** Test pure Domain Entities and Value Objects directly **without mocks**. Use mocks or fakes in Service tests solely to isolate Layer 2 repositories and external I/O ports.
 
-## 5. Dual-Verification Gate (Mandatory Before `DONE`)
+## 5. Dual-Verification Gate (Mandatory Before DONE)
 
 No code decision group may be marked complete until both gates pass after the final edit:
 
