@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "End-to-end task orchestration pipeline: classification, dynamic skill discovery, risk-based planning, scaffold-first unit construction with FIFO/LIFO ordering, direct-by-default subagent policy, whole-scope sweep, and evidence-backed handover."
+description: "End-to-end task orchestration pipeline: classification, dynamic skill discovery, decision-boundary planning, scaffold-first construction with FIFO/LIFO ordering, direct-by-default subagent policy, whole-scope sweep, and evidence-backed handover."
 ---
 
 # Task Workflow & Construction Lifecycle
@@ -23,16 +23,16 @@ Standard execution pipeline for any task, integrating incremental scaffold-first
 
 ### Phase 2: Planning, Risk Class & Decision Gate
 
-1. Decompose work into coherent units (1 document subsection, 1 model/module, or 1 paired unit + test), specifying unit order, verification command, and Risk Class:
+1. Decompose work into coherent decision groups. Each group resolves one confirmed user decision and its direct dependencies; specify order, verification command, and Risk Class. Keep independent decisions separate and reassess later groups against the latest state:
    - High Risk: alters a business rule, formula, requirement/traceability identifier, or system architecture (treat unclear risk as High).
    - Low Risk: alters only formatting, cross-references, table alignment, or lint hygiene.
-2. Perform a Two-Way Ripple Check (R7) on every planned unit to identify upstream spec impacts and downstream derivative impacts.
-3. Request user plan approval before Phase 3 whenever the plan adds, removes, or renames an identifier or exceeds **3 units**. Small low-decision plans start immediately.
+2. Perform a Two-Way Ripple Check (R7) on every planned group to identify upstream spec impacts and downstream derivative impacts.
+3. Request user plan approval before Phase 3 whenever the plan adds, removes, or renames an identifier, introduces a strategic or architectural choice, or exceeds **3 independent decision groups**. Execute approved groups sequentially; do not treat approval as permission to resolve unconfirmed later choices.
 4. Include 4 content elements whenever presenting an unsettled policy, formula, or scope choice: `(a) the issue to decide, (b) concrete numeric/date example, (c) candidate options and trade-offs, (d) grounded recommendation` (chat ordering and layout follow the `Chat Issue Presentation` rule). Never record a recommendation as a decision before user confirmation.
 
-### Phase 3: Unit Execution Loop
+### Phase 3: Decision-Group Execution Loop
 
-Execute 1 unit per turn (R1), applying the Scaffold-First Construction Protocol (Section 2) for new content or surgical edits for existing content, followed by mandatory verification and review before locking `DONE`.
+Execute one approved decision group at a time (R1), applying the Scaffold-First Construction Protocol (Section 2) for new content or surgical edits for existing content, followed by mandatory verification and review before locking `DONE`.
 
 ### Phase 4: Whole-Scope Sweep
 
@@ -47,15 +47,15 @@ Report per unit: final status, exact verification command with observed output (
 
 ## 2. Scaffold-First Construction Protocol
 
-Applies whenever creating a new document, major section (`H2`/`H3`), or code module from zero. Generating multi-unit or complete monolithic deliverables in one response is prohibited.
+Applies whenever creating a new document, major section (`H2`/`H3`), or code module from zero. Construct only the approved decision group; do not combine independent decisions into a monolithic deliverable.
 
 ### 2.1. Mandatory 5-Step Collaborative Loop
 
 1. **Step A - Knowledge Grounding:** Identify verified sources (Tier 1, Tier 3, or external) for the unit.
-2. **Step B - Scaffold Construction:** Emit only the skeletal headings and labeled placeholders declaring each unit's objective and completion boundary (exempt from the 1-unit limit because no body content is generated).
+2. **Step B - Scaffold Construction:** Emit only the skeletal headings and labeled placeholders declaring each group's objective, dependencies, and completion boundary.
 3. **Step C - Scope Alignment:** Clarify boundaries, assumptions, and edge cases with the user.
-4. **Step D - Draft Preview Gate:** Present the single unit's concrete draft in chat or scratchpad for review. Never write Step E without explicit user approval of Step D (waived strictly inside an isolated `<output_dir>` under the Autonomous Read-Only External-Output Waiver).
-5. **Step E - Surgical Write:** Write at most 1 approved unit to the target file and execute verification.
+4. **Step D - Draft Preview Gate:** Present the concrete draft for the active group in chat or scratchpad for review. Never write Step E without explicit user approval of Step D (waived strictly inside an isolated `<output_dir>` under the Autonomous Read-Only External-Output Waiver).
+5. **Step E - Surgical Write:** Write only the approved group and execute verification.
 
 ### 2.2. Queue (FIFO) vs. Stack (LIFO) Dependency Ordering
 
@@ -89,6 +89,6 @@ Track every unit in chat using explicit states: `PENDING`, `SCAFFOLDED`, `BLOCKE
 | Rationalization Under Pressure | Mandatory Counter-Rule |
 | --- | --- |
 | "Stakeholder needs the spec in 10 minutes; emit Sections 2 and 3 with `[TBD]` tags for the unwritten Section 4." | Violates LIFO Stack ordering and Step D approval. Halt dependent Section 2, mark `BLOCKED`, scaffold the full doc, and complete Section 4 first. |
-| "It is faster to draft all 5 sections together and let the user edit." | Monolithic generation hides compound errors. Emit the scaffold first (Step B), then build 1 approved unit per turn. |
+| "It is faster to draft unrelated sections together and let the user edit." | Monolithic generation hides compound errors. Emit the scaffold first (Step B), then execute one confirmed decision group at a time. |
 
 **Red Flags:** writing prose for a `BLOCKED` unit using assumed contracts; skipping Step D draft approval; declaring `DONE` without post-build verification output.
