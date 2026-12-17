@@ -52,7 +52,7 @@ Emit this block on every Review Loop or Exam Batch exit (never exit on a bare gr
 
 ```markdown
 ## Tổng kết phiên quiz
-- **Phán quyết kiểm chứng:** <verified | in-progress> (Phạm vi: <scope_id>; từng đơn vị: <unit_id>: untested | spot-checked | verified)
+- **Phán quyết kiểm chứng:** <verified | in-progress> (Phạm vi: <scope_id>; từng đơn vị: <unit_id>: untested | learning | verified)
 - **Thống kê phiên:** Số câu đã trả lời: <n> | Chuẩn xác: <c> | Đúng một phần: <p> | Sai: <i> | Chưa chắc: <u>
 - **Đã nắm chắc:** <units or Không có>
 - **Điểm còn vấp & bẫy cần nhớ:** <unit + error_type + trap, or Không có>
@@ -60,3 +60,5 @@ Emit this block on every Review Loop or Exam Batch exit (never exit on a bare gr
 ```
 
 For English sessions, use the heading `## Quiz Session Summary` with matching fields: **Verification Verdict**, **Session Tally**, **Mastered**, **Gaps & Traps**, and **Next Step**.
+
+When a persistent tracker is enabled (`tracker_mode` `on`), report the tracker's persistent `untested` / `learning` / `verified` label for each tracked unit, and add 1 short note whenever a unit stays `learning` because in-session answers occurred early without enough intervening questions on other units.
