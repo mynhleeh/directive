@@ -6,49 +6,56 @@ tags: [workspace, academy, study, mentor, single-store, active]
 
 # Academy Workspace
 
-Canonical Single-store study workspace for general coursework and research study, and a self-contained starter configuration for creating independent subject-specific workspaces. Unlike Live-paired bundles, `academy` has no external live mirror directory on disk.
+General study workspace and starter template inside Directive. This is a Single-store bundle, so it lives directly in this repository with no external live mirror. These files describe the declared setup; they do not prove that a host tool has loaded them.
 
-## Purpose and Scope
+## Purpose
 
-Use `academy` directly for ad-hoc study sessions, or copy its `.agents/` folder to launch a dedicated course workspace (for example, Operating Systems or Computer Networks). Presence of these files documents the declared configuration; it does not prove that a runtime has loaded or selected the agent or rules.
+Use Academy in two ways:
 
-| Resource | Purpose |
+- Run everyday study sessions across Type A (theory), Type B (math, algorithms, and sample repos), and Type C (active projects or capstones).
+- Copy it to start an independent workspace for one course, such as Operating Systems or Computer Networks, with no runtime link back to Academy.
+
+## Included Files
+
+| Resource | Role |
 | --- | --- |
-| [Academy Mentor](.agents/agents/mentor/agent.md) | Lean router for LEARN, PRACTICE, and GUIDE & INSPECT across Type A, Type B, and Type C contexts |
-| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Zero Mental Math, read-only course sources, storage boundary, first-write gate, and language hygiene |
-| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | 4-tier academic authority and slide-versus-textbook conflict handling |
-| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Plain opening, visual-first order, Quiet Study Chat, and format switching on confusion |
+| [Academy Mentor](.agents/agents/mentor/agent.md) | Routes requests across Learn, Practice, and Guide & Inspect for Types A, B, and C |
+| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Sets rules for read-only sources, Python math checks, storage limits, language hygiene, and first-write consent |
+| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | Ranks course sources in 4 tiers and resolves slide-versus-textbook conflicts |
+| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Keeps replies plain, visual-first, and quiet, switching format when unclear |
 
-### Single-Store Git Hygiene
+## Storage Rules
 
-When studying directly inside `workspaces/active/academy/`, keep all personal course PDFs, slides, lecture notes, flashcards, mistake logs, and exam drafts **outside** the git-tracked `directive` repository. Do not copy shared skill folders into `.agents/skills/` here.
+- Keep personal study files (PDFs, slides, notes, flashcards, mistake logs, and exam drafts) **outside** the git-tracked Directive repository.
+- Do not copy shared skill folders into `.agents/skills/` here.
+- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside Directive too; see [tracker-schema.md](../../../instructions/skills/active/mastery-loop/references/tracker-schema.md) for its schema and CLI.
 
 ## Recommended Shared Skills
 
-Shared skills stay flat in the [shared skills catalog](../../../instructions/skills/INDEX.md) and are discovered dynamically by the host harness instead of being duplicated inside this bundle.
+Shared skills stay in the [shared skills catalog](../../../instructions/skills/INDEX.md). Your host tool loads them from there instead of copying them into this bundle.
 
 ### Owned Skill Topics
 
-| Domain | Skills | Role in Study Sessions |
+| Domain | Skills | Used For |
 | --- | --- | --- |
-| `academy` | `learning`, `mastery-loop`, `guided-coaching`, `exam-prep` | Core teaching, interactive drills/viva, step-by-step coaching & 1-turn inspection, triage, written mocks, and flashcards |
-| `visualization` | `interactive-visualizer` | Offline interactive HTML/SVG/Canvas diagrams, steppers, and unified pan/zoom `map` views |
-| `documentation` (optional) | `md2latex-ptit`, `technical-doc-author` | Course reports, LaTeX/PDF conversion, and capstone specs |
-| `workflow` (optional) | `grounding-source-finder`, `conversation-export` | External standard/textbook lookup and session handoff |
+| Academy | learning, mastery-loop, guided-coaching, exam-prep | Teaching, interactive quizzes or viva, step-by-step coaching, quick reviews, triage, written mocks, and flashcards |
+| Visualization | interactive-visualizer | Offline interactive HTML, SVG, or Canvas diagrams, steppers, and zoomable map views |
+| Documentation (optional) | md2latex-ptit, technical-doc-author | Course reports, LaTeX/PDF conversion, and capstone specs |
+| Workflow (optional) | grounding-source-finder, conversation-export | External standard or textbook lookup and session handoff |
 
 ### External Skill Families
 
 | Family | Recommended Skills | Used For |
 | --- | --- | --- |
-| Diagrams & Plots | `markdown-mermaid-writing`, `diagram-skills-package` (`erd`, `sequence`, `state`), `matplotlib`, `scientific-visualization` | Static diagrams, editable schema/UML figures, and empirical plots (plus host-installed `drawio` if available) |
-| Documents & OCR | `pdf`, `liteparse`, `xlsx`, `docx`, `pptx`, `scientific-slides` | Reading slides, PDFs, spreadsheets, and authoring lab or slide deliverables |
-| Grounding & Literature | `paper-lookup`, `literature-review`, `citation-management` | Academic papers, structured reviews, and verified citations |
+| Diagrams & Plots | markdown-mermaid-writing, diagram-skills-package (erd, sequence, state), matplotlib, scientific-visualization | Static diagrams, editable schema or UML figures, and plots (plus drawio if installed) |
+| Documents & OCR | pdf, liteparse, xlsx, docx, pptx, scientific-slides | Reading slides, PDFs, and spreadsheets, and creating lab or slide files |
+| Grounding & Literature | paper-lookup, literature-review, citation-management | Academic papers, structured reviews, and verified citations |
 
-## Creating a Subject-Specific Workspace
+## Creating a Course Workspace
 
-Follow these 4 steps to create an independent workspace for a specific course with zero runtime link back to `academy`:
+Follow these 4 steps to spin off a workspace for one subject:
 
-1. Copy `workspaces/active/academy/.agents/` into the target course directory (and create a matching Live-paired mirror under `workspaces/active/<course>/` if you want it tracked here).
-2. Tailor `.agents/agents/mentor/agent.md` (renaming if helpful, such as `cn-mentor`) and the 3 files in `.agents/rules/` to the course's language, assessment format, notation, and GUIDED vs. DIRECT lock policy.
-3. Add course-specific `references/syllabus-map.md` and `scripts/<course>_toolkit.py` (with `tests/`) only when chapter crosswalks or repeatable numeric calculations exist.
-4. Write a `README.md` listing the course's tailored owned skill topics and external skill families, and register the new workspace in [workspaces/INDEX.md](../../INDEX.md) if mirrored under `workspaces/active/`.
+1. Copy `workspaces/active/academy/.agents/` into your course folder. Create a matching Live-paired mirror under `workspaces/active/<course>/` if you want it tracked here.
+2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 3 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy.
+3. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
+4. Write a README listing its recommended skills, and register the workspace in [workspaces/INDEX.md](../../INDEX.md) if mirrored under `workspaces/active/`.
