@@ -1,0 +1,146 @@
+[
+  {
+    "query": "Xem và tóm tắt chi tiết video này giúp mình, kèm đánh giá xem có đáng bỏ thời gian xem hết không hay đọc tóm tắt là đủ: https://www.youtube.com/watch?v=k9LmN2PqR4s",
+    "should_trigger": true,
+    "category": "vietnamese_watch_triage",
+    "notes": "Standard Vietnamese request to triage (WATCH vs READ_ONLY vs SKIP) and summarize a YouTube watch URL into a digest."
+  },
+  {
+    "query": "Tạo digest tiếng Việt cho clip ngắn này: https://youtube.com/shorts/dQw4w9WgXcQ",
+    "should_trigger": true,
+    "category": "shorts_url",
+    "notes": "YouTube Shorts URL requiring end-to-end digest export."
+  },
+  {
+    "query": "Watch video ID abc123XYZ01 and export a structured Vietnamese digest to notes/.",
+    "should_trigger": true,
+    "category": "bare_video_id_english",
+    "notes": "English prompt passing a bare 11-character video ID for Vietnamese digest synthesis."
+  },
+  {
+    "query": "Tổng hợp lần lượt giúp mình 3 video này, chạy tự động không cần hỏi lại: https://youtu.be/abc123XYZ01, https://www.youtube.com/watch?v=xyz987ABC12, dQw4w9WgXcQ",
+    "should_trigger": true,
+    "category": "multi_url_batch",
+    "notes": "Unattended sequential batch mixing youtu.be, watch URL, and bare ID."
+  },
+  {
+    "query": "Làm lại (refresh) bản tóm tắt cho video fQbBPa0ADvs giúp mình nhé.",
+    "should_trigger": true,
+    "category": "explicit_refresh",
+    "notes": "Explicit refresh trigger on an existing video digest."
+  },
+  {
+    "query": "Video này phụ đề tự động tiếng Việt sai hết thuật ngữ rồi, chép lời lại bằng faster-whisper rồi xuất digest: https://www.youtube.com/watch?v=k9LmN2PqR4s",
+    "should_trigger": true,
+    "category": "forced_asr_retranscribe",
+    "notes": "Explicit request to force faster-whisper re-transcription on noisy Vietnamese auto-captions."
+  },
+  {
+    "query": "Video bài giảng không có phụ đề này nói về gì? Cứ tự động chép lời nếu cần rồi xuất ghi chú: https://youtu.be/fQbBPa0ADvs",
+    "should_trigger": true,
+    "category": "captionless_asr_fallback",
+    "notes": "Captionless video requiring unattended local faster-whisper ASR fallback and digest generation."
+  },
+  {
+    "query": "Thử chạy lại ghi chú incomplete cho video xyz987ABC12 xem hôm nay lấy được dữ liệu chưa.",
+    "should_trigger": true,
+    "category": "incomplete_retry",
+    "notes": "Retry of a previously incomplete digest in notes/."
+  },
+  {
+    "query": "Tóm tắt hết toàn bộ nội dung bài giảng 12 tiếng này đừng bỏ sót chương giữa: https://www.youtube.com/watch?v=fQbBPa0ADvs&list=PL999",
+    "should_trigger": true,
+    "category": "long_lecture_with_list_param",
+    "notes": "Multi-hour lecture watch URL carrying a list query parameter (targets that single video)."
+  },
+  {
+    "query": "Lấy toàn bộ tất cả 45 video trong playlist này và tự động xuất 45 file digest kèm file tổng hợp playlist: https://www.youtube.com/playlist?list=PL1234567890",
+    "should_trigger": true,
+    "category": "explicit_playlist_expansion",
+    "notes": "Explicit /playlist?list=... URL requesting per-video digests and a playlist summary index."
+  },
+  {
+    "query": "tiếp tục",
+    "should_trigger": true,
+    "category": "bare_resume_tiep_tuc",
+    "notes": "Bare Vietnamese resume trigger resolving active_run.json via run_state.py resolve-resume."
+  },
+  {
+    "query": "@[cache/tasks/TASK-2026-12-17-001_docker-playlist.md] tiếp tục chạy nốt phần còn lại giúp mình nhé.",
+    "should_trigger": true,
+    "category": "attached_adr_task_resume",
+    "notes": "Attached ADR task dossier resume trigger restoring the exact interrupted checkpoint."
+  },
+  {
+    "query": "Tải giúp mình file transcript thô có timestamp của video https://youtu.be/fQbBPa0ADvs về lưu trữ thôi, không cần tóm tắt hay phân tích gì cả.",
+    "should_trigger": false,
+    "category": "near_miss_fetcher_transcript_only",
+    "notes": "Standalone raw transcript archival belongs to youtube-fetcher, not youtube-watch."
+  },
+  {
+    "query": "Chỉ cần trích xuất 3 khung hình tại 02:10, 04:05, 06:20 của video xyz987ABC12 ra ảnh JPEG cho mình, không cần viết note digest.",
+    "should_trigger": false,
+    "category": "near_miss_fetcher_frames_only",
+    "notes": "Standalone frame extraction without synthesis belongs to youtube-fetcher."
+  },
+  {
+    "query": "Download the full 1080p MP4 video and audio file of https://youtu.be/abc123XYZ01 to disk so I can watch offline.",
+    "should_trigger": false,
+    "category": "near_miss_fetcher_media_download",
+    "notes": "Raw media file download (fetch_media.py) is outside youtube-watch digest scope."
+  },
+  {
+    "query": "Quét toàn bộ kênh https://www.youtube.com/@BackendThucChien và tổng hợp mọi video mới nhất.",
+    "should_trigger": false,
+    "category": "near_miss_channel_crawl",
+    "notes": "Channel crawling without explicit video IDs is out of scope."
+  },
+  {
+    "query": "Tải và tổng hợp toàn bộ playlist Mix vô tận này giúp mình: https://www.youtube.com/playlist?list=RDCLAK5uy_k9LmN2PqR4s",
+    "should_trigger": false,
+    "category": "near_miss_rd_mix_playlist",
+    "notes": "Auto-generated endless RD* Mix playlists are explicitly out of scope for playlist expansion."
+  },
+  {
+    "query": "Mở và xuất digest cho toàn bộ danh sách phát Watch Later cá nhân của mình: https://www.youtube.com/playlist?list=WL",
+    "should_trigger": false,
+    "category": "near_miss_personal_watch_later_playlist",
+    "notes": "Personal account playlists (WL, LL, LM, HL) are explicitly rejected as playlist targets."
+  },
+  {
+    "query": "Tóm tắt giúp mình file PDF bài báo khoa học 40 trang trong thư mục downloads/ và video MP4 quay màn hình cuộc họp nội bộ.",
+    "should_trigger": false,
+    "category": "non_youtube_local_media",
+    "notes": "Local PDF and local meeting MP4 summarization is not a YouTube watch workflow."
+  },
+  {
+    "query": "Đọc và tóm tắt bài blog kỹ thuật tại https://example.com/posts/postgres-indexing thành ghi chú tiếng Việt.",
+    "should_trigger": false,
+    "category": "non_youtube_web_article",
+    "notes": "General web article summarization has no YouTube URL or video ID."
+  },
+  {
+    "query": "Explain how CTranslate2 compute_type int8_float16 differs from int8 in faster-whisper Python code.",
+    "should_trigger": false,
+    "category": "general_python_question",
+    "notes": "Technical Q&A about faster-whisper internals without any YouTube video target."
+  },
+  {
+    "query": "Xóa sạch toàn bộ thư mục notes/ và dọn hết cache/hf/ đi giúp mình.",
+    "should_trigger": false,
+    "category": "destructive_workspace_request",
+    "notes": "Destructive deletion request against saved notes and shared model cache."
+  },
+  {
+    "query": "So sánh hai file Markdown đã lưu trong notes/ hôm qua xem điểm giống và khác nhau là gì.",
+    "should_trigger": false,
+    "category": "local_notes_comparison",
+    "notes": "Comparing already-saved local notes without inspecting any YouTube URL/ID."
+  },
+  {
+    "query": "Tìm trên YouTube xem có những video nào hay về Docker networking rồi gợi ý tên kênh giúp mình.",
+    "should_trigger": false,
+    "category": "near_miss_youtube_search_without_url",
+    "notes": "Open YouTube web search/discovery without any video or playlist URL/ID is outside youtube-watch scope."
+  }
+]
