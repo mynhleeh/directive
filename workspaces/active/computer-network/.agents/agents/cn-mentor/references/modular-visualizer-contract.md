@@ -14,8 +14,9 @@ visualizers/
 │   └── chXX/
 │       └── pX-kX.js           # Self-registering classic deferred unit module (1 file per unit)
 └── tests/
-    ├── core.test.mjs          # Shell CSS/HTML layout invariants and window.CNStudio runtime tests
-    └── chXX-pX-kX.test.mjs    # Per-unit reducer, math, XML SVG validity, and hook-integrity tests
+    ├── core.test.mjs            # Shell CSS/HTML layout invariants and window.CNStudio runtime tests
+    ├── standalone-copy.test.mjs # Auto-discovered source-document locator guard across chapters and shell
+    └── chXX-pX-kX.test.mjs      # Per-unit reducer, math, XML SVG validity, and hook-integrity tests
 ```
 
 - All `<link>` and `<script defer src>` tags in `visualizers/index.html` MUST point strictly downward (`shared/...`, `chapters/...`).
@@ -61,6 +62,7 @@ Each unit file `chapters/chXX/pX-kX.js` wraps its logic in a classic IIFE receiv
 3. **SVG visibility:** Always use `CNStudio.setVisible(el, show)` (toggling both `hidden` attribute and `style.display`) paired with `[hidden] { display: none !important; }`; never assign `.hidden =` on SVG elements.
 4. **Selection and contrast:** Set `dimOthers: false` on toggle-driven comparison concepts so sibling lanes stay legible; keep `dimOthers: true` on individual node clicks. Use `fault` (not `active`) for error-state elements, and rely on `:not(.is-err-soft)` / `:not(.is-err)` in `core.css` so fault badges remain red.
 5. **Stage isolation:** Unit modules MUST NOT read or mutate `document` directly outside `stageRoot` / `domRefs.byId(id)`.
+6. **Self-contained standalone copy:** Keep all user-visible strings (`title`, `subtitle`, tab/subbar/control labels, `concepts` fields, SVG `<text>`, `aria-label`, `getStatusText`, and `api` display notes) free of slide numbers, Q&A/instructor/printed-key labels, and textbook or author section pointers while preserving all real facts, formal standards (such as ISO/IEC 11801), and named course exercises (for example, "Exercise 1A", marked "Sample answer (no single fixed key)" when open-ended). Label contrasts by semantic role (Exam rule/scope vs. Broader view, Strict view vs. Broad view, Exam scope vs. ISO/IEC 11801, Simplified view vs. Exact structure, Top-axis ticks vs. Exact physics). Keep internal IDs/keys (such as `ex1a-home`), unit `code`, and `chapterTitle` unchanged.
 
 ## 5. Per-Unit Build and Verification Checklist
 
@@ -68,9 +70,9 @@ Lock the shared shell once; for each subsequent unit (`C<n> P<p>-K<k>`):
 
 1. Present a 1-turn **Unit Blueprint** (panels, interactive controls, Key Concepts, Key Insights, and exam traps) and pause for confirmation. Skip multi-turn brainstorming/plan ceremony unless changing `visualizers/shared/` or requested explicitly.
 2. Verify numeric values and traces via `scripts/cn_toolkit.py calc` or Python first.
-3. Write failing tests in `visualizers/tests/chXX-pX-kX.test.mjs` (reducer, math, declarative controls, strict XML parse via Expat/Python + 0 bare `hidden`, mandatory `.iv-svg` / `.iv-hit[data-concept]` / `.iv-el` hooks, 0 dangling `data-concept` or `active`/`related`/`fault` IDs, `concepts` copy and overview `insights`, 0 `.innerHTML`, `index.html` script registration), confirm RED, implement `visualizers/chapters/chXX/pX-kX.js`, register `<script defer src="chapters/chXX/pX-kX.js"></script>` in `visualizers/index.html`, and confirm GREEN.
+3. Write failing tests in `visualizers/tests/chXX-pX-kX.test.mjs` (reducer, math, declarative controls, strict XML parse via Expat/Python + 0 bare `hidden`, mandatory `.iv-svg` / `.iv-hit[data-concept]` / `.iv-el` hooks, 0 dangling `data-concept` or `active`/`related`/`fault` IDs, `concepts` copy and overview `insights`, 0 `.innerHTML`, `index.html` script registration), confirm RED, implement `visualizers/chapters/chXX/pX-kX.js`, register `<script defer src="chapters/chXX/pX-kX.js"></script>` in `visualizers/index.html`, confirm `visualizers/tests/standalone-copy.test.mjs` passes (0 leaked source-document locators), and confirm GREEN.
 4. Run and report fresh post-edit output:
-   - `node --test visualizers/tests/*.test.mjs` (0 failures)
+   - `node --test visualizers/tests/*.test.mjs` (0 failures, including `standalone-copy.test.mjs`, which auto-checks every registered unit under `chapters/`)
    - `node --check visualizers/shared/core.js` and `node --check visualizers/chapters/chXX/pX-kX.js` (exit 0)
    - `python .agents/skills/interactive-visualizer/scripts/validate_visualizer.py visualizers/index.html --mode explorer --packaging modular --json` (`"passed": true`, `errors: []`, `warnings: []`)
    - Headless Chrome CDP check on `file://` (`#unit=<id>`) at 1440 x 900, 1366 x 768, 1200 x 760, and 390 x 844 (0 console errors, strictly 1 visible `.stage-panel`, `#note-insights-wrap` / `#note-status` toggle checks, screenshot inspection, scratch cleaned afterward).
