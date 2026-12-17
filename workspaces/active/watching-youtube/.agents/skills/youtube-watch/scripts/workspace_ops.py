@@ -15,8 +15,10 @@ import sys
 import time
 from collections.abc import Callable
 from typing import Any, TypeVar
+from urllib.parse import urlparse
 from uuid import uuid4
 
+import requests
 import yaml
 
 _SCRIPT_DIR = str(Path(__file__).resolve().parent)
@@ -24,7 +26,11 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 from run_state import (  # noqa: E402
+    _default_playlist_state,
     _default_video_state,
+    _is_safe_bundle_name,
+    _normalize_target_state,
+    _resolve_playlist_bundle_dir,
     mark_validated,
     render_task_md,
     sync_parent_after_publish,
@@ -33,6 +39,7 @@ from run_state import (  # noqa: E402
 from validate_digest import validate_digest  # noqa: E402
 from validate_playlist import validate_playlist  # noqa: E402
 from video_common import (  # noqa: E402
+    OUTPUT_DIR_NAME,
     RESERVED_CACHE_DIRS,
     YOUTUBE_ID_RE,
     atomic_write_json,
@@ -42,12 +49,16 @@ from video_common import (  # noqa: E402
     find_playlist_note,
     find_video_note,
     find_workspace_root,
+    is_note_inside_bundle_dir,
+    is_standalone_bundle_note,
+    parse_iso_datetime,
     parse_playlist_id,
     parse_video_id,
     parse_youtube_input,
     sha256_file,
-    slugify_title,
+    slugify_content_title,
     split_frontmatter,
+    stamp_generated_at,
     ytdlp_prefix,
 )
 
@@ -55,6 +66,33 @@ T = TypeVar("T")
 
 BACKOFF_DELAYS: tuple[int, ...] = (5, 15, 45)
 HARD_MAX_FRAMES = 60
+COVER_ALLOWED_HOSTS: frozenset[str] = frozenset(
+    {"i.ytimg.com", "i9.ytimg.com", "s.ytimg.com", "img.youtube.com"}
+)
+COVER_BACKOFF_DELAYS: tuple[int, ...] = (2, 5)
+COVER_MAX_BYTES: int = 15 * 1024 * 1024
+COVER_MAX_CANDIDATES: int = 8
+COVER_TIMEOUT_SECONDS: float = 15.0
+_COVER_STAGE_NAME_RE = re.compile(r"^cover\.[A-Za-z0-9]+$", re.I)
+_COVER_KNOWN_EXTS: tuple[str, ...] = (".jpg", ".jpeg", ".png", ".webp")
+_COVER_EXACT_NAMES: frozenset[str] = frozenset(f"cover{ext}" for ext in _COVER_KNOWN_EXTS)
+_COVER_TIER_RANK: dict[str, int] = {
+    "maxresdefault": 6,
+    "hq720": 5,
+    "sddefault": 4,
+    "hqdefault": 3,
+    "mqdefault": 2,
+    "default": 1,
+}
+_COVER_INFERRED_AREA: dict[str, int] = {
+    "maxresdefault": 1280 * 720,
+    "hq720": 1280 * 720,
+    "sddefault": 640 * 480,
+    "hqdefault": 480 * 360,
+    "mqdefault": 320 * 180,
+    "default": 120 * 90,
+}
+_COVER_EXT_RANK: dict[str, int] = {".jpg": 3, ".jpeg": 3, ".png": 2, ".webp": 1}
 
 _VISUALS_ACCESS_BOILERPLATE = (
     "Remote site refused anonymous access (login, bot check, or rate limit)."
@@ -63,7 +101,6 @@ _HMS_WORDS_RE = re.compile(
     r"^(?:(?P<h>\d+(?:\.\d+)?)h)?(?:(?P<m>\d+(?:\.\d+)?)m)?(?:(?P<s>\d+(?:\.\d+)?)s)?$",
     re.I,
 )
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _TASK_ID_RE = re.compile(r"^TASK-\d{4}-\d{2}-\d{2}-\d{3,}$")
 
 _YTDLP_BLOCKED_RE = re.compile(
@@ -157,13 +194,16 @@ def _validate_video_id(raw: str) -> str:
     return raw
 
 
-def _validate_date(raw: str | None) -> str:
+def _validate_published_at(raw: str | None) -> tuple[dt.datetime, str]:
     if raw is None:
-        return dt.datetime.now().astimezone().date().isoformat()
-    if not _DATE_RE.fullmatch(raw):
-        raise ValueError(f"Invalid date (expected YYYY-MM-DD): {raw!r}")
-    dt.date.fromisoformat(raw)
-    return raw
+        now_dt = dt.datetime.now().astimezone().replace(microsecond=0)
+        return now_dt, now_dt.isoformat()
+    parsed = parse_iso_datetime(raw)
+    return parsed, raw
+
+
+def _format_bundle_prefix(pub_dt: dt.datetime) -> str:
+    return pub_dt.strftime("%Y_%m_%d-%H_%M")
 
 
 def _validate_video_metrics(args: argparse.Namespace) -> tuple[str, int, float | None]:
@@ -440,6 +480,271 @@ def _normalize_playlist_entry(idx: int, raw: object) -> dict[str, object]:
     }
 
 
+def _detect_image_ext(header: bytes) -> str | None:
+    if header.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if header.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+def _ext_matches_magic(suffix: str, detected: str | None) -> bool:
+    if detected is None:
+        return False
+    low = suffix.lower()
+    if low in {".jpg", ".jpeg"}:
+        return detected == ".jpg"
+    return low == detected
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.parent / f".{path.name}.{uuid4().hex}.tmp"
+    try:
+        with open(tmp_path, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def _remove_other_covers(directory: Path, keep_name: str) -> None:
+    if directory.is_symlink() or not directory.is_dir():
+        return
+    keep_norm = os.path.normcase(keep_name)
+    for entry in sorted(directory.iterdir(), key=lambda p: p.name):
+        if entry.name.lower().startswith("cover.") and os.path.normcase(entry.name) != keep_norm:
+            if entry.is_symlink() or entry.is_file():
+                entry.unlink(missing_ok=True)
+
+
+def _stage_cover_file(vdir: Path, video_id: str, cover_path: Path) -> Path:
+    staged_dir = vdir / "staged_assets" / video_id
+    staged_dir.mkdir(parents=True, exist_ok=True)
+    dst = staged_dir / cover_path.name
+    _atomic_copy_file(cover_path, dst)
+    _remove_other_covers(staged_dir, cover_path.name)
+    return dst
+
+
+def _validate_cached_cover(vdir: Path) -> Path | None:
+    if vdir.is_symlink() or not vdir.is_dir():
+        return None
+    matches = [
+        entry
+        for entry in sorted(vdir.iterdir(), key=lambda p: p.name)
+        if entry.name.lower() in _COVER_EXACT_NAMES
+    ]
+    if not matches:
+        return None
+    entry = matches[0]
+    if entry.is_symlink():
+        raise ValueError(f"Cached cover is a symlink: {entry}")
+    if not entry.is_file():
+        raise ValueError(f"Cached cover is not a regular file: {entry}")
+    size = entry.stat().st_size
+    if size <= 0 or size > COVER_MAX_BYTES:
+        raise ValueError(f"Cached cover size {size} bytes is invalid (max {COVER_MAX_BYTES}): {entry}")
+    with open(entry, "rb") as handle:
+        header = handle.read(16)
+    detected = _detect_image_ext(header)
+    if not _ext_matches_magic(entry.suffix, detected):
+        raise ValueError(f"Cached cover magic bytes do not match extension {entry.suffix!r}: {entry}")
+    return entry
+
+
+def _collect_cover_candidates(metadata: dict[str, Any]) -> list[tuple[str, str]]:
+    raw_items: list[dict[str, Any]] = []
+    thumbs = metadata.get("thumbnails")
+    if isinstance(thumbs, list):
+        for item in thumbs:
+            if isinstance(item, dict) and isinstance(item.get("url"), str):
+                raw_items.append(item)
+    top_thumb = metadata.get("thumbnail")
+    if isinstance(top_thumb, str) and top_thumb.strip():
+        raw_items.append({"url": top_thumb})
+
+    best_by_url: dict[str, tuple[tuple[int, int, int, int], str]] = {}
+    for idx, item in enumerate(raw_items):
+        url = str(item.get("url") or "").strip()
+        if not url or "\\" in url or any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in url):
+            continue
+        try:
+            parsed = urlparse(url)
+            port = parsed.port
+        except ValueError:
+            continue
+        if (
+            parsed.scheme.lower() != "https"
+            or parsed.username is not None
+            or parsed.password is not None
+            or port not in (None, 443)
+        ):
+            continue
+        host = (parsed.hostname or "").lower()
+        if host not in COVER_ALLOWED_HOSTS:
+            continue
+        url_path = parsed.path or ""
+        if "/sb/" in url_path.lower():
+            continue
+        fname = url_path.rsplit("/", 1)[-1]
+        stem = Path(fname).stem.lower()
+        ext = Path(fname).suffix.lower()
+        tier_rank = _COVER_TIER_RANK.get(stem, 0)
+        w = item.get("width")
+        h = item.get("height")
+        if (
+            isinstance(w, int)
+            and not isinstance(w, bool)
+            and w > 0
+            and isinstance(h, int)
+            and not isinstance(h, bool)
+            and h > 0
+        ):
+            effective_area = w * h
+        else:
+            effective_area = _COVER_INFERRED_AREA.get(stem, 0)
+        ext_rank = _COVER_EXT_RANK.get(ext, 0)
+        rank_key = (effective_area, tier_rank, ext_rank, idx)
+        prev = best_by_url.get(url)
+        if prev is None or rank_key > prev[0]:
+            best_by_url[url] = (rank_key, host)
+
+    ordered = sorted(best_by_url.items(), key=lambda pair: pair[1][0], reverse=True)
+    return [(url, host) for url, (_, host) in ordered[:COVER_MAX_CANDIDATES]]
+
+
+def _download_cover(
+    ws: Path,
+    video_id: str,
+    metadata: dict[str, Any],
+    *,
+    stage: bool,
+    no_retry: bool,
+) -> tuple[str | None, str | None, str | None]:
+    candidates = _collect_cover_candidates(metadata)
+    if not candidates:
+        return None, None, "No allowlisted thumbnail URLs found in metadata.json"
+
+    tripped_hosts: set[str] = set()
+    last_reason = "All thumbnail candidates failed"
+    for url, host in candidates:
+        if host in tripped_hosts:
+            continue
+
+        def fetch_once() -> tuple[str, bytes | None, str | None, str]:
+            try:
+                with requests.get(
+                    url, timeout=COVER_TIMEOUT_SECONDS, stream=True, allow_redirects=False
+                ) as resp:
+                    code = int(resp.status_code)
+                    if code == 429 or 500 <= code <= 599:
+                        return "transient", None, None, f"HTTP {code} from {host}"
+                    if code != 200:
+                        return "skip", None, None, f"HTTP {code} from {host}"
+                    buf = bytearray()
+                    for chunk in resp.iter_content(chunk_size=65536):
+                        if not chunk:
+                            continue
+                        buf.extend(chunk)
+                        if len(buf) > COVER_MAX_BYTES:
+                            return "skip", None, None, f"Thumbnail exceeded {COVER_MAX_BYTES} bytes"
+                    data = bytes(buf)
+                    ext = _detect_image_ext(data[:16])
+                    if ext is None:
+                        return "skip", None, None, f"Invalid thumbnail magic bytes from {host}"
+                    return "ok", data, ext, ""
+            except (requests.exceptions.InvalidURL, requests.exceptions.InvalidSchema) as exc:
+                return "skip", None, None, f"Invalid thumbnail URL for {host}: {exc}"
+            except (requests.RequestException, OSError) as exc:
+                return "transient", None, None, f"Request failed for {host}: {exc}"
+
+        kind, data, ext, reason = run_with_backoff(
+            fetch_once,
+            lambda res: res[0] == "transient",
+            delays=COVER_BACKOFF_DELAYS,
+            sleep_fn=time.sleep,
+            no_retry=no_retry,
+        )
+        if kind == "ok" and data is not None and ext is not None:
+            vdir = ws / "cache" / video_id
+            cover_path = vdir / f"cover{ext}"
+            try:
+                _atomic_write_bytes(cover_path, data)
+                _remove_other_covers(vdir, cover_path.name)
+                staged_rel = _rel_posix(ws, _stage_cover_file(vdir, video_id, cover_path)) if stage else None
+            except OSError as exc:
+                return None, None, f"Failed to save cover: {exc}"
+            return _rel_posix(ws, cover_path), staged_rel, None
+        if kind == "transient":
+            tripped_hosts.add(host)
+        last_reason = reason
+
+    return None, None, last_reason
+
+
+def _cmd_fetch_cover(ws: Path, args: argparse.Namespace) -> int:
+    try:
+        video_id = _validate_video_id(args.video_id)
+    except ValueError as exc:
+        _err(str(exc))
+        return 2
+
+    vdir = ws / "cache" / video_id
+    meta_path = vdir / "metadata.json"
+    metadata = _read_json_dict(meta_path)
+    if metadata is None:
+        _err(f"Missing or corrupt metadata.json: {meta_path}")
+        return 1
+
+    if not args.force:
+        try:
+            cached = _validate_cached_cover(vdir)
+            staged_rel = (
+                _rel_posix(ws, _stage_cover_file(vdir, video_id, cached))
+                if (cached is not None and args.stage)
+                else None
+            )
+        except (ValueError, OSError) as exc:
+            _err(str(exc))
+            return 1
+        if cached is not None:
+            _emit({
+                "status": "ok",
+                "video_id": video_id,
+                "cover_path": _rel_posix(ws, cached),
+                "staged_path": staged_rel,
+                "cached": True,
+            })
+            return 0
+
+    cover_rel, staged_rel, warning = _download_cover(
+        ws, video_id, metadata, stage=bool(args.stage), no_retry=bool(args.no_retry)
+    )
+    if cover_rel is not None:
+        _emit({
+            "status": "ok",
+            "video_id": video_id,
+            "cover_path": cover_rel,
+            "staged_path": staged_rel,
+            "cached": False,
+        })
+        return 0
+
+    _emit({
+        "status": "unavailable",
+        "video_id": video_id,
+        "cover_path": None,
+        "warning": warning or "No thumbnail candidate succeeded",
+    })
+    return 0
+
+
 def _cmd_probe_video(ws: Path, args: argparse.Namespace) -> int:
     try:
         video_id = _validate_video_id(args.video_id)
@@ -453,13 +758,19 @@ def _cmd_probe_video(ws: Path, args: argparse.Namespace) -> int:
     if metadata is not None:
         meta_path = ws / "cache" / video_id / "metadata.json"
         atomic_write_json(meta_path, metadata)
-        _emit({
+        cover_rel, _, cover_warning = _download_cover(
+            ws, video_id, metadata, stage=True, no_retry=bool(args.no_retry)
+        )
+        payload: dict[str, object] = {
             "status": "ok", "classification": "ok", "video_id": video_id,
             "metadata_path": _rel_posix(ws, meta_path), "title": metadata.get("title"),
             "channel": metadata.get("channel") or metadata.get("uploader"),
             "duration": metadata.get("duration"), "live_status": metadata.get("live_status"),
-            "is_live": metadata.get("is_live"),
-        })
+            "is_live": metadata.get("is_live"), "cover_path": cover_rel,
+        }
+        if cover_warning is not None:
+            payload["cover_warning"] = cover_warning
+        _emit(payload)
         return 0
 
     _emit({"status": "error", "classification": cls, "video_id": video_id, "returncode": proc.returncode, "stderr": (proc.stderr or "").strip()})
@@ -667,6 +978,9 @@ def _cmd_stage_frame(ws: Path, args: argparse.Namespace) -> int:
     if not name or name in {".", ".."} or "/" in name or "\\" in name or ".." in name or ":" in name or "\x00" in name or Path(name).name != name:
         _err(f"Invalid flat --name filename: {name!r}")
         return 2
+    if _COVER_STAGE_NAME_RE.fullmatch(name):
+        _err(f"Reserved cover filename cannot be staged via stage-frame: {name!r}")
+        return 2
 
     visuals_root = (ws / "cache" / video_id / "visuals").resolve()
     raw_src = Path(args.src)
@@ -766,7 +1080,7 @@ def _cmd_clean_video(ws: Path, args: argparse.Namespace) -> int:
                 shutil.rmtree(target)
                 removed.append(dname)
 
-        stale_files = [vdir / fn for fn in _CLEAN_STALE_FILES]
+        stale_files = [*(vdir / fn for fn in _CLEAN_STALE_FILES), *sorted(vdir.glob("cover.*"))]
         if args.mode == "retranscribe":
             stale_files.extend([vdir / "transcript_asr.json", *sorted(vdir.glob("audio.*"))])
         for target in stale_files:
@@ -862,7 +1176,7 @@ def _cmd_validate_video(ws: Path, args: argparse.Namespace) -> int:
     vdir = ws / "cache" / video_id
     draft_path = vdir / "digest.draft.md"
     result = validate_digest(
-        draft_path, assets_root=vdir / "staged_assets",
+        draft_path, assets_root=vdir / "staged_assets" / video_id,
         duration_seconds=duration_seconds, transcript_chars=transcript_chars, check_assets=True,
     )
     rc, payload = _run_validator_and_record(ws, "video", video_id, args.round_num, draft_path, vdir / "reviews", result, args.task_id)
@@ -881,7 +1195,7 @@ def _cmd_validate_playlist(ws: Path, args: argparse.Namespace) -> int:
 
     pl_dir = ws / "cache" / "playlists" / list_id
     draft_path = pl_dir / "playlist_digest.draft.md"
-    result = validate_playlist(draft_path, playlist_state_path=pl_dir / "state.json", notes_dir=ws / "notes")
+    result = validate_playlist(draft_path, playlist_state_path=pl_dir / "state.json", output_dir=ws / OUTPUT_DIR_NAME)
     rc, payload = _run_validator_and_record(ws, "playlist", list_id, args.round_num, draft_path, pl_dir / "reviews", result, args.task_id)
     _emit(payload)
     return rc
@@ -899,57 +1213,159 @@ def _read_note_meta(path: Path | None) -> tuple[str | None, str | None]:
     return status, verdict
 
 
-def _prepare_and_swap_assets(ws: Path, video_id: str) -> tuple[Path | None, Path | None, int]:
-    staged_dir = ws / "cache" / video_id / "staged_assets" / video_id
-    staged_files = [p for p in sorted(staged_dir.iterdir()) if p.is_file() and not p.is_symlink()] if staged_dir.is_dir() else []
-    assets_root = ws / "notes" / "assets"
-    live_dir = assets_root / video_id
+def _resolve_collision_dir(parent_dir: Path, base_name: str, item_id: str) -> str:
+    if not (parent_dir / base_name).exists() and not (parent_dir / base_name).is_symlink():
+        return base_name
+    with_id = f"{base_name}-{item_id}"
+    if not (parent_dir / with_id).exists() and not (parent_dir / with_id).is_symlink():
+        return with_id
+    counter = 2
+    while (
+        (parent_dir / f"{with_id}-{counter}").exists()
+        or (parent_dir / f"{with_id}-{counter}").is_symlink()
+    ):
+        counter += 1
+    return f"{with_id}-{counter}"
+
+
+def _swap_dir_with_backup(
+    parent_dir: Path,
+    target_name: str,
+    staging_dir: Path,
+    *,
+    existing_dir: Path | None = None,
+) -> Path:
+    target_dir = parent_dir / target_name
     swap_id = uuid4().hex
-    backup_dir = assets_root / f".{video_id}.backup.{swap_id}"
+    backup_dir = parent_dir / f".{target_name}.backup.{swap_id}"
+    moved_backup: Path | None = None
+    try:
+        if existing_dir is not None and (existing_dir.exists() or existing_dir.is_symlink()):
+            os.replace(existing_dir, backup_dir)
+            moved_backup = backup_dir
+        os.replace(staging_dir, target_dir)
+    except BaseException:
+        if moved_backup is not None and (moved_backup.exists() or moved_backup.is_symlink()):
+            restore_target = existing_dir if existing_dir is not None else target_dir
+            if not restore_target.exists() and not restore_target.is_symlink():
+                try:
+                    os.replace(moved_backup, restore_target)
+                except OSError:
+                    pass
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        raise
+    if moved_backup is not None and moved_backup.exists():
+        shutil.rmtree(moved_backup, ignore_errors=True)
+    return target_dir
 
-    if not staged_files:
-        if live_dir.exists():
-            os.replace(live_dir, backup_dir)
-            return live_dir, backup_dir, 0
-        return live_dir, None, 0
 
-    assets_root.mkdir(parents=True, exist_ok=True)
-    staging_dir = assets_root / f".{video_id}.staging.{swap_id}"
+def _publish_video_bundle(
+    parent_dir: Path,
+    folder_name: str,
+    note_filename: str,
+    stamped_text: str,
+    staged_files: list[Path],
+    *,
+    existing_bundle_dir: Path | None = None,
+) -> Path:
+    parent_dir.mkdir(parents=True, exist_ok=True)
+    staging_dir = parent_dir / f".{folder_name}.staging.{uuid4().hex}"
     staging_dir.mkdir(parents=True, exist_ok=False)
     try:
-        for src_file in staged_files:
-            _atomic_copy_file(src_file, staging_dir / src_file.name)
+        atomic_write_text(staging_dir / note_filename, stamped_text.rstrip("\n") + "\n")
+        if staged_files:
+            assets_dir = staging_dir / "assets"
+            assets_dir.mkdir(parents=True, exist_ok=False)
+            for src_file in staged_files:
+                _atomic_copy_file(src_file, assets_dir / src_file.name)
     except BaseException:
         shutil.rmtree(staging_dir, ignore_errors=True)
         raise
-
-    moved_backup: Path | None = None
-    if live_dir.exists():
-        os.replace(live_dir, backup_dir)
-        moved_backup = backup_dir
-
-    try:
-        os.replace(staging_dir, live_dir)
-    except BaseException:
-        if moved_backup is not None and moved_backup.exists() and not live_dir.exists():
-            try:
-                os.replace(moved_backup, live_dir)
-            except OSError:
-                pass
-        shutil.rmtree(staging_dir, ignore_errors=True)
-        raise
-
-    return live_dir, moved_backup, len(staged_files)
+    target_dir = _swap_dir_with_backup(parent_dir, folder_name, staging_dir, existing_dir=existing_bundle_dir)
+    return target_dir / note_filename
 
 
-def _rollback_asset_swap(live_dir: Path | None, backup_dir: Path | None) -> None:
-    if live_dir is not None and live_dir.exists():
-        shutil.rmtree(live_dir, ignore_errors=True)
-    if backup_dir is not None and backup_dir.exists() and live_dir is not None and not live_dir.exists():
-        try:
-            os.replace(backup_dir, live_dir)
-        except OSError:
-            pass
+def _derive_playlist_slug(list_id: str, note: Path | None, folder_name: str) -> str:
+    if note is not None:
+        stem = note.stem
+        if stem.startswith("playlist-") and len(stem) > len("playlist-"):
+            return stem[len("playlist-") :]
+    match = re.match(r"^\d{4}_\d{2}_\d{2}-\d{2}_\d{2}-playlist-(.+)$", folder_name)
+    cand = match.group(1) if match else folder_name
+    cand = re.sub(rf"-{re.escape(list_id)}(?:-\d+)?$", "", cand)
+    return cand or "untitled"
+
+
+def _is_safe_bundle_slug(value: object) -> bool:
+    return isinstance(value, str) and _is_safe_bundle_name(value) and ".." not in value and ":" not in value
+
+
+def _ensure_playlist_bundle_dir(
+    ws: Path,
+    list_id: str,
+    pub_dt: dt.datetime,
+    slug_override: str | None = None,
+) -> tuple[Path, str]:
+    output_dir = ws / OUTPUT_DIR_NAME
+    if output_dir.is_symlink():
+        raise ValueError(f"Output directory is a symlink: {output_dir}")
+    pl_dir = ws / "cache" / "playlists" / list_id
+    pl_state_path = pl_dir / "state.json"
+    pl_raw = _read_json_dict(pl_state_path)
+    pl_state = (
+        _default_playlist_state(list_id)
+        if pl_raw is None
+        else _normalize_target_state("playlist", list_id, pl_raw)
+    )
+
+    if pl_state.get("bundle_dir") is not None:
+        existing = _resolve_playlist_bundle_dir(ws, list_id, pl_state)
+        if existing is None:
+            raise ValueError(f"Invalid or symlink playlist bundle_dir: {pl_state.get('bundle_dir')!r}")
+        existing.mkdir(parents=True, exist_ok=True)
+        bs = pl_state.get("bundle_slug")
+        if bs is None or (isinstance(bs, str) and not bs.strip()):
+            bs = _derive_playlist_slug(list_id, None, existing.name)
+            if not _is_safe_bundle_slug(bs):
+                raise ValueError(f"Invalid derived playlist bundle_slug: {bs!r}")
+            pl_state["bundle_slug"] = bs
+            pl_state["updated_at"] = _now_iso()
+            atomic_write_json(pl_state_path, pl_state)
+        elif not _is_safe_bundle_slug(bs):
+            raise ValueError(f"Invalid playlist bundle_slug: {bs!r}")
+        return existing, bs
+
+    pl_note = find_playlist_note(output_dir, list_id)
+    if pl_note is not None and is_standalone_bundle_note(output_dir, pl_note):
+        bdir = pl_note.parent
+        bs = pl_state.get("bundle_slug")
+        if bs is None or (isinstance(bs, str) and not bs.strip()):
+            bs = _derive_playlist_slug(list_id, pl_note, bdir.name)
+        if not _is_safe_bundle_slug(bs):
+            raise ValueError(f"Invalid playlist bundle_slug: {bs!r}")
+        pl_state["bundle_dir"] = _rel_posix(ws, bdir)
+        pl_state["bundle_slug"] = bs
+        pl_state["updated_at"] = _now_iso()
+        atomic_write_json(pl_state_path, pl_state)
+        return bdir, bs
+
+    raw_title = slug_override
+    if not raw_title:
+        raw_title = str(pl_state.get("title") or "").strip() or None
+    if not raw_title:
+        manifest = _read_json_dict(pl_dir / "manifest.json")
+        raw_title = (str(manifest.get("title") or "").strip() or None) if manifest else None
+    ten_playlist = slugify_content_title(raw_title)
+    base_name = f"{_format_bundle_prefix(pub_dt)}-playlist-{ten_playlist}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    folder_name = _resolve_collision_dir(output_dir, base_name, list_id)
+    bdir = output_dir / folder_name
+    bdir.mkdir(parents=True, exist_ok=True)
+    pl_state["bundle_dir"] = f"{OUTPUT_DIR_NAME}/{folder_name}"
+    pl_state["bundle_slug"] = ten_playlist
+    pl_state["updated_at"] = _now_iso()
+    atomic_write_json(pl_state_path, pl_state)
+    return bdir, ten_playlist
 
 
 def _run_publish_gate(
@@ -1035,7 +1451,7 @@ def _preserve_existing_note(
 def _cmd_publish_video(ws: Path, args: argparse.Namespace) -> int:
     try:
         video_id, transcript_chars, duration_seconds = _validate_video_metrics(args)
-        pub_date = _validate_date(args.date)
+        pub_dt, pub_iso = _validate_published_at(args.published_at)
         list_id = parse_playlist_id(args.list_id) if args.list_id else None
     except ValueError as exc:
         _err(str(exc))
@@ -1043,10 +1459,11 @@ def _cmd_publish_video(ws: Path, args: argparse.Namespace) -> int:
 
     vdir = ws / "cache" / video_id
     draft_path = vdir / "digest.draft.md"
+    staged_dir = vdir / "staged_assets" / video_id
     gated = _run_publish_gate(
         ws, "video", video_id, draft_path,
         lambda: validate_digest(
-            draft_path, assets_root=vdir / "staged_assets",
+            draft_path, assets_root=staged_dir,
             duration_seconds=duration_seconds, transcript_chars=transcript_chars, check_assets=True,
         ),
     )
@@ -1056,8 +1473,15 @@ def _cmd_publish_video(ws: Path, args: argparse.Namespace) -> int:
     draft_status = draft_meta.get("status") if isinstance(draft_meta.get("status"), str) else None
     draft_verdict = draft_meta.get("verdict") if isinstance(draft_meta.get("verdict"), str) else None
 
-    notes_dir = ws / "notes"
-    existing_note = find_video_note(notes_dir, video_id)
+    output_dir = ws / OUTPUT_DIR_NAME
+    if list_id is not None:
+        pl_raw = _read_json_dict(ws / "cache" / "playlists" / list_id / "state.json")
+        pl_bundle_dir = _resolve_playlist_bundle_dir(ws, list_id, pl_raw)
+        existing_note = find_video_note(pl_bundle_dir, video_id, scope="direct") if pl_bundle_dir is not None else None
+    else:
+        pl_bundle_dir = None
+        existing_note = find_video_note(output_dir, video_id, scope="standalone")
+
     existing_status, existing_verdict = _read_note_meta(existing_note)
     state_path = vdir / "state.json"
 
@@ -1070,26 +1494,66 @@ def _cmd_publish_video(ws: Path, args: argparse.Namespace) -> int:
             task_id=args.task_id, list_id=list_id,
         )
 
-    slug = slugify_title(args.slug) if args.slug else "untitled"
-    target_note = existing_note if existing_note is not None else (notes_dir / f"{pub_date}_{slug}_{video_id}.md")
-
     try:
-        live_dir, backup_dir, assets_synced = _prepare_and_swap_assets(ws, video_id)
+        stamped_text = stamp_generated_at(draft_text, pub_iso)
+    except ValueError as exc:
+        _emit({"status": "error", "stage": "stamp_generated_at", "error": str(exc)})
+        return 1
+
+    if list_id is not None:
+        try:
+            parent_dir, _ = _ensure_playlist_bundle_dir(ws, list_id, pub_dt)
+        except ValueError as exc:
+            _emit({"status": "error", "stage": "playlist_bundle_dir", "error": str(exc)})
+            return 1
+    else:
+        if output_dir.is_symlink():
+            _emit({"status": "error", "stage": "bundle_swap", "error": f"Output directory is a symlink: {output_dir}"})
+            return 1
+        parent_dir = output_dir
+
+    is_legacy_flat = (
+        list_id is None
+        and existing_note is not None
+        and not is_standalone_bundle_note(output_dir, existing_note)
+    )
+    if existing_note is not None and not is_legacy_flat:
+        existing_bundle_dir: Path | None = existing_note.parent
+        folder_name = existing_note.parent.name
+        note_filename = existing_note.name
+    else:
+        slug = slugify_content_title(args.slug)
+        parent_dir.mkdir(parents=True, exist_ok=True)
+        folder_name = _resolve_collision_dir(parent_dir, f"{_format_bundle_prefix(pub_dt)}-{slug}", video_id)
+        note_filename = f"{slug}.md"
+        existing_bundle_dir = None
+
+    staged_files = (
+        [p for p in sorted(staged_dir.iterdir(), key=lambda x: x.name) if not p.is_symlink() and p.is_file()]
+        if (not staged_dir.is_symlink() and staged_dir.is_dir())
+        else []
+    )
+    try:
+        target_note = _publish_video_bundle(
+            parent_dir,
+            folder_name,
+            note_filename,
+            stamped_text,
+            staged_files,
+            existing_bundle_dir=existing_bundle_dir,
+        )
     except OSError as exc:
-        _emit({"status": "error", "stage": "asset_swap", "error": str(exc)})
+        _emit({"status": "error", "stage": "bundle_swap", "error": str(exc)})
         return 1
 
-    try:
-        atomic_write_text(target_note, draft_text)
-    except BaseException as exc:
-        _rollback_asset_swap(live_dir, backup_dir)
-        _emit({"status": "error", "stage": "note_write", "error": str(exc)})
-        return 1
+    if is_legacy_flat and existing_note is not None:
+        existing_note.unlink(missing_ok=True)
+        legacy_assets_root = output_dir / "assets"
+        legacy_assets = legacy_assets_root / video_id
+        if not legacy_assets_root.is_symlink() and not legacy_assets.is_symlink() and legacy_assets.is_dir():
+            shutil.rmtree(legacy_assets, ignore_errors=True)
 
-    if backup_dir is not None and backup_dir.exists():
-        shutil.rmtree(backup_dir, ignore_errors=True)
     draft_path.unlink()
-
     note_rel = _rel_posix(ws, target_note)
     _commit_publish_state(
         ws, "video", video_id, state_path, outcome="published", note_rel=note_rel,
@@ -1098,7 +1562,7 @@ def _cmd_publish_video(ws: Path, args: argparse.Namespace) -> int:
     _emit({
         "status": "ok", "outcome": "published", "video_id": video_id,
         "published_path": note_rel, "verdict": draft_verdict,
-        "digest_status": draft_status, "assets_synced": assets_synced,
+        "digest_status": draft_status, "assets_synced": len(staged_files),
     })
     return 0
 
@@ -1106,7 +1570,7 @@ def _cmd_publish_video(ws: Path, args: argparse.Namespace) -> int:
 def _cmd_publish_playlist(ws: Path, args: argparse.Namespace) -> int:
     try:
         list_id = parse_playlist_id(args.list_id)
-        pub_date = _validate_date(args.date)
+        pub_dt, pub_iso = _validate_published_at(args.published_at)
     except ValueError as exc:
         _err(str(exc))
         return 2
@@ -1114,17 +1578,17 @@ def _cmd_publish_playlist(ws: Path, args: argparse.Namespace) -> int:
     pl_dir = ws / "cache" / "playlists" / list_id
     pl_state_path = pl_dir / "state.json"
     draft_path = pl_dir / "playlist_digest.draft.md"
-    notes_dir = ws / "notes"
+    output_dir = ws / OUTPUT_DIR_NAME
     gated = _run_publish_gate(
         ws, "playlist", list_id, draft_path,
-        lambda: validate_playlist(draft_path, playlist_state_path=pl_state_path, notes_dir=notes_dir),
+        lambda: validate_playlist(draft_path, playlist_state_path=pl_state_path, output_dir=output_dir),
     )
     if gated is None:
         return 1
     draft_text, draft_meta = gated
     draft_status = draft_meta.get("status") if isinstance(draft_meta.get("status"), str) else None
 
-    existing_note = find_playlist_note(notes_dir, list_id)
+    existing_note = find_playlist_note(output_dir, list_id)
     existing_status, _ = _read_note_meta(existing_note)
 
     if draft_status == "incomplete" and existing_note is not None and existing_status in {"complete", "partial"}:
@@ -1136,9 +1600,30 @@ def _cmd_publish_playlist(ws: Path, args: argparse.Namespace) -> int:
             state_path=pl_state_path, task_id=args.task_id,
         )
 
-    slug = slugify_title(args.slug) if args.slug else "untitled"
-    target_note = existing_note if existing_note is not None else (notes_dir / f"{pub_date}_playlist_{slug}_{list_id}.md")
-    atomic_write_text(target_note, draft_text)
+    try:
+        stamped_text = stamp_generated_at(draft_text, pub_iso)
+    except ValueError as exc:
+        _emit({"status": "error", "stage": "stamp_generated_at", "error": str(exc)})
+        return 1
+    try:
+        bdir, bundle_slug = _ensure_playlist_bundle_dir(ws, list_id, pub_dt, slug_override=args.slug)
+    except ValueError as exc:
+        _emit({"status": "error", "stage": "playlist_bundle_dir", "error": str(exc)})
+        return 1
+
+    is_legacy_flat = existing_note is not None and not is_standalone_bundle_note(output_dir, existing_note)
+    same_bdir = (
+        existing_note is not None
+        and not is_legacy_flat
+        and existing_note.parent.resolve() == bdir.resolve()
+    )
+    target_note = existing_note if same_bdir and existing_note is not None else (bdir / f"playlist-{bundle_slug}.md")
+    if target_note.is_symlink() or target_note.parent.resolve() != bdir.resolve():
+        _emit({"status": "error", "stage": "playlist_bundle_dir", "error": f"Unsafe playlist target path: {target_note}"})
+        return 1
+    atomic_write_text(target_note, stamped_text.rstrip("\n") + "\n")
+    if is_legacy_flat and existing_note is not None:
+        existing_note.unlink(missing_ok=True)
     draft_path.unlink()
 
     note_rel = _rel_posix(ws, target_note)
@@ -1147,6 +1632,196 @@ def _cmd_publish_playlist(ws: Path, args: argparse.Namespace) -> int:
         note_rel=note_rel, verdict=None, digest_status=draft_status, task_id=args.task_id,
     )
     _emit({"status": "ok", "outcome": "published", "list_id": list_id, "published_path": note_rel, "digest_status": draft_status})
+    return 0
+
+
+def _collect_safe_asset_files(root_dir: Path) -> list[tuple[Path, Path]]:
+    items: list[tuple[Path, Path]] = []
+    stack: list[tuple[Path, Path]] = [(root_dir, Path())]
+    while stack:
+        cur, rel_base = stack.pop()
+        for entry in sorted(cur.iterdir(), key=lambda p: p.name):
+            if entry.is_symlink():
+                raise ValueError(f"Symlink entry inside source assets is not allowed: {entry}")
+            rel = rel_base / entry.name
+            if entry.is_dir():
+                stack.append((entry, rel))
+            elif entry.is_file():
+                items.append((entry, rel))
+    return items
+
+
+def _cmd_copy_video_bundle(ws: Path, args: argparse.Namespace) -> int:
+    try:
+        video_id = _validate_video_id(args.video_id)
+        list_id = parse_playlist_id(args.list_id) if args.list_id else None
+        pub_dt, _ = _validate_published_at(args.published_at)
+    except ValueError as exc:
+        _err(str(exc))
+        return 2
+
+    raw_src = (args.source or "").strip().replace("\\", "/")
+    if (
+        not raw_src
+        or raw_src.startswith("/")
+        or re.match(r"^[A-Za-z]:", raw_src)
+        or "\x00" in raw_src
+        or any(seg in {"", ".", ".."} or seg.startswith(".") for seg in raw_src.split("/"))
+    ):
+        _err(f"Invalid --source path: {args.source!r}")
+        return 1
+
+    output_dir = ws / OUTPUT_DIR_NAME
+    if output_dir.is_symlink():
+        _err(f"Output directory is a symlink: {output_dir}")
+        return 1
+
+    source_note = ws / raw_src
+    if source_note.is_symlink() or source_note.parent.is_symlink():
+        _err(f"Source bundle or note is a symlink: {raw_src!r}")
+        return 1
+
+    is_d2 = is_standalone_bundle_note(output_dir, source_note)
+    pl_parent = source_note.parent.parent
+    is_d3 = (
+        not pl_parent.is_symlink()
+        and bool(pl_parent.name)
+        and not pl_parent.name.startswith(".")
+        and is_note_inside_bundle_dir(pl_parent, source_note)
+        and pl_parent.parent.resolve(strict=False) == output_dir.resolve(strict=False)
+    )
+    if not (is_d2 or is_d3):
+        _err(f"Source must be a depth-2 or depth-3 bundle note inside {OUTPUT_DIR_NAME}/: {raw_src!r}")
+        return 1
+    if not source_note.is_file():
+        _err(f"Source bundle note does not exist: {raw_src!r}")
+        return 1
+
+    try:
+        src_meta, _ = split_frontmatter(source_note.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError) as exc:
+        _err(f"Could not parse source frontmatter: {exc}")
+        return 1
+
+    src_status = src_meta.get("status") if isinstance(src_meta.get("status"), str) else None
+    src_verdict = src_meta.get("verdict") if isinstance(src_meta.get("verdict"), str) else None
+    if src_meta.get("video_id") != video_id or "list_id" in src_meta:
+        _err(f"Source frontmatter video_id {src_meta.get('video_id')!r} does not match {video_id!r}")
+        return 1
+    if src_status not in {"complete", "partial"}:
+        _err(f"Source bundle status must be 'complete' or 'partial', got {src_status!r}")
+        return 1
+
+    source_assets_dir = source_note.parent / "assets"
+    if source_assets_dir.is_symlink():
+        _err(f"Source assets directory is a symlink: {source_assets_dir}")
+        return 1
+    asset_items: list[tuple[Path, Path]] = []
+    if source_assets_dir.is_dir():
+        try:
+            asset_items = _collect_safe_asset_files(source_assets_dir)
+        except ValueError as exc:
+            _err(str(exc))
+            return 1
+
+    src_scope_root = source_note.parent.parent.resolve(strict=False)
+    if list_id is None:
+        if src_scope_root == output_dir.resolve(strict=False):
+            _err(f"Source bundle already resides under {OUTPUT_DIR_NAME}/ (self-copy rejected)")
+            return 1
+        parent_dir = output_dir
+    else:
+        pl_raw = _read_json_dict(ws / "cache" / "playlists" / list_id / "state.json")
+        existing_pl_dir = _resolve_playlist_bundle_dir(ws, list_id, pl_raw)
+        if existing_pl_dir is not None and src_scope_root == existing_pl_dir.resolve(strict=False):
+            _err("Source bundle already resides inside target playlist bundle directory (self-copy rejected)")
+            return 1
+        try:
+            parent_dir, _ = _ensure_playlist_bundle_dir(ws, list_id, pub_dt)
+        except ValueError as exc:
+            _err(str(exc))
+            return 1
+        if src_scope_root == parent_dir.resolve(strict=False):
+            _err("Source bundle already resides inside target playlist bundle directory (self-copy rejected)")
+            return 1
+
+    existing_dst = find_video_note(
+        parent_dir, video_id, scope="direct" if list_id else "standalone", bundles_only=True
+    )
+    if existing_dst is not None:
+        dst_status, dst_verdict = _read_note_meta(existing_dst)
+        if dst_status in {"complete", "partial"} and not args.overwrite:
+            note_rel = _rel_posix(ws, existing_dst)
+            sync_parent_after_publish(
+                ws,
+                "video",
+                video_id,
+                "copied_existing",
+                note_rel,
+                dst_verdict,
+                dst_status,
+                task_id=args.task_id,
+                list_id=list_id,
+                refresh_blocked=bool(args.refresh_blocked),
+            )
+            _emit({
+                "status": "ok",
+                "outcome": "copied_existing",
+                "video_id": video_id,
+                "published_path": note_rel,
+                "idempotent": True,
+                "digest_status": dst_status,
+                "verdict": dst_verdict,
+            })
+            return 0
+        folder_name = existing_dst.parent.name
+        note_filename = existing_dst.name
+        existing_bundle_dir: Path | None = existing_dst.parent
+    else:
+        parent_dir.mkdir(parents=True, exist_ok=True)
+        folder_name = _resolve_collision_dir(parent_dir, source_note.parent.name, video_id)
+        note_filename = source_note.name
+        existing_bundle_dir = None
+
+    staging_dir = parent_dir / f".{folder_name}.staging.{uuid4().hex}"
+    try:
+        staging_dir.mkdir(parents=True, exist_ok=False)
+        try:
+            _atomic_copy_file(source_note, staging_dir / note_filename)
+            if asset_items:
+                for src_file, rel_asset in asset_items:
+                    _atomic_copy_file(src_file, staging_dir / "assets" / rel_asset)
+        except BaseException:
+            shutil.rmtree(staging_dir, ignore_errors=True)
+            raise
+        target_dir = _swap_dir_with_backup(parent_dir, folder_name, staging_dir, existing_dir=existing_bundle_dir)
+    except OSError as exc:
+        _emit({"status": "error", "stage": "bundle_swap", "error": str(exc)})
+        return 1
+
+    note_rel = _rel_posix(ws, target_dir / note_filename)
+    sync_parent_after_publish(
+        ws,
+        "video",
+        video_id,
+        "copied_existing",
+        note_rel,
+        src_verdict,
+        src_status,
+        task_id=args.task_id,
+        list_id=list_id,
+        refresh_blocked=bool(args.refresh_blocked),
+    )
+    _emit({
+        "status": "ok",
+        "outcome": "copied_existing",
+        "video_id": video_id,
+        "published_path": note_rel,
+        "idempotent": False,
+        "digest_status": src_status,
+        "verdict": src_verdict,
+        "assets_copied": len(asset_items),
+    })
     return 0
 
 
@@ -1212,26 +1887,42 @@ def _build_parser() -> argparse.ArgumentParser:
     p_val_p.add_argument("--round", dest="round_num", type=int, required=True, help="Active review round >= 1.")
     p_val_p.add_argument("--task-id", default=None, help="Optional task ID for ADR dossier sync.")
 
-    p_pub_v = sub.add_parser("publish-video", help="Run hard publish gate and atomically publish video note.")
+    p_fc = sub.add_parser("fetch-cover", help="Download or reuse the highest-resolution YouTube thumbnail cover.")
+    p_fc.add_argument("--video-id", required=True, help="11-character YouTube video ID.")
+    p_fc.add_argument("--stage", action="store_true", help="Copy validated cover into staged_assets/<id>/.")
+    p_fc.add_argument("--force", action="store_true", help="Ignore existing cached cover.* and re-download.")
+    p_fc.add_argument("--no-retry", action="store_true", help="Disable transient retries.")
+
+    p_pub_v = sub.add_parser("publish-video", help="Run hard publish gate and atomically publish video bundle.")
     p_pub_v.add_argument("--video-id", required=True, help="11-character YouTube video ID.")
     p_pub_v.add_argument("--transcript-chars", type=int, required=True, help="Transcript character count.")
     p_pub_v.add_argument("--duration-seconds", type=float, default=None, help="Video duration in seconds.")
-    p_pub_v.add_argument("--date", default=None, help="Note filename date (YYYY-MM-DD, default today).")
-    p_pub_v.add_argument("--slug", default=None, help="Note filename slug (default 'untitled').")
+    p_pub_v.add_argument("--published-at", default=None, help="ISO-8601 publish datetime with timezone offset (default now).")
+    p_pub_v.add_argument("--slug", default=None, help="Bundle title slug (default 'untitled').")
     p_pub_v.add_argument("--task-id", default=None, help="Optional task ID for parent sync.")
-    p_pub_v.add_argument("--list-id", default=None, help="Optional playlist ID for parent sync.")
+    p_pub_v.add_argument("--list-id", default=None, help="Optional playlist ID for nested playlist child publish.")
 
-    p_pub_p = sub.add_parser("publish-playlist", help="Run hard publish gate and atomically publish playlist note.")
+    p_pub_p = sub.add_parser("publish-playlist", help="Run hard publish gate and atomically publish playlist summary.")
     p_pub_p.add_argument("--list-id", required=True, help="YouTube playlist ID.")
-    p_pub_p.add_argument("--date", default=None, help="Note filename date (YYYY-MM-DD, default today).")
-    p_pub_p.add_argument("--slug", default=None, help="Note filename slug (default 'untitled').")
+    p_pub_p.add_argument("--published-at", default=None, help="ISO-8601 publish datetime with timezone offset (default now).")
+    p_pub_p.add_argument("--slug", default=None, help="Playlist slug (default 'untitled'; ignored once bundle_dir exists).")
     p_pub_p.add_argument("--task-id", default=None, help="Optional task ID for parent sync.")
+
+    p_cp = sub.add_parser("copy-video-bundle", help="Atomically copy a verified video bundle across standalone/playlist scopes.")
+    p_cp.add_argument("--video-id", required=True, help="11-character YouTube video ID.")
+    p_cp.add_argument("--source", required=True, help="Relative POSIX path to source bundle .md inside output/.")
+    p_cp.add_argument("--list-id", default=None, help="Optional target playlist ID (omit to copy to standalone output/).")
+    p_cp.add_argument("--task-id", default=None, help="Optional task ID for parent sync.")
+    p_cp.add_argument("--published-at", default=None, help="ISO-8601 datetime used if creating a new playlist bundle dir.")
+    p_cp.add_argument("--overwrite", action="store_true", help="Atomically overwrite an existing complete/partial destination bundle.")
+    p_cp.add_argument("--refresh-blocked", action="store_true", help="Record refresh_blocked=true on playlist entry and task event.")
 
     return parser
 
 
 _DISPATCH: dict[str, Callable[[Path, argparse.Namespace], int]] = {
     "probe-video": _cmd_probe_video,
+    "fetch-cover": _cmd_fetch_cover,
     "expand-playlist": _cmd_expand_playlist,
     "fetch-transcript": _cmd_fetch_transcript,
     "check-visual-deps": _cmd_check_visual_deps,
@@ -1244,6 +1935,7 @@ _DISPATCH: dict[str, Callable[[Path, argparse.Namespace], int]] = {
     "validate-playlist": _cmd_validate_playlist,
     "publish-video": _cmd_publish_video,
     "publish-playlist": _cmd_publish_playlist,
+    "copy-video-bundle": _cmd_copy_video_bundle,
 }
 
 

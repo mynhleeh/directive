@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import sys
 
@@ -18,7 +17,6 @@ if _SCRIPT_DIR not in sys.path:
 from validate_digest import (  # noqa: E402
     ValidationIssue,
     _ARROW_RE,
-    _DATE_RE,
     _ENTITY_RE,
     _FENCE_RE,
     _PLACEHOLDER_RE,
@@ -34,7 +32,7 @@ from validate_digest import (  # noqa: E402
     _strip_inline_code_spans,
     _validate_table_run,
 )
-from video_common import parse_video_id, split_frontmatter  # noqa: E402
+from video_common import OUTPUT_DIR_NAME, parse_iso_datetime, parse_video_id, split_frontmatter  # noqa: E402
 
 REQUIRED_FRONTMATTER_KEYS: tuple[str, ...] = (
     "list_id",
@@ -156,6 +154,8 @@ def _extract_markdown_links(cell: str) -> list[tuple[str, str]]:
 def _has_unsafe_note_link(target: str) -> str | None:
     if not target:
         return "Empty Markdown link target"
+    if "\x00" in target:
+        return f"NUL byte is not allowed in note link: {target!r}"
     if "\\" in target:
         return f"Backslashes are not allowed in note link: {target!r}"
     if target.startswith("/"):
@@ -164,10 +164,20 @@ def _has_unsafe_note_link(target: str) -> str | None:
         return f"Drive-letter path is not allowed in note link: {target!r}"
     if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", target):
         return f"External URL is not allowed in Section 3 note link: {target!r}"
-    if ".." in target.split("/"):
+    if ":" in target:
+        return f"Colon is not allowed in note link: {target!r}"
+    parts = target.split("/")
+    if ".." in parts:
         return f"Parent directory traversal ('..') is not allowed in note link: {target!r}"
-    if "/" in target:
-        return f"Note link must stay flat inside notes_dir: {target!r}"
+    if len(parts) != 2:
+        return f"Note link must be a 2-segment relative bundle path '<child_folder>/<child_file>.md': {target!r}"
+    folder, filename = parts
+    if not folder or not filename or folder == "." or filename == ".":
+        return f"Invalid segment in note link: {target!r}"
+    if folder.startswith(".") or filename.startswith("."):
+        return f"Hidden segment is not allowed in note link: {target!r}"
+    if not filename.endswith(".md"):
+        return f"Note link must end with '.md': {target!r}"
     return None
 
 
@@ -258,19 +268,18 @@ def _validate_frontmatter(
 
     generated_at = str_values.get("generated_at")
     if generated_at is not None:
-        date_ok = bool(_DATE_RE.fullmatch(generated_at))
-        if date_ok:
-            try:
-                dt.date.fromisoformat(generated_at)
-            except ValueError:
-                date_ok = False
-        if not date_ok:
+        try:
+            parse_iso_datetime(generated_at)
+        except ValueError:
             errors.append(
                 _issue(
                     "error",
                     key_lines.get("generated_at", 1),
                     "INVALID_GENERATED_AT",
-                    f"Invalid generated_at date (expected YYYY-MM-DD): {generated_at!r}",
+                    (
+                        "Invalid generated_at datetime (expected ISO-8601 with timezone offset, "
+                        f"YYYY-MM-DDTHH:MM:SS±HH:MM or Z): {generated_at!r}"
+                    ),
                 )
             )
 
@@ -450,12 +459,68 @@ def _scan_body(
     return h2_entries, outside_lines_with_lno
 
 
+def _parse_bundle_dir(
+    raw_bd: object,
+    resolved_output_dir: Path | None,
+    errors: list[ValidationIssue],
+) -> tuple[str | None, bool]:
+    if raw_bd is None:
+        return None, False
+    if not isinstance(raw_bd, str) or not raw_bd:
+        errors.append(
+            _issue("error", None, "INVALID_PLAYLIST_BUNDLE_DIR", f"bundle_dir must be a non-empty string, got {raw_bd!r}")
+        )
+        return None, True
+    if (
+        "\x00" in raw_bd
+        or ":" in raw_bd
+        or "\\" in raw_bd
+        or raw_bd.startswith("/")
+        or raw_bd.endswith("/")
+    ):
+        errors.append(
+            _issue(
+                "error",
+                None,
+                "INVALID_PLAYLIST_BUNDLE_DIR",
+                f"bundle_dir must be a relative POSIX path '{OUTPUT_DIR_NAME}/<pl_folder>', got {raw_bd!r}",
+            )
+        )
+        return None, True
+    parts = raw_bd.split("/")
+    if (
+        len(parts) != 2
+        or parts[0] != OUTPUT_DIR_NAME
+        or not parts[1]
+        or parts[1] in {".", ".."}
+        or parts[1].startswith(".")
+    ):
+        errors.append(
+            _issue(
+                "error",
+                None,
+                "INVALID_PLAYLIST_BUNDLE_DIR",
+                f"bundle_dir must have exact 2-segment form '{OUTPUT_DIR_NAME}/<pl_folder>', got {raw_bd!r}",
+            )
+        )
+        return None, True
+    if resolved_output_dir is not None and (
+        resolved_output_dir.is_symlink() or (resolved_output_dir / parts[1]).is_symlink()
+    ):
+        errors.append(
+            _issue("error", None, "INVALID_PLAYLIST_BUNDLE_DIR", f"bundle_dir points to a symlink: {raw_bd!r}")
+        )
+        return None, True
+    return raw_bd, False
+
+
 def _load_playlist_state(
     playlist_state_path: Path,
     list_id: str | None,
     counts: dict[str, int] | None,
     errors: list[ValidationIssue],
-) -> list[dict[str, object]] | None:
+    resolved_output_dir: Path | None = None,
+) -> tuple[list[dict[str, object]] | None, str | None, bool]:
     try:
         raw = Path(playlist_state_path).read_text(encoding="utf-8")
         state = json.loads(raw)
@@ -463,13 +528,13 @@ def _load_playlist_state(
         errors.append(
             _issue("error", None, "INVALID_PLAYLIST_STATE", f"Could not load playlist state {playlist_state_path}: {exc}")
         )
-        return None
+        return None, None, False
 
     if not isinstance(state, dict) or not isinstance(state.get("entries"), list):
         errors.append(
             _issue("error", None, "INVALID_PLAYLIST_STATE", "Playlist state must be a JSON object with an 'entries' list")
         )
-        return None
+        return None, None, False
 
     if list_id is not None and state.get("list_id") is not None and str(state["list_id"]) != list_id:
         errors.append(
@@ -515,7 +580,7 @@ def _load_playlist_state(
             all_entries_valid = False
 
     if not all_entries_valid:
-        return None
+        return None, None, False
 
     if counts is not None and all(k in counts for k in _COUNT_KEYS):
         if (
@@ -538,7 +603,8 @@ def _load_playlist_state(
                 )
             )
 
-    return entries
+    bundle_dir, bundle_dir_invalid = _parse_bundle_dir(state.get("bundle_dir"), resolved_output_dir, errors)
+    return entries, bundle_dir, bundle_dir_invalid
 
 
 def _cross_check_child_digest(
@@ -620,7 +686,11 @@ def _validate_section3(
     total_lines: int,
     total_videos: int | None,
     state_entries: list[dict[str, object]] | None,
-    resolved_notes_dir: Path | None,
+    bundle_dir: str | None,
+    bundle_dir_invalid: bool,
+    playlist_state_supplied: bool,
+    digest_parent: Path,
+    resolved_output_dir: Path | None,
     errors: list[ValidationIssue],
 ) -> int:
     """Validate Section 3 explanation or 6-column table and child links; return row_count."""
@@ -663,6 +733,31 @@ def _validate_section3(
                 )
             )
         return 0
+
+    missing_bundle_dir_emitted = False
+
+    def emit_missing_bundle_dir() -> None:
+        nonlocal missing_bundle_dir_emitted
+        if (
+            not missing_bundle_dir_emitted
+            and state_entries is not None
+            and bundle_dir is None
+            and not bundle_dir_invalid
+        ):
+            errors.append(
+                _issue(
+                    "error",
+                    sec3_heading_lno,
+                    "MISSING_PLAYLIST_BUNDLE_DIR",
+                    "Playlist state is missing bundle_dir for linked child notes",
+                )
+            )
+            missing_bundle_dir_emitted = True
+
+    if state_entries is not None and any(
+        entry.get("status") not in _NO_LINK_ALLOWED_STATUSES for entry in state_entries
+    ):
+        emit_missing_bundle_dir()
 
     if not table_runs:
         if total_videos is not None and total_videos > 0:
@@ -746,7 +841,7 @@ def _validate_section3(
         )
 
     align_state = state_entries is not None and row_count == len(state_entries)
-    check_files = resolved_notes_dir is not None
+    check_files = resolved_output_dir is not None
 
     for row_idx, (lno, raw_row) in enumerate(data_rows, start=1):
         cells = _split_table_cells(raw_row)
@@ -804,17 +899,25 @@ def _validate_section3(
                         f"Row Phán quyết for {entry.get('status')!r} entry must be INCOMPLETE or FAILED, got {verdict_cell!r}",
                     )
                 )
-            if check_files and resolved_notes_dir is not None:
-                for target in safe_targets:
-                    if not (resolved_notes_dir / target).is_file():
-                        errors.append(
-                            _issue(
-                                "error",
-                                lno,
-                                "BROKEN_LINK",
-                                f"Broken Markdown link in {entry.get('status')!r} row: {target!r}",
+            if safe_targets:
+                emit_missing_bundle_dir()
+            if check_files:
+                failed_lookup_root: Path | None = (
+                    resolved_output_dir / PurePosixPath(bundle_dir).name
+                    if (state_entries is not None and bundle_dir is not None and resolved_output_dir is not None)
+                    else None
+                )
+                if failed_lookup_root is not None:
+                    for target in safe_targets:
+                        if not (failed_lookup_root / target).is_file():
+                            errors.append(
+                                _issue(
+                                    "error",
+                                    lno,
+                                    "BROKEN_LINK",
+                                    f"Broken Markdown link in {entry.get('status')!r} row: {target!r}",
+                                )
                             )
-                        )
             continue
 
         if entry is not None:
@@ -829,29 +932,65 @@ def _validate_section3(
                     )
                 )
             elif not links:
+                display_rel = "/".join(PurePosixPath(note_path_raw.replace("\\", "/")).parts[-2:])
                 errors.append(
                     _issue(
                         "error",
                         lno,
                         "MISSING_NOTE_LINK",
-                        f"Row {row_idx} must contain a relative Markdown link to {Path(note_path_raw).name!r}",
+                        f"Row {row_idx} must contain a relative Markdown link to {display_rel!r}",
                     )
                 )
-            elif safe_targets:
-                expected_name = Path(note_path_raw).name
-                if safe_targets[0] != expected_name:
+            elif safe_targets and bundle_dir is not None:
+                raw_parts = note_path_raw.split("/")
+                np_safe = (
+                    "\x00" not in note_path_raw
+                    and ":" not in note_path_raw
+                    and "\\" not in note_path_raw
+                    and not note_path_raw.startswith("/")
+                    and all(seg not in {"", ".", ".."} and not seg.startswith(".") for seg in raw_parts)
+                )
+                expected_rel: str | None = None
+                if np_safe:
+                    try:
+                        rel_obj = PurePosixPath(note_path_raw).relative_to(PurePosixPath(bundle_dir))
+                        if len(rel_obj.parts) == 2 and rel_obj.parts[1].endswith(".md"):
+                            expected_rel = rel_obj.as_posix()
+                    except ValueError:
+                        expected_rel = None
+                if expected_rel is None:
+                    errors.append(
+                        _issue(
+                            "error",
+                            lno,
+                            "CHILD_OUTSIDE_PLAYLIST_BUNDLE",
+                            (
+                                f"State entry {row_idx} note_path {note_path_raw!r} must lie strictly inside "
+                                f"{bundle_dir!r} as '<child_folder>/<child_file>.md'"
+                            ),
+                        )
+                    )
+                elif safe_targets[0] != expected_rel:
                     errors.append(
                         _issue(
                             "error",
                             lno,
                             "NOTE_LINK_MISMATCH",
-                            f"Row {row_idx} links to {safe_targets[0]!r}, expected {expected_name!r}",
+                            f"Row {row_idx} links to {safe_targets[0]!r}, expected {expected_rel!r}",
                         )
                     )
 
-        if check_files and resolved_notes_dir is not None:
+        lookup_root: Path | None = None
+        if check_files:
+            if state_entries is not None:
+                if bundle_dir is not None and resolved_output_dir is not None:
+                    lookup_root = resolved_output_dir / PurePosixPath(bundle_dir).name
+            elif not playlist_state_supplied:
+                lookup_root = digest_parent
+
+        if lookup_root is not None:
             for target in safe_targets:
-                child_path = resolved_notes_dir / target
+                child_path = lookup_root / target
                 if not child_path.is_file():
                     errors.append(
                         _issue(
@@ -877,15 +1016,15 @@ def _validate_section3(
 def validate_playlist(
     digest_path: Path,
     playlist_state_path: Path | None = None,
-    notes_dir: Path | None = None,
+    output_dir: Path | None = None,
 ) -> dict[str, object]:
     """Validate an exported playlist Markdown digest against structure, hygiene, and state/child contracts."""
     path = Path(digest_path)
-    resolved_notes_dir: Path | None = None
-    if notes_dir is not None:
-        resolved_notes_dir = Path(notes_dir)
+    resolved_output_dir: Path | None = None
+    if output_dir is not None:
+        resolved_output_dir = Path(output_dir)
     elif playlist_state_path is not None:
-        resolved_notes_dir = path.parent
+        resolved_output_dir = path.parent.parent
 
     errors: list[ValidationIssue] = []
     warnings: list[ValidationIssue] = []
@@ -931,8 +1070,13 @@ def validate_playlist(
     h2_entries, outside_lines_with_lno = _scan_body(lines, fm_end_idx, errors)
 
     state_entries: list[dict[str, object]] | None = None
+    bundle_dir: str | None = None
+    bundle_dir_invalid = False
+    playlist_state_supplied = playlist_state_path is not None
     if playlist_state_path is not None:
-        state_entries = _load_playlist_state(playlist_state_path, list_id, counts, errors)
+        state_entries, bundle_dir, bundle_dir_invalid = _load_playlist_state(
+            playlist_state_path, list_id, counts, errors, resolved_output_dir=resolved_output_dir
+        )
 
     row_count = _validate_section3(
         h2_entries=h2_entries,
@@ -940,7 +1084,11 @@ def validate_playlist(
         total_lines=len(lines),
         total_videos=total_videos,
         state_entries=state_entries,
-        resolved_notes_dir=resolved_notes_dir,
+        bundle_dir=bundle_dir,
+        bundle_dir_invalid=bundle_dir_invalid,
+        playlist_state_supplied=playlist_state_supplied,
+        digest_parent=path.parent,
+        resolved_output_dir=resolved_output_dir,
         errors=errors,
     )
     metrics["row_count"] = row_count
@@ -959,10 +1107,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional path to cache/playlists/<list_id>/state.json for entry cross-checks.",
     )
     parser.add_argument(
-        "--notes-dir",
+        "--output-dir",
         type=Path,
         default=None,
-        help="Optional directory holding child digest Markdown files (defaults to <digest_dir> when --playlist-state is provided).",
+        help="Optional root output/ directory holding playlist bundles (defaults to <digest_dir>/.. when --playlist-state is provided).",
     )
     parser.add_argument(
         "--format",
@@ -980,7 +1128,7 @@ def main(argv: list[str] | None = None) -> int:
     result = validate_playlist(
         digest_path=args.digest,
         playlist_state_path=args.playlist_state,
-        notes_dir=args.notes_dir,
+        output_dir=args.output_dir,
     )
 
     if args.output_format == "json":

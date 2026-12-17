@@ -15,7 +15,7 @@ def _init_workspace(tmp_path: Path) -> Path:
     ws = tmp_path / "ws"
     (ws / ".agents" / "skills" / "youtube-watch" / "scripts").mkdir(parents=True)
     (ws / "pyproject.toml").write_text('[project]\nname = "watching-youtube"\n', encoding="utf-8")
-    (ws / "notes" / "assets").mkdir(parents=True)
+    (ws / "output").mkdir(parents=True)
     (ws / "cache" / "tasks").mkdir(parents=True)
     return ws
 
@@ -88,11 +88,14 @@ def _setup_published_playlist(
     task_id: str | None = None,
     stage: str = "validated",
 ) -> list[str]:
+    pl_slug = list_id.lower()
+    pl_folder = f"2026_12_17-10_00-playlist-{pl_slug}"
+    bundle_dir = f"output/{pl_folder}"
     entries = []
     expected_items: list[str] = []
     for idx in range(1, published_count + 1):
         vid = f"vid{idx:08d}"
-        note_rel = f"notes/2026-12-17_video-{idx}_{vid}.md"
+        note_rel = f"{bundle_dir}/2026_12_17-10_{idx:02d}-video_{idx}/video_{idx}.md"
         vc.atomic_write_text(
             ws / note_rel,
             f'---\nvideo_id: "{vid}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nBody\n',
@@ -121,6 +124,8 @@ def _setup_published_playlist(
             "title": "Demo Playlist",
             "channel": "Demo",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": bundle_dir,
+            "bundle_slug": pl_slug,
             "stage": stage,
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": entries,
@@ -435,14 +440,14 @@ def test_105_slices_padding_and_persisted_slice_size_across_resume_and_pass(tmp_
 
     # sync_parent_after_publish resets review_slice_size once committed to published
     state_verified["stage"] = "published"
-    state_verified["published_path"] = f"notes/2026-12-17_demo_{vid}.md"
+    state_verified["published_path"] = "output/2026_12_17-10_00-demo/demo.md"
     vc.atomic_write_json(ws / "cache" / vid / "state.json", state_verified)
     rs.sync_parent_after_publish(
         ws,
         "video",
         vid,
         "published",
-        f"notes/2026-12-17_demo_{vid}.md",
+        "output/2026_12_17-10_00-demo/demo.md",
         "WATCH",
         "complete",
         task_id=task_id,
@@ -787,12 +792,15 @@ def test_resolve_resume_crash_recovery_tmp_assets_and_slices(tmp_path):
     uv_tmp.write_text("uv", encoding="utf-8")
     stray_tmp.write_text("corrupt", encoding="utf-8")
 
-    # Windows mid-swap asset crash: notes/assets/<id> missing, .backup.<uuid> and .staging.<uuid> present
-    backup_dir = ws / "notes" / "assets" / f".{vid}.backup.1234"
-    staging_dir = ws / "notes" / "assets" / f".{vid}.staging.5678"
-    backup_dir.mkdir(parents=True)
+    # Windows mid-swap bundle crash: output/<bundle> missing, .backup.<32hex> and .staging.<32hex> present
+    hex_b = "0" * 32
+    hex_s = "a" * 32
+    bundle_name = "2026_12_17-10_00-demo"
+    backup_dir = ws / "output" / f".{bundle_name}.backup.{hex_b}"
+    staging_dir = ws / "output" / f".{bundle_name}.staging.{hex_s}"
+    (backup_dir / "assets").mkdir(parents=True)
     staging_dir.mkdir(parents=True)
-    (backup_dir / "frame_01.jpg").write_bytes(b"jpgdata")
+    (backup_dir / "assets" / "frame_01.jpg").write_bytes(b"jpgdata")
     (staging_dir / "partial.jpg").write_bytes(b"partial")
 
     # 7 chunks, slices 1..5 at slice_size=1, corrupt slice 4 while slice 5 intact
@@ -824,7 +832,7 @@ def test_resolve_resume_crash_recovery_tmp_assets_and_slices(tmp_path):
     assert (reviews_dir / rs.slice_filename(1, 5, 7)).is_file()  # slice 5 NOT deleted!
     assert not stray_tmp.exists()
     assert hf_tmp.is_file() and uv_tmp.is_file()
-    assert (ws / "notes" / "assets" / vid / "frame_01.jpg").is_file()
+    assert (ws / "output" / bundle_name / "assets" / "frame_01.jpg").is_file()
     assert not backup_dir.exists()
     assert not staging_dir.exists()
 
@@ -839,13 +847,13 @@ def test_clean_first_guard_and_corrupt_state_reconstruction_and_playlist_collisi
     ws = _init_workspace(tmp_path)
     vid = "fQbBPa0ADvs"
 
-    # Review Focus #4: playlist note matching notes/*_<vid>.md and mismatched video_id note must be ignored
+    # Playlist note matching list_id and mismatched video_id note must be ignored
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_playlist_demo_{vid}.md",
+        ws / "output" / "2026_12_17-10_00-playlist-demo" / "playlist-demo.md",
         f'---\nlist_id: "{vid}"\nstatus: "complete"\n---\n\nPlaylist\n',
     )
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_wrong_{vid}.md",
+        ws / "output" / "2026_12_17-10_00-wrong" / "wrong.md",
         '---\nvideo_id: "OTHERVIDEO1"\nstatus: "complete"\n---\n\nWrong\n',
     )
 
@@ -866,7 +874,7 @@ def test_clean_first_guard_and_corrupt_state_reconstruction_and_playlist_collisi
     # Incomplete note on normal task -> clean_video (--mode refresh)
     t_norm = json.loads(_run_cli(ws, "init-task", f"--input={vid}").stdout)
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_inc_{vid}.md",
+        ws / "output" / "2026_12_17-10_01-inc" / "inc.md",
         f'---\nvideo_id: "{vid}"\nstatus: "incomplete"\nverdict: "INCOMPLETE"\n---\n\nInc\n',
     )
     res_inc = rs.resolve_resume(ws)
@@ -897,7 +905,7 @@ def test_clean_first_guard_and_corrupt_state_reconstruction_and_playlist_collisi
     # 4. Complete existing note (ignoring _playlist_ collision) -> skipped_existing
     t_skip = json.loads(_run_cli(ws, "init-task", f"--input={vid2}").stdout)
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_ok_{vid2}.md",
+        ws / "output" / "2026_12_17-10_02-ok" / "ok.md",
         f'---\nvideo_id: "{vid2}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nOK\n',
     )
     res_skip = rs.resolve_resume(ws, task_ref=t_skip["task_id"])
@@ -917,10 +925,13 @@ def test_parent_child_reconciliation_playlist_resync_and_awaiting_verification(t
     _setup_published_playlist(ws, list_id, 1, task_id="TASK-2026-12-16-001", stage="published")
     pl_state_path = ws / "cache" / "playlists" / list_id / "state.json"
     pl_data = json.loads(pl_state_path.read_text(encoding="utf-8"))
+    pl_bundle = pl_data["bundle_dir"]
+    v1_rel = f"{pl_bundle}/2026_12_16-10_00-v1/v1.md"
+    v2_rel = f"{pl_bundle}/2026_12_17-10_05-v2/v2.md"
     pl_data["entries"][0]["video_id"] = vid1
-    pl_data["entries"][0]["note_path"] = f"notes/2026-12-16_v1_{vid1}.md"
+    pl_data["entries"][0]["note_path"] = v1_rel
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-16_v1_{vid1}.md",
+        ws / v1_rel,
         f'---\nvideo_id: "{vid1}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nV1\n',
     )
     vc.atomic_write_json(pl_state_path, pl_data)
@@ -960,7 +971,7 @@ def test_parent_child_reconciliation_playlist_resync_and_awaiting_verification(t
     # Parent-child reconciliation: vid2 child state published for task_id while playlist entry stayed in_progress
     _setup_video_state(ws, vid2, task_id=task_id, stage="published")
     v2_state = json.loads((ws / "cache" / vid2 / "state.json").read_text(encoding="utf-8"))
-    v2_state["published_path"] = f"notes/2026-12-17_v2_{vid2}.md"
+    v2_state["published_path"] = v2_rel
     v2_state["verdict"] = "READ_ONLY"
     v2_state["digest_status"] = "partial"
     vc.atomic_write_json(ws / "cache" / vid2 / "state.json", v2_state)
@@ -982,7 +993,7 @@ def test_parent_child_reconciliation_playlist_resync_and_awaiting_verification(t
     pl_after = json.loads(pl_state_path.read_text(encoding="utf-8"))
     assert pl_after["entries"][1]["status"] == "partial"
     assert pl_after["entries"][1]["verdict"] == "READ_ONLY"
-    assert pl_after["entries"][1]["note_path"] == f"notes/2026-12-17_v2_{vid2}.md"
+    assert pl_after["entries"][1]["note_path"] == v2_rel
 
     # Finalize while vid3 is awaiting_verification -> completed_with_pending, active_task_id preserved!
     r_fin = _run_cli(ws, "finalize-task", f"--task-id={task_id}")
@@ -1032,7 +1043,7 @@ def test_completed_with_pending_retries_failed_and_finalize_clears_active_run_on
         "--target-type=video",
         f"--target-id={vid}",
         "--status=done",
-        f"--note-path=notes/2026-12-17_ok_{vid}.md",
+        "--note-path=output/2026_12_17-10_00-ok/ok.md",
     )
     r_fin2 = _run_cli(ws, "finalize-task", f"--task-id={task_id}")
     assert r_fin2.returncode == 0, r_fin2.stderr
@@ -1282,8 +1293,10 @@ def test_completed_with_pending_playlist_with_failed_child_retries_on_resume(tmp
         },
     )
     assert _run_cli(ws, "playlist-sync", f"--list-id={list_id}", f"--task-id={task_id}").returncode == 0
+    pl_bundle = "output/2026_12_17-10_00-playlist-demo"
+    v1_rel = f"{pl_bundle}/2026_12_17-10_01-v1/v1.md"
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_v1_{vid1}.md",
+        ws / v1_rel,
         f'---\nvideo_id: "{vid1}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nV1\n',
     )
     assert _run_cli(
@@ -1293,7 +1306,7 @@ def test_completed_with_pending_playlist_with_failed_child_retries_on_resume(tmp
         f"--video-id={vid1}",
         "--status=complete",
         "--verdict=WATCH",
-        f"--note-path=notes/2026-12-17_v1_{vid1}.md",
+        f"--note-path={v1_rel}",
     ).returncode == 0
     assert _run_cli(
         ws,
@@ -1317,8 +1330,8 @@ def test_completed_with_pending_playlist_with_failed_child_retries_on_resume(tmp
         "--verdict=PASS",
         "--total-slices=1",
     ).returncode == 0
-    pl_note = f"notes/2026-12-17_playlist_demo_{list_id}.md"
-    vc.atomic_write_text(ws / pl_note, "# Published playlist\n")
+    pl_note = f"{pl_bundle}/playlist-demo.md"
+    vc.atomic_write_text(ws / pl_note, f'---\nlist_id: "{list_id}"\nstatus: "partial"\n---\n\n# Published playlist\n')
     assert _run_cli(
         ws,
         "playlist-update-item",
@@ -1390,15 +1403,15 @@ def test_render_task_md_single_escape_pipe_blank_title_and_empty_detail(tmp_path
     task_data = json.loads((ws / "cache" / "tasks" / f"{task_id}.json").read_text(encoding="utf-8"))
     task_data["title"] = "   "
     task_data["slug"] = "   "
-    task_data["targets"][0]["note_path"] = "notes/a|b.md"
+    task_data["targets"][0]["note_path"] = "output/a|b.md"
     rendered = rs.render_task_md(ws, task_data)
 
     lines = rendered.splitlines()
     assert all(not ln.endswith((" ", "\t")) for ln in lines)
     assert f"# Task {task_id}" in lines
     assert f"# Task {task_id}: " not in rendered
-    assert "`notes/a\\|b.md`" in rendered
-    assert "`notes/a\\\\|b.md`" not in rendered
+    assert "`output/a\\|b.md`" in rendered
+    assert "`output/a\\\\|b.md`" not in rendered
     assert f"[`fQbBPa0ADvs`] `note`:" not in rendered
     assert f"[`fQbBPa0ADvs`] `blank`:" not in rendered
 
@@ -1412,6 +1425,7 @@ def test_evaluate_playlist_target_preserves_verdict_aware_status_without_digest_
     t = json.loads(_run_cli(ws, "init-task", f"--input=https://www.youtube.com/playlist?list={list_id}").stdout)
     task_id = t["task_id"]
 
+    pl_bundle = "output/2026_12_17-10_00-playlist-verdict_fallback"
     vc.atomic_write_json(
         ws / "cache" / "playlists" / list_id / "state.json",
         {
@@ -1422,6 +1436,8 @@ def test_evaluate_playlist_target_preserves_verdict_aware_status_without_digest_
             "title": "Verdict Fallback",
             "channel": "Demo",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "verdict_fallback",
             "stage": "processing_videos",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": [
@@ -1442,18 +1458,22 @@ def test_evaluate_playlist_target_preserves_verdict_aware_status_without_digest_
         },
     )
 
+    inc_rel = f"{pl_bundle}/2026_12_17-10_01-inc/inc.md"
+    vc.atomic_write_text(ws / inc_rel, f'---\nvideo_id: "{vid_inc}"\nstatus: "incomplete"\nverdict: "INCOMPLETE"\n---\n\nInc\n')
     _setup_video_state(ws, vid_inc, task_id=task_id, stage="published")
     st_inc = json.loads((ws / "cache" / vid_inc / "state.json").read_text(encoding="utf-8"))
     st_inc["verdict"] = "INCOMPLETE"
     st_inc["digest_status"] = None
-    st_inc["published_path"] = f"notes/2026-12-17_inc_{vid_inc}.md"
+    st_inc["published_path"] = inc_rel
     vc.atomic_write_json(ws / "cache" / vid_inc / "state.json", st_inc)
 
+    ok_rel = f"{pl_bundle}/2026_12_17-10_02-ok/ok.md"
+    vc.atomic_write_text(ws / ok_rel, f'---\nvideo_id: "{vid_ok}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nOk\n')
     _setup_video_state(ws, vid_ok, task_id=task_id, stage="preserved_existing")
     st_ok = json.loads((ws / "cache" / vid_ok / "state.json").read_text(encoding="utf-8"))
     st_ok["verdict"] = "WATCH"
     st_ok["digest_status"] = None
-    st_ok["published_path"] = f"notes/2026-12-17_ok_{vid_ok}.md"
+    st_ok["published_path"] = ok_rel
     vc.atomic_write_json(ws / "cache" / vid_ok / "state.json", st_ok)
 
     task_data = json.loads((ws / "cache" / "tasks" / f"{task_id}.json").read_text(encoding="utf-8"))
@@ -1482,8 +1502,13 @@ def test_playlist_sync_rebuilds_corrupt_state_from_manifest(tmp_path):
     # resolve-resume sees corrupt playlist state.json and routes to expand_playlist
     assert rs.resolve_resume(ws)["next_action"] == "expand_playlist"
 
+    pl_bundle = "output/2026_12_17-10_00-playlist-rebuilt_playlist"
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_v1_{vid1}.md",
+        ws / pl_bundle / "playlist-rebuilt_playlist.md",
+        f'---\nlist_id: "{list_id}"\nstatus: "partial"\n---\n\nPL\n',
+    )
+    vc.atomic_write_text(
+        ws / pl_bundle / "2026_12_17-10_01-v1" / "v1.md",
         f'---\nvideo_id: "{vid1}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nV1\n',
     )
     vc.atomic_write_json(
@@ -1518,13 +1543,18 @@ def test_windowed_playlist_duplicate_video_ids_sync_dedup_and_review(tmp_path):
     )
     task_id = t["task_id"]
 
+    pl_bundle = "output/2026_12_17-10_00-playlist-dup_playlist"
+    vc.atomic_write_text(
+        ws / pl_bundle / "playlist-dup_playlist.md",
+        f'---\nlist_id: "{list_id}"\nstatus: "partial"\n---\n\nPL\n',
+    )
     manifest_entries = [
         {"index": 1, "video_id": vid_dup, "title": "Dup 1", "url": f"https://youtu.be/{vid_dup}"}
     ]
     unique_notes: list[str] = []
     for idx in range(2, 17):
         cvid = f"ChildVid{idx:03d}"
-        cnote_rel = f"notes/2026-12-17_item-{idx:02d}_{cvid}.md"
+        cnote_rel = f"{pl_bundle}/2026_12_17-10_{idx:02d}-item_{idx:02d}/item_{idx:02d}.md"
         vc.atomic_write_text(
             ws / cnote_rel,
             f'---\nvideo_id: "{cvid}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nItem {idx}\n',
@@ -1575,7 +1605,7 @@ def test_windowed_playlist_duplicate_video_ids_sync_dedup_and_review(tmp_path):
     assert pl_after_vid["entries"][16]["status"] == "in_progress"
 
     # sync_parent_after_publish updates ALL duplicate video_id entries
-    dup_note_rel = f"notes/2026-12-17_dup_{vid_dup}.md"
+    dup_note_rel = f"{pl_bundle}/2026_12_17-10_01-dup/dup.md"
     vc.atomic_write_text(
         ws / dup_note_rel,
         f'---\nvideo_id: "{vid_dup}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nDup\n',
@@ -1662,7 +1692,7 @@ def test_published_empty_playlist_rebuilds_when_cached_video_added(tmp_path):
         _run_cli(ws, "init-task", f"--input=https://www.youtube.com/playlist?list={list_init}").stdout
     )["task_id"]
     vc.atomic_write_text(
-        ws / "notes" / f"2026-12-17_v1_{vid1}.md",
+        ws / "output" / "2026_12_17-10_00-v1" / "v1.md",
         f'---\nvideo_id: "{vid1}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nCached\n',
     )
     vc.atomic_write_json(
@@ -1681,9 +1711,14 @@ def test_published_empty_playlist_rebuilds_when_cached_video_added(tmp_path):
     assert first_sync["entries_changed"] is False
     assert first_sync["stage"] == "expanded"
 
-    # Previously published empty playlist (entries=[], total_videos="0") later gains already-noted vid1
-    stale_pl_note = f"notes/2026-12-16_playlist_empty_{list_id}.md"
+    # Previously published empty playlist (entries=[], total_videos="0") later gains already-noted vid1 inside its bundle
+    pl_bundle = "output/2026_12_16-10_00-playlist-empty"
+    stale_pl_note = f"{pl_bundle}/playlist-empty.md"
     vc.atomic_write_text(ws / stale_pl_note, '---\nlist_id: "PL0011223344"\ntotal_videos: "0"\n---\n\nEmpty\n')
+    vc.atomic_write_text(
+        ws / pl_bundle / "2026_12_17-10_00-v1" / "v1.md",
+        f'---\nvideo_id: "{vid1}"\nstatus: "complete"\nverdict: "WATCH"\n---\n\nCached in PL\n',
+    )
     vc.atomic_write_json(
         ws / "cache" / "playlists" / list_id / "state.json",
         {
@@ -1694,6 +1729,8 @@ def test_published_empty_playlist_rebuilds_when_cached_video_added(tmp_path):
             "title": "Previously Empty",
             "channel": "Demo",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "empty",
             "stage": "published",
             "updated_at": "2026-12-16T10:00:00+07:00",
             "entries": [],
@@ -1761,7 +1798,7 @@ def test_resolve_task_by_ref_rejects_non_task_json_and_finalize_preserves_newer_
         "--target-type=video",
         f"--target-id={vid1}",
         "--status=done",
-        f"--note-path=notes/2026-12-17_ok_{vid1}.md",
+        "--note-path=output/2026_12_17-10_00-ok/ok.md",
     ).returncode == 0
     r_fin1 = _run_cli(ws, "finalize-task", f"--task-id={task1_id}")
     assert r_fin1.returncode == 0, r_fin1.stderr
@@ -1772,3 +1809,500 @@ def test_resolve_task_by_ref_rejects_non_task_json_and_finalize_preserves_newer_
     assert active_after["active_task_md"] == t2["task_md"]
     assert active_after["active_task_json"] == t2["task_json"]
     assert rs.resolve_resume(ws)["task_id"] == task2_id
+
+
+# ---------------------------------------------------------------------------
+# 7. Output bundles, 2-level crash recovery & bidirectional copy routing
+# ---------------------------------------------------------------------------
+
+
+def _write_note(path: Path, video_id: str, status: str = "complete", verdict: str = "WATCH") -> None:
+    vc.atomic_write_text(
+        path,
+        f'---\nvideo_id: "{video_id}"\nstatus: "{status}"\nverdict: "{verdict}"\n---\n\nBody\n',
+    )
+
+
+def test_cleanup_crash_artifacts_recovers_output_and_nested_playlist_bundles(tmp_path, monkeypatch):
+    ws = _init_workspace(tmp_path)
+    out = ws / "output"
+    h1 = "0123456789abcdef" * 2
+    h2 = "fedcba9876543210" * 2
+
+    # Top-level backup restore
+    b_top = out / f".2026_12_17-16_55-demo.backup.{h1}"
+    b_top.mkdir()
+    (b_top / "demo.md").write_text("restored", encoding="utf-8")
+
+    # Top-level leftover backup when live dir exists
+    live_top = out / "2026_12_17-16_56-live"
+    live_top.mkdir()
+    (live_top / "live.md").write_text("live", encoding="utf-8")
+    b_left = out / f".2026_12_17-16_56-live.backup.{h2}"
+    b_left.mkdir()
+    (b_left / "live.md").write_text("old", encoding="utf-8")
+
+    # Top-level orphan staging
+    s_top = out / f".2026_12_17-16_57-tmp.staging.{h1}"
+    s_top.mkdir()
+
+    # Nested playlist child backup restore + orphan staging
+    pl_dir = out / "2026_12_17-18_00-playlist-pl"
+    pl_dir.mkdir()
+    b_child = pl_dir / f".2026_12_17-17_55-v1.backup.{h1}"
+    b_child.mkdir()
+    (b_child / "v1.md").write_text("child", encoding="utf-8")
+    s_child = pl_dir / f".2026_12_17-17_56-v2.staging.{h2}"
+    s_child.mkdir()
+
+    # Unrelated dotfiles must stay untouched
+    keep = out / ".keep"
+    keep.write_text("keep", encoding="utf-8")
+    weird = out / f"..weird.backup.{h1}"
+    weird.mkdir()
+
+    # Symlinked immediate subdir must be skipped
+    sym_dir = out / "2026_12_17-18_01-playlist-sym"
+    sym_dir.mkdir()
+    sym_staging = sym_dir / f".2026_12_17-18_02-x.staging.{h1}"
+    sym_staging.mkdir()
+    orig_is_symlink = Path.is_symlink
+    monkeypatch.setattr(Path, "is_symlink", lambda self: True if self == sym_dir else orig_is_symlink(self))
+
+    recovered = rs._cleanup_crash_artifacts(ws)
+    assert recovered
+    assert (out / "2026_12_17-16_55-demo" / "demo.md").read_text(encoding="utf-8") == "restored"
+    assert not b_top.exists()
+    assert (live_top / "live.md").read_text(encoding="utf-8") == "live"
+    assert not b_left.exists()
+    assert not s_top.exists()
+    assert (pl_dir / "2026_12_17-17_55-v1" / "v1.md").read_text(encoding="utf-8") == "child"
+    assert not b_child.exists()
+    assert not s_child.exists()
+    assert keep.is_file()
+    assert weird.is_dir()
+    assert sym_staging.is_dir()
+
+
+def test_inspect_task_evaluates_standalone_videos_before_playlists(tmp_path):
+    ws = _init_workspace(tmp_path)
+    vid = "fQbBPa0ADvs"
+    lid = "PL1234567890"
+    _, init_data = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={lid}", vid])
+    assert [t["kind"] for t in init_data["targets"]] == ["playlist", "video"]
+    plan = rs.resolve_resume(ws, task_ref=init_data["task_id"])
+    assert plan["next_action"] == "process_video"
+    assert plan["target_id"] == vid
+    assert "list_id" not in plan
+
+
+def test_playlist_sync_and_eval_emit_copy_existing_video_without_external_links(tmp_path):
+    ws = _init_workspace(tmp_path)
+    lid = "PL1234567890"
+    v_ext = "fQbBPa0ADvs"
+    v_in = "-abcDEF1234"
+    v_await = "xyz987ABC12"
+    v_inc = "IncVid12345"
+    v_leg = "LegVid12345"
+    v_only_leg = "OnlyLeg1234"
+    pl_bundle = "output/2026_12_17-18_00-playlist-demo"
+
+    # Existing playlist state with stale external note_paths
+    st_init = rs._default_playlist_state(lid, task_id="OLD")
+    st_init["bundle_dir"] = pl_bundle
+    st_init["entries"] = [
+        {"index": 1, "video_id": v_ext, "status": "complete", "note_path": "output/2026_12_17-10_00-ext/ext.md"},
+        {"index": 2, "video_id": v_await, "status": "awaiting_verification", "note_path": "output/2026_12_17-10_00-stale/stale.md"},
+    ]
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", st_init)
+
+    ext_note = ws / "output" / "2026_12_17-10_00-ext" / "ext.md"
+    _write_note(ext_note, v_ext)
+    in_note = ws / pl_bundle / "2026_12_17-10_01-in" / "in.md"
+    _write_note(in_note, v_in)
+    inc_note = ws / pl_bundle / "2026_12_17-10_02-inc" / "inc.md"
+    _write_note(inc_note, v_inc, status="incomplete", verdict="INCOMPLETE")
+    _write_note(ws / "output" / "2026_12_17-10_03-inc_src" / "inc_src.md", v_inc, status="partial", verdict="READ_ONLY")
+
+    # Legacy depth-1 must be skipped in favor of depth-3 bundle (bundles_only=True)
+    _write_note(ws / "output" / "legacy_leg.md", v_leg)
+    other_pl_note = ws / "output" / "2026_12_17-12_00-playlist-other" / "2026_12_17-12_01-leg" / "leg.md"
+    _write_note(other_pl_note, v_leg)
+    # Only legacy depth-1 -> process_video (not copy_existing_video)
+    _write_note(ws / "output" / "only_legacy.md", v_only_leg)
+
+    _, init_data = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={lid}"])
+    tid = init_data["task_id"]
+    vc.atomic_write_json(
+        ws / "cache" / "playlists" / lid / "manifest.json",
+        {
+            "list_id": lid,
+            "title": "Demo",
+            "entries": [
+                {"index": 1, "video_id": v_ext, "title": "Ext"},
+                {"index": 2, "video_id": v_in, "title": "In"},
+                {"index": 3, "video_id": v_await, "title": "Await"},
+                {"index": 4, "video_id": v_inc, "title": "Inc"},
+                {"index": 5, "video_id": v_leg, "title": "Leg"},
+                {"index": 6, "video_id": v_only_leg, "title": "OnlyLeg"},
+            ],
+        },
+    )
+    synced = rs._playlist_sync(ws, lid, task_id=tid)
+    assert synced["entries"][0]["status"] == "pending" and synced["entries"][0]["note_path"] is None
+    assert synced["entries"][1]["status"] == "skipped" and synced["entries"][1]["note_path"] == f"{pl_bundle}/2026_12_17-10_01-in/in.md"
+    assert synced["entries"][2]["status"] == "awaiting_verification" and synced["entries"][2]["note_path"] is None
+
+    # 1. v_ext -> copy_existing_video (overwrite=False)
+    p1 = rs.resolve_resume(ws, task_ref=tid)
+    assert p1["next_action"] == "copy_existing_video"
+    assert p1["target_id"] == v_ext and p1["list_id"] == lid
+    assert p1["source_note_path"] == "output/2026_12_17-10_00-ext/ext.md"
+    assert p1["overwrite"] is False and p1["refresh_blocked"] is False
+
+    # Mark v_ext and v_await done to reach v_inc -> copy_existing_video (overwrite=True)
+    pl_st = json.loads((ws / "cache" / "playlists" / lid / "state.json").read_text(encoding="utf-8"))
+    pl_st["entries"][0]["status"] = "skipped"
+    pl_st["entries"][2]["status"] = "complete"
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_st)
+    p4 = rs.resolve_resume(ws, task_ref=tid)
+    assert p4["next_action"] == "copy_existing_video" and p4["target_id"] == v_inc and p4["overwrite"] is True
+
+    # Mark v_inc done -> v_leg skips legacy depth-1 and picks depth-3 other_pl_note
+    pl_st["entries"][3]["status"] = "skipped"
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_st)
+    p5 = rs.resolve_resume(ws, task_ref=tid)
+    assert p5["next_action"] == "copy_existing_video" and p5["target_id"] == v_leg
+    assert p5["source_note_path"] == "output/2026_12_17-12_00-playlist-other/2026_12_17-12_01-leg/leg.md"
+
+    # Mark v_leg done -> v_only_leg has only legacy depth-1 -> process_video
+    pl_st["entries"][4]["status"] = "skipped"
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_st)
+    p6 = rs.resolve_resume(ws, task_ref=tid)
+    assert p6["next_action"] == "process_video" and p6["target_id"] == v_only_leg
+
+
+def test_same_task_overlap_refresh_and_preserved_existing(tmp_path):
+    ws = _init_workspace(tmp_path)
+    vid = "fQbBPa0ADvs"
+    lid = "PL1234567890"
+    pl_bundle = "output/2026_12_17-18_00-playlist-demo"
+
+    _, init_data = rs.init_task(ws, [vid, f"https://www.youtube.com/playlist?list={lid}"], refresh=True)
+    tid = init_data["task_id"]
+    task_path = ws / "cache" / "tasks" / f"{tid}.json"
+    td = json.loads(task_path.read_text(encoding="utf-8"))
+    td["targets"][0]["status"] = "done"
+    vc.atomic_write_json(task_path, td)
+
+    st_rel = "output/2026_12_17-16_00-v/v.md"
+    _write_note(ws / st_rel, vid, status="complete", verdict="WATCH")
+    pl_st = rs._default_playlist_state(lid, task_id=tid, expanded_for_task=tid, stage="expanded")
+    pl_st["bundle_dir"] = pl_bundle
+    pl_st["entries"] = [{"index": 1, "video_id": vid, "status": "pending", "note_path": None, "verdict": None, "error": None, "refresh_blocked": False}]
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_st)
+
+    # Case 1: standalone published complete, P has NO bundle -> copy_existing_video overwrite=False
+    _setup_video_state(ws, vid, task_id=tid, cleaned_for_task=tid, stage="published")
+    vst = json.loads((ws / "cache" / vid / "state.json").read_text(encoding="utf-8"))
+    vst.update(published_path=st_rel, digest_status="complete", verdict="WATCH")
+    vc.atomic_write_json(ws / "cache" / vid / "state.json", vst)
+    p1 = rs.resolve_resume(ws, task_ref=tid)
+    assert p1["next_action"] == "copy_existing_video" and p1["overwrite"] is False and p1["refresh_blocked"] is False
+
+    # Case 2: P already has an older bundle -> overwrite=True
+    in_pl_rel = f"{pl_bundle}/2026_12_16-10_00-v/v.md"
+    _write_note(ws / in_pl_rel, vid, status="complete", verdict="READ_ONLY")
+    p2 = rs.resolve_resume(ws, task_ref=tid)
+    assert p2["next_action"] == "copy_existing_video" and p2["overwrite"] is True
+
+    # Case 3: standalone published incomplete -> does NOT emit copy_existing_video
+    vst.update(digest_status="incomplete", verdict="INCOMPLETE")
+    vc.atomic_write_json(ws / "cache" / vid / "state.json", vst)
+    p3 = rs.resolve_resume(ws, task_ref=tid)
+    assert p3["next_action"] == "process_video"
+
+    # Case 4: standalone preserved_existing with P having its own complete bundle -> keep P's bundle with refresh_blocked=True
+    vst.update(stage="preserved_existing", digest_status="complete", verdict="WATCH")
+    vc.atomic_write_json(ws / "cache" / vid / "state.json", vst)
+    p4 = rs.resolve_resume(ws, task_ref=tid)
+    assert p4["next_action"] == "draft_playlist"
+    pl_after = json.loads((ws / "cache" / "playlists" / lid / "state.json").read_text(encoding="utf-8"))
+    assert pl_after["entries"][0]["note_path"] == in_pl_rel
+    assert pl_after["entries"][0]["verdict"] == "READ_ONLY"
+    assert pl_after["entries"][0]["refresh_blocked"] is True
+
+    # Case 5: standalone preserved_existing WITHOUT P having its own bundle -> copy_existing_video refresh_blocked=True
+    (ws / in_pl_rel).unlink()
+    pl_after["entries"][0].update(status="pending", note_path=None, refresh_blocked=False)
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_after)
+    p5 = rs.resolve_resume(ws, task_ref=tid)
+    assert p5["next_action"] == "copy_existing_video" and p5["refresh_blocked"] is True and p5["overwrite"] is False
+
+
+def test_standalone_reverse_copy_and_preserved_existing_mutate_guard(tmp_path):
+    ws = _init_workspace(tmp_path)
+    vid = "fQbBPa0ADvs"
+    pl_note_rel = "output/2026_12_17-12_00-playlist-pl/2026_12_17-12_01-v/v.md"
+    _write_note(ws / pl_note_rel, vid, status="partial", verdict="READ_ONLY")
+
+    # 1. Later standalone run copies from playlist bundle (list_id=None, overwrite=False)
+    _, t1 = rs.init_task(ws, [vid])
+    p_rev = rs.resolve_resume(ws, task_ref=t1["task_id"])
+    assert p_rev["next_action"] == "copy_existing_video"
+    assert p_rev["list_id"] is None and p_rev["overwrite"] is False and p_rev["source_note_path"] == pl_note_rel
+
+    # 2. Cross-scope state.json pointing to missing path or incomplete bundle inside playlist never falls through to validated/verify
+    _, t_ref = rs.init_task(ws, [vid], refresh=True)
+    tid = t_ref["task_id"]
+    _setup_video_state(ws, vid, task_id=tid, cleaned_for_task=tid, stage="published")
+    vst_path = ws / "cache" / vid / "state.json"
+    vst = json.loads(vst_path.read_text(encoding="utf-8"))
+    vst.update(published_path="output/2026_12_17-12_00-playlist-pl/2026_12_17-12_99-missing/missing.md", digest_status="complete")
+    vc.atomic_write_json(vst_path, vst)
+    p_miss = rs.resolve_resume(ws, task_ref=tid)
+    assert p_miss["next_action"] == "process_video"
+
+    # 3. preserved_existing pointing to depth-3 playlist bundle while complete standalone bundle exists: mutate=False vs True
+    st_note_rel = "output/2026_12_16-09_00-v/v.md"
+    _write_note(ws / st_note_rel, vid, status="complete", verdict="WATCH")
+    vst.update(
+        stage="preserved_existing",
+        published_path=pl_note_rel,
+        digest_status="partial",
+        verdict="READ_ONLY",
+        review_slice_size=3,
+        error="old err",
+    )
+    vc.atomic_write_json(vst_path, vst)
+    task_path = ws / "cache" / "tasks" / f"{tid}.json"
+    td_before = json.loads(task_path.read_text(encoding="utf-8"))
+    td_copy = json.loads(json.dumps(td_before))
+
+    plan_ro = rs._inspect_task_next_step(ws, td_copy, mutate=False)
+    assert plan_ro["next_action"] == "finalize_task"
+    assert json.loads(vst_path.read_text(encoding="utf-8")) == vst
+    assert td_copy == td_before
+
+    plan_rw = rs._inspect_task_next_step(ws, td_copy, mutate=True)
+    assert plan_rw["next_action"] == "finalize_task"
+    vst_after = json.loads(vst_path.read_text(encoding="utf-8"))
+    assert vst_after["stage"] == "preserved_existing"
+    assert vst_after["published_path"] == st_note_rel
+    assert vst_after["verdict"] == "WATCH" and vst_after["digest_status"] == "complete"
+    assert vst_after["review_slice_size"] is None and vst_after["error"] is None
+    tgt_after = td_copy["targets"][0]
+    assert tgt_after["status"] == "done" and tgt_after["note_path"] == st_note_rel
+    assert "refresh_blocked" not in tgt_after
+    assert "refresh_blocked=true" in td_copy["events"][-1]["detail"]
+
+
+def test_sync_parent_after_publish_copied_existing_and_reconcile_scoping(tmp_path):
+    ws = _init_workspace(tmp_path)
+    vid = "fQbBPa0ADvs"
+    lid = "PL1234567890"
+    new_lid = "PL9999888877"
+
+    # Reject copied_existing for playlist
+    with pytest.raises(ValueError):
+        rs.sync_parent_after_publish(ws, "playlist", lid, "copied_existing", None, None, "complete")
+
+    # Old standalone task + child state (must NOT be read or modified by playlist copied_existing!)
+    _, old_t = rs.init_task(ws, [vid])
+    old_tid = old_t["task_id"]
+    old_task_path = ws / "cache" / "tasks" / f"{old_tid}.json"
+    old_events_before = list(json.loads(old_task_path.read_text(encoding="utf-8"))["events"])
+    _setup_video_state(ws, vid, task_id=old_tid, stage="published", review_slice_size=4)
+    vst_path = ws / "cache" / vid / "state.json"
+    vst = json.loads(vst_path.read_text(encoding="utf-8"))
+    vst["published_path"] = "output/2026_12_17-09_00-v/v.md"
+    vc.atomic_write_json(vst_path, vst)
+    old_child_before = json.loads(vst_path.read_text(encoding="utf-8"))
+
+    # Batch task with both standalone vid (already done) and playlist lid
+    _, batch_t = rs.init_task(ws, [vid, f"https://www.youtube.com/playlist?list={lid}"])
+    btid = batch_t["task_id"]
+    bt_path = ws / "cache" / "tasks" / f"{btid}.json"
+    btd = json.loads(bt_path.read_text(encoding="utf-8"))
+    btd["targets"][0].update(status="done", note_path="output/2026_12_17-09_00-v/v.md")
+    vc.atomic_write_json(bt_path, btd)
+
+    pl_bundle = "output/2026_12_17-18_00-playlist-demo"
+    pl_st = rs._default_playlist_state(lid, task_id=btid, expanded_for_task=btid, stage="processing_videos")
+    pl_st["bundle_dir"] = pl_bundle
+    pl_st["entries"] = [{"index": 1, "video_id": vid, "status": "pending", "note_path": None, "verdict": None, "error": None, "refresh_blocked": False}]
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_st)
+
+    copied_pl_rel = f"{pl_bundle}/2026_12_17-09_00-v/v.md"
+    rs.sync_parent_after_publish(
+        ws,
+        "video",
+        vid,
+        "copied_existing",
+        copied_pl_rel,
+        "READ_ONLY",
+        "partial",
+        task_id=None,
+        list_id=lid,
+        refresh_blocked=True,
+    )
+    assert json.loads(vst_path.read_text(encoding="utf-8")) == old_child_before
+    assert json.loads(old_task_path.read_text(encoding="utf-8"))["events"] == old_events_before
+    pl_after = json.loads((ws / "cache" / "playlists" / lid / "state.json").read_text(encoding="utf-8"))
+    assert pl_after["entries"][0]["status"] == "skipped"
+    assert pl_after["entries"][0]["refresh_blocked"] is True
+    assert pl_after["entries"][0]["note_path"] == copied_pl_rel
+    btd_after = json.loads(bt_path.read_text(encoding="utf-8"))
+    assert btd_after["targets"][0]["status"] == "done"
+    assert btd_after["targets"][0]["note_path"] == "output/2026_12_17-09_00-v/v.md"
+    assert "refresh_blocked=true" in btd_after["events"][-1]["detail"]
+
+    # Standalone copied_existing updates state.json to skipped_existing with actual digest_status ("partial")
+    _, rev_t = rs.init_task(ws, [vid])
+    rtid = rev_t["task_id"]
+    rs.sync_parent_after_publish(
+        ws,
+        "video",
+        vid,
+        "copied_existing",
+        "output/2026_12_17-09_00-v/v.md",
+        "READ_ONLY",
+        "partial",
+        task_id=rtid,
+        list_id=None,
+    )
+    vst_rev = json.loads(vst_path.read_text(encoding="utf-8"))
+    assert vst_rev["stage"] == "skipped_existing" and vst_rev["digest_status"] == "partial"
+    rt_after = json.loads((ws / "cache" / "tasks" / f"{rtid}.json").read_text(encoding="utf-8"))
+    assert rt_after["targets"][0]["status"] == "skipped"
+    assert "refresh_blocked" not in rt_after["targets"][0]
+
+    # _reconcile_parent_children ignores cross-scope published_path
+    vid_rec = "RecVid12345"
+    _, rec_t = rs.init_task(ws, [vid_rec, f"https://www.youtube.com/playlist?list={lid}"])
+    rec_tid = rec_t["task_id"]
+    vst_rec_path = ws / "cache" / vid_rec / "state.json"
+    _setup_video_state(ws, vid_rec, task_id=rec_tid, stage="published")
+    vst_r = json.loads(vst_rec_path.read_text(encoding="utf-8"))
+    vst_r["published_path"] = f"{pl_bundle}/2026_12_17-09_00-vr/vr.md"
+    vc.atomic_write_json(vst_rec_path, vst_r)
+    rec_td = json.loads((ws / "cache" / "tasks" / f"{rec_tid}.json").read_text(encoding="utf-8"))
+    assert rs._reconcile_parent_children(ws, rec_td, []) is False
+    assert rec_td["targets"][0]["status"] == "pending"
+
+    # Also ignores standalone/other-playlist published_path for playlist entry
+    pl_after["entries"].append({"index": 2, "video_id": vid_rec, "status": "pending", "note_path": None, "verdict": None, "error": None, "refresh_blocked": False})
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_after)
+    vst_r["published_path"] = "output/2026_12_17-09_00-vr/vr.md"
+    vc.atomic_write_json(vst_rec_path, vst_r)
+    assert rs._reconcile_parent_children(ws, rec_td, []) is True  # standalone target reconciled
+    pl_check = json.loads((ws / "cache" / "playlists" / lid / "state.json").read_text(encoding="utf-8"))
+    assert pl_check["entries"][1]["status"] == "pending"
+
+    # reconstruct_video_state with list_id whose bundle_dir is None returns init (does not adopt standalone bundle)
+    vid_new = "NewVid12345"
+    _write_note(ws / "output" / "2026_12_17-09_00-nv" / "nv.md", vid_new)
+    assert rs.reconstruct_video_state(ws, vid_new, list_id=new_lid)["stage"] == "init"
+
+    # _describe_next_step formats copy_existing_video and output/
+    act, detail = rs._describe_next_step({"next_action": "copy_existing_video", "target_id": vid, "source_note_path": copied_pl_rel})
+    assert act == "copy_existing_video" and "copy-video-bundle" in detail
+    _, pub_detail = rs._describe_next_step({"next_action": "publish_video", "target_id": vid, "round": 1})
+    assert "`output/`" in pub_detail and "notes/" not in pub_detail
+
+
+def test_playlist_sync_recovers_bundle_dir_and_cleanup_skips_symlink_backup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import validate_playlist as vp
+
+    ws = _init_workspace(tmp_path)
+    lid = "PLrecBundle12"
+    vid = "RecChild123"
+    pl_folder = "2026_12_17-12_00-playlist-recovered"
+    child_folder = "2026_12_17-11_55-child_one"
+    pl_dir_out = ws / "output" / pl_folder
+    child_note = pl_dir_out / child_folder / "child_one.md"
+    _write_note(child_note, vid, status="complete", verdict="READ_ONLY")
+    vc.atomic_write_text(
+        pl_dir_out / "playlist-recovered.md",
+        f'---\nlist_id: "{lid}"\ntitle: "Recovered"\nstatus: "complete"\ngenerated_at: "2026-12-17T12:00:00+07:00"\n---\n\n# Recovered\n',
+    )
+
+    # Missing/corrupt cache/playlists/<lid>/state.json with valid manifest
+    pl_cache = ws / "cache" / "playlists" / lid
+    pl_cache.mkdir(parents=True)
+    vc.atomic_write_json(
+        pl_cache / "manifest.json",
+        {
+            "list_id": lid,
+            "title": "Recovered",
+            "channel": "CH",
+            "url": f"https://www.youtube.com/playlist?list={lid}",
+            "entries": [{"index": 1, "video_id": vid, "title": "Child One", "url": f"https://youtu.be/{vid}"}],
+        },
+    )
+    _, task = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={lid}"])
+    tid = str(task["task_id"])
+    synced = rs._playlist_sync(ws, lid, task_id=tid)
+    assert synced["bundle_dir"] == f"output/{pl_folder}"
+    assert synced["entries"][0]["status"] == "skipped"
+
+    draft_path = pl_cache / "playlist_digest.draft.md"
+    draft_text = "\n".join([
+        "---",
+        f'list_id: "{lid}"',
+        'title: "Recovered"',
+        'channel: "CH"',
+        f'url: "https://www.youtube.com/playlist?list={lid}"',
+        'total_videos: "1"',
+        'completed_videos: "1"',
+        'incomplete_videos: "0"',
+        'failed_videos: "0"',
+        'status: "complete"',
+        'generated_at: "2026-12-17T12:00:00+07:00"',
+        "---",
+        "",
+        "# Recovered",
+        "",
+        "## 1. Tổng quan & khuyến nghị xem playlist",
+        "",
+        "Tóm tắt ngắn gọn.",
+        "",
+        "## 2. Bản đồ nội dung & mạch kiến thức chung",
+        "",
+        "Mạch chung.",
+        "",
+        "## 3. Danh sách video theo thứ tự & phán quyết",
+        "",
+        "| STT | Video | Thời lượng | Phán quyết | Trạng thái | Ghi chú nhanh |",
+        "| --- | --- | --- | --- | --- | --- |",
+        f"| 1 | [Child One]({child_folder}/child_one.md) | 00:10:00 | `READ_ONLY` | `complete` | OK |",
+        "",
+        "## 4. Thứ tự ưu tiên xem đề xuất",
+        "",
+        "1. Đọc mục 1.",
+        "",
+        "## 5. Điểm giao nhau, lặp lại & mâu thuẫn giữa các video",
+        "",
+        "Không có.",
+        "",
+        "## 6. Giới hạn, video lỗi & điểm chưa kiểm chứng",
+        "",
+        "Không có.",
+        "",
+    ])
+    vc.atomic_write_text(draft_path, draft_text)
+    vres = vp.validate_playlist(draft_path, playlist_state_path=pl_cache / "state.json", output_dir=ws / "output")
+    assert vres["ok"] is True, vres["errors"]
+
+    # Symlinked .backup.<32hex> must NOT be promoted to live_dir during cleanup
+    fake_backup = ws / "output" / f".2026_12_17-12_05-sym.backup.{'a' * 32}"
+    fake_backup.write_text("link-target", encoding="utf-8")
+    live_dir = ws / "output" / "2026_12_17-12_05-sym"
+    orig_is_symlink = Path.is_symlink
+    monkeypatch.setattr(Path, "is_symlink", lambda self: True if self == fake_backup else orig_is_symlink(self))
+    recovered = rs._cleanup_crash_artifacts(ws)
+    assert not live_dir.exists() and not fake_backup.exists() and recovered
+    assert rs._resolve_published_path_obj(ws, "output/a\x00b/c.md") is None
+    assert rs._resolve_published_path_obj(ws, "output/a/../b/c.md") is None

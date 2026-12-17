@@ -1,7 +1,7 @@
 [project]
 name = "watching-youtube"
 version = "0.1.0"
-description = "YouTube watching notes, transcription, and digest workspace"
+description = "YouTube watching output bundles, transcription, and digest workspace"
 requires-python = ">=3.12,<3.15"
 dependencies = [
     "pyyaml>=6.0,<7",

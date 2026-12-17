@@ -1,20 +1,21 @@
 # Playlist Digest Template
 
-Canonical contract and worked example for exported Vietnamese YouTube playlist digests in `notes/`.
+Canonical contract and worked example for exported Vietnamese YouTube playlist digest bundles in `output/`.
 
-## Filename & Frontmatter Contract
+## Bundle Path & Frontmatter Contract
 
-Publish validated playlist digests to the relative filename pattern below (where `YYYY-MM-DD` matches `generated_at`, `<slug>` is ASCII kebab-case up to 60 characters with Vietnamese diacritics stripped via `đ -> d` or `untitled` when metadata fails, and `<list_id>` matches frontmatter `list_id`):
+Publish validated playlist digests to the sibling folder bundle pattern below (where `YYYY_MM_DD-HH_MM-` matches the local-timezone timestamp when the playlist bundle was first created lazily, pinned in `cache/playlists/<list_id>/state.json` via `bundle_dir` and `bundle_slug` and never renamed; `<ten_playlist>` is lowercase ASCII `snake_case` up to 60 characters via char-slice with `đ -> d`, falling back to `untitled`, appending `_1` for Windows reserved device names; collisions append `-<list_id>`, `-2`, ... to the folder name only, never to the inner filename; playlist summaries have no cover and no `assets/` folder):
 
 ```text
-notes/YYYY-MM-DD_playlist_<slug>_<list_id>.md
+output/YYYY_MM_DD-HH_MM-playlist-<ten_playlist>/playlist-<ten_playlist>.md
+output/YYYY_MM_DD-HH_MM-playlist-<ten_playlist>/YYYY_MM_DD-HH_MM-<content_title>/<content_title>.md
 ```
 
-Include all 10 required YAML frontmatter keys as non-empty double-quoted strings (always quote integer counts, dates, `title`, and `channel` so YAML never coerces them to integers, dates, booleans, or `null`):
+Include all 10 required YAML frontmatter keys as non-empty double-quoted strings (always quote integer counts, timestamps, `title`, and `channel` so YAML never coerces them to integers, datetimes, booleans, or `null`):
 
 | Key | Allowed Values / Format | Notes |
 | --- | --- | --- |
-| `list_id` | Valid YouTube playlist ID (`^[A-Za-z0-9_-]{10,}$`) | Rejects `RD*`, `LL`, `WL`, `LM`, `HL`; matches filename suffix |
+| `list_id` | Valid YouTube playlist ID (`^[A-Za-z0-9_-]{10,}$`) | Rejects `RD*`, `LL`, `WL`, `LM`, `HL`; matches frontmatter bundle discovery |
 | `title` | Non-empty string | Use `Untitled Playlist (<list_id>)` sentinel when metadata fails |
 | `channel` | Non-empty string | Use `unknown` when metadata fails |
 | `url` | Canonical playlist URL | `https://www.youtube.com/playlist?list=<list_id>` |
@@ -23,7 +24,7 @@ Include all 10 required YAML frontmatter keys as non-empty double-quoted strings
 | `incomplete_videos` | Non-negative integer string | Counts `incomplete` and `unavailable_no_id` entries |
 | `failed_videos` | Non-negative integer string | Counts `failed` entries |
 | `status` | `complete`, `partial`, `incomplete` | `complete` requires 0 incomplete and 0 failed; `incomplete` requires `completed_videos` equal 0 when `total_videos > 0` |
-| `generated_at` | `YYYY-MM-DD` | Always double-quoted |
+| `generated_at` | `YYYY-MM-DDTHH:MM:SS(Z\|±HH:MM)` | ISO-8601 second precision with explicit offset or `Z`; always double-quoted |
 
 ## Empty or Unavailable Playlist Sentinel
 
@@ -40,7 +41,7 @@ completed_videos: "0"
 incomplete_videos: "0"
 failed_videos: "0"
 status: "incomplete"
-generated_at: "YYYY-MM-DD"
+generated_at: "YYYY-MM-DDTHH:MM:SS+07:00"
 ---
 ```
 
@@ -50,7 +51,7 @@ Include these exact 6 Vietnamese H2 headings in exact order, each non-empty, wit
 
 1. `## 1. Tổng quan & khuyến nghị xem playlist` — Overall playlist assessment, target audience, completion breakdown, and whether the reader should watch sequentially or rely on specific digests.
 2. `## 2. Bản đồ nội dung & mạch kiến thức chung` — Thematic map across episodes, conceptual progression, and optional `mermaid` flow diagram (9 nodes or fewer, quoted labels for parentheses or brackets).
-3. `## 3. Danh sách video theo thứ tự & phán quyết` — When `total_videos > 0`, one 6-column table (`| STT | Video | Thời lượng | Phán quyết | Trạng thái | Ghi chú nhanh |`) matching every playlist entry in exact `1..N` order. Link published or preserved child notes flat inside `notes/` as `[title](<filename>.md)` (zero `..`, `/`, `\`, or external URLs) with `Phán quyết` matching child frontmatter `verdict` and `Trạng thái` matching child frontmatter `status` (including preserved `complete` or `partial` on `refresh_blocked: true`). For `failed` or `unavailable_no_id` rows, set `Phán quyết` to `FAILED` or `INCOMPLETE`, `Trạng thái` to `failed` or `unavailable_no_id`, and emit plain text without a broken `.md` link. When `total_videos` is 0, replace the table with a short non-empty explanation line.
+3. `## 3. Danh sách video theo thứ tự & phán quyết` — When `total_videos > 0`, one 6-column table (`| STT | Video | Thời lượng | Phán quyết | Trạng thái | Ghi chú nhanh |`) matching every playlist entry in exact `1..N` order. Link published, copied, or preserved child bundles directly inside the same playlist folder as exact 2-segment relative paths `[title](<child_folder>/<child_file>.md)` (zero `..`, `\`, colons, extra nesting, or external URLs) with `Phán quyết` matching child frontmatter `verdict` and `Trạng thái` matching child frontmatter `status` (including preserved `complete` or `partial` on `refresh_blocked: true`). For `failed` or `unavailable_no_id` rows, set `Phán quyết` to `FAILED` or `INCOMPLETE`, `Trạng thái` to `failed` or `unavailable_no_id`, and emit plain text without a broken `.md` link. When `total_videos` is 0, replace the table with a short non-empty explanation line.
 4. `## 4. Thứ tự ưu tiên xem đề xuất` — Concrete recommended watching or reading order grouped by prerequisite value (`WATCH` priorities vs `READ_ONLY` shortcuts vs `SKIP`).
 5. `## 5. Điểm giao nhau, lặp lại & mâu thuẫn giữa các video` — Verified shared concepts, redundant overlaps that can be skipped, and real contradictions or version differences across videos.
 6. `## 6. Giới hạn, video lỗi & điểm chưa kiểm chứng` — Document failed videos, `unavailable_no_id` entries, `incomplete` entries, visual gaps, and any `refresh_blocked: true` preserved child notes (write `Không có.` only when every entry is clean and complete).
@@ -66,7 +67,7 @@ completed_videos: "2"
 incomplete_videos: "0"
 failed_videos: "0"
 status: "complete"
-generated_at: "YYYY-MM-DD"
+generated_at: "YYYY-MM-DDTHH:MM:SS+07:00"
 ---
 
 # <playlist_title>
@@ -83,8 +84,8 @@ Summary of playlist value, completion counts, and target audience.
 
 | STT | Video | Thời lượng | Phán quyết | Trạng thái | Ghi chú nhanh |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [Bài 1: Tiêu đề](2026-12-17_bai-1_abc123XYZ01.md) | 00:12:30 | `WATCH` | `complete` | Thực hành trực tiếp |
-| 2 | [Bài 2: Tiêu đề](2026-12-17_bai-2_def456UVW89.md) | 00:18:10 | `READ_ONLY` | `complete` | Tổng hợp lý thuyết |
+| 1 | [Bài 1: Tiêu đề](2026_12_17-16_55-bai_1/bai_1.md) | 00:12:30 | `WATCH` | `complete` | Thực hành trực tiếp |
+| 2 | [Bài 2: Tiêu đề](2026_12_17-17_10-bai_2/bai_2.md) | 00:18:10 | `READ_ONLY` | `complete` | Tổng hợp lý thuyết |
 
 ## 4. Thứ tự ưu tiên xem đề xuất
 
@@ -114,7 +115,7 @@ completed_videos: "3"
 incomplete_videos: "1"
 failed_videos: "0"
 status: "partial"
-generated_at: "2026-12-17"
+generated_at: "2026-12-17T18:00:00+07:00"
 ---
 
 # Docker Networking Thực Chiến
@@ -138,9 +139,9 @@ flowchart LR
 
 | STT | Video | Thời lượng | Phán quyết | Trạng thái | Ghi chú nhanh |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [Bài 1: Bridge và DNS nội bộ](2026-12-17_bai-1-bridge-va-dns-noi-bo_fQbBPa0ADvs.md) | 00:15:20 | `WATCH` | `complete` | Có demo gõ lệnh và kiểm tra `docker inspect` |
-| 2 | [Bài 2: Overlay Network đa host](2026-12-17_bai-2-overlay-network-da-host_abc123XYZ01.md) | 00:19:45 | `READ_ONLY` | `complete` | Slide trình bày khái niệm VXLAN và swarm |
-| 3 | [Bài 3: Debug gói tin với tcpdump](2026-12-17_bai-3-debug-goi-tin-voi-tcpdump_xyz987ABC12.md) | 00:14:10 | `READ_ONLY` | `partial` | Khung hình bảng lọc BPF ở 08:40 bị mờ |
+| 1 | [Bài 1: Bridge và DNS nội bộ](2026_12_17-17_05-bai_1_bridge_va_dns_noi_bo/bai_1_bridge_va_dns_noi_bo.md) | 00:15:20 | `WATCH` | `complete` | Có demo gõ lệnh và kiểm tra `docker inspect` |
+| 2 | [Bài 2: Overlay Network đa host](2026_12_17-17_25-bai_2_overlay_network_da_host/bai_2_overlay_network_da_host.md) | 00:19:45 | `READ_ONLY` | `complete` | Slide trình bày khái niệm VXLAN và swarm |
+| 3 | [Bài 3: Debug gói tin với tcpdump](2026_12_17-17_45-bai_3_debug_goi_tin_voi_tcpdump/bai_3_debug_goi_tin_voi_tcpdump.md) | 00:14:10 | `READ_ONLY` | `partial` | Khung hình bảng lọc BPF ở 08:40 bị mờ |
 | 4 | Video đã bị ẩn hoặc xóa (`[Private video]`) | unknown | `INCOMPLETE` | `unavailable_no_id` | Thiếu ID video hợp lệ từ YouTube |
 
 ## 4. Thứ tự ưu tiên xem đề xuất

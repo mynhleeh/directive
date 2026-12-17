@@ -13,7 +13,7 @@ import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
@@ -23,13 +23,17 @@ if _SCRIPT_DIR not in sys.path:
 
 from transcribe_audio import load_valid_asr_cache  # noqa: E402
 from video_common import (  # noqa: E402
+    OUTPUT_DIR_NAME,
     RESERVED_CACHE_DIRS,
     YOUTUBE_ID_RE,
     atomic_write_json,
     atomic_write_text,
     ensure_workspace_tmpdir,
+    find_playlist_note,
     find_video_note,
     find_workspace_root,
+    is_note_inside_bundle_dir,
+    is_standalone_bundle_note,
     parse_playlist_id,
     parse_youtube_input,
     sha256_file,
@@ -134,8 +138,8 @@ FINISHED_PLAYLIST_ENTRY_STATUSES: frozenset[str] = frozenset(
 
 _TASK_FILE_RE = re.compile(r"^(TASK-\d{4}-\d{2}-\d{2}-\d{3,})\.json$")
 _TASK_ID_RE = re.compile(r"^TASK-\d{4}-\d{2}-\d{2}-\d{3,}$")
-_BACKUP_DIR_RE = re.compile(r"^\.([A-Za-z0-9_-]{11})\.backup\.")
-_STAGING_DIR_RE = re.compile(r"^\.([A-Za-z0-9_-]{11})\.staging\.")
+_BACKUP_DIR_RE = re.compile(r"^\.(.+)\.backup\.[0-9a-f]{32}$")
+_STAGING_DIR_RE = re.compile(r"^\.(.+)\.staging\.[0-9a-f]{32}$")
 _ROUND_FILE_RE = re.compile(r"^round_(\d{2,})\.json$")
 _PASS_DIR_RE = re.compile(r"^pass_(\d{2,})$")
 _HTML_ENTITY_RE = re.compile(r"&(#\d+|#x[0-9a-fA-F]+|[A-Za-z]+);")
@@ -265,6 +269,8 @@ def _default_playlist_state(
         "title": "",
         "channel": "",
         "url": f"https://www.youtube.com/playlist?list={list_id}",
+        "bundle_dir": None,
+        "bundle_slug": None,
         "stage": stage,
         "updated_at": _now_iso(),
         "entries": [],
@@ -459,6 +465,87 @@ def _update_active_run(
     }
     atomic_write_json(_active_run_path(workspace_root), payload)
     return payload
+
+
+def _is_safe_bundle_name(name: str) -> bool:
+    return (
+        bool(name)
+        and "/" not in name
+        and "\\" not in name
+        and "\x00" not in name
+        and name not in {".", ".."}
+        and not name.startswith(".")
+    )
+
+
+def _resolve_published_path_obj(root: Path, raw_path: object) -> Path | None:
+    if not isinstance(raw_path, str) or not raw_path.strip() or "\x00" in raw_path:
+        return None
+    cleaned = raw_path.strip().replace("\\", "/")
+    if ".." in cleaned.split("/"):
+        return None
+    cand = Path(cleaned)
+    return cand if cand.is_absolute() else (root / cand)
+
+
+def _is_depth3_bundle_note(output_dir: Path, note_path: Path) -> bool:
+    out = Path(output_dir)
+    if out.is_symlink():
+        return False
+    pl_dir = Path(note_path).parent.parent
+    if pl_dir.is_symlink() or not _is_safe_bundle_name(pl_dir.name):
+        return False
+    if not is_note_inside_bundle_dir(pl_dir, note_path):
+        return False
+    try:
+        return pl_dir.parent.resolve(strict=False) == out.resolve(strict=False)
+    except OSError:
+        return False
+
+
+def _is_depth2_or_depth3_bundle_note(output_dir: Path, note_path: Path) -> bool:
+    return is_standalone_bundle_note(output_dir, note_path) or _is_depth3_bundle_note(output_dir, note_path)
+
+
+def _resolve_playlist_bundle_dir(
+    root: Path,
+    list_id: str,
+    pl_state: dict[str, Any] | None,
+) -> Path | None:
+    """Read-only lookup of a playlist's bundle directory under output/ (never creates dirs)."""
+    output_dir = Path(root).resolve() / OUTPUT_DIR_NAME
+    if output_dir.is_symlink():
+        return None
+    if pl_state is not None and pl_state.get("bundle_dir") is not None:
+        raw_bd = pl_state.get("bundle_dir")
+        if (
+            not isinstance(raw_bd, str)
+            or not raw_bd
+            or "\\" in raw_bd
+            or raw_bd.startswith("/")
+            or raw_bd.endswith("/")
+            or re.match(r"^[A-Za-z]:", raw_bd)
+        ):
+            return None
+        parts = raw_bd.split("/")
+        if len(parts) != 2 or parts[0] != OUTPUT_DIR_NAME or not _is_safe_bundle_name(parts[1]):
+            return None
+        candidate = output_dir / parts[1]
+        if candidate.is_symlink():
+            return None
+        return candidate
+
+    pl_note = find_playlist_note(output_dir, list_id)
+    if pl_note is not None and is_standalone_bundle_note(output_dir, pl_note):
+        return pl_note.parent
+    return None
+
+
+def _load_playlist_bundle_dir_for_id(root: Path, list_id: str) -> Path | None:
+    _, pl_state_path, _, _ = _target_paths(root, "playlist", list_id)
+    pl_raw, pl_corrupt = _read_json_dict(pl_state_path)
+    pl_state = None if (pl_corrupt or pl_raw is None) else _normalize_target_state("playlist", list_id, pl_raw)
+    return _resolve_playlist_bundle_dir(root, list_id, pl_state)
 
 
 def _read_note_frontmatter(note_path: Path | None) -> tuple[str | None, str | None]:
@@ -900,21 +987,51 @@ def sync_parent_after_publish(
     digest_status: str | None,
     task_id: str | None = None,
     list_id: str | None = None,
+    *,
+    refresh_blocked: bool | None = None,
 ) -> None:
     """Sync parent playlist entry and/or task.json target after publish and reset child review_slice_size."""
     root = Path(workspace_root).resolve()
     _validate_target_id(target_type, target_id)
-    if outcome not in {"published", "preserved_existing"}:
+    if outcome not in {"published", "preserved_existing", "copied_existing"}:
         raise ValueError(f"Unsupported publish outcome: {outcome!r}")
+    if outcome == "copied_existing" and target_type == "playlist":
+        raise ValueError("Outcome 'copied_existing' is only supported for target_type='video'")
     norm_note = _normalize_item_path(root, note_path) if note_path else None
+    effective_refresh_blocked = (
+        (outcome == "preserved_existing") if refresh_blocked is None else bool(refresh_blocked)
+    )
 
-    _, child_state_path, _, _ = _target_paths(root, target_type, target_id)
-    child_data, child_corrupt = _read_json_dict(child_state_path)
+    is_playlist_copy = target_type == "video" and bool(list_id) and outcome == "copied_existing"
     effective_task_id = task_id
-    if not child_corrupt and child_data is not None:
-        if not effective_task_id and isinstance(child_data.get("task_id"), str):
-            effective_task_id = child_data["task_id"]
-        _clear_child_slice_size_if_finished(child_state_path, child_data)
+    if not is_playlist_copy:
+        _, child_state_path, _, _ = _target_paths(root, target_type, target_id)
+        if target_type == "video" and not list_id and outcome == "copied_existing":
+            _, child_state = _load_target_state(
+                root,
+                "video",
+                target_id,
+                create_default=True,
+                reset_on_corrupt=True,
+                task_id=effective_task_id,
+            )
+            if not effective_task_id and isinstance(child_state.get("task_id"), str):
+                effective_task_id = child_state["task_id"]
+            child_state["stage"] = "skipped_existing"
+            child_state["task_id"] = effective_task_id
+            child_state["published_path"] = norm_note
+            child_state["verdict"] = verdict
+            child_state["digest_status"] = digest_status
+            child_state["review_slice_size"] = None
+            child_state["error"] = None
+            child_state["updated_at"] = _now_iso()
+            atomic_write_json(child_state_path, child_state)
+        else:
+            child_data, child_corrupt = _read_json_dict(child_state_path)
+            if not child_corrupt and child_data is not None:
+                if not effective_task_id and isinstance(child_data.get("task_id"), str):
+                    effective_task_id = child_data["task_id"]
+                _clear_child_slice_size_if_finished(child_state_path, child_data)
 
     if target_type == "video" and list_id:
         parse_playlist_id(list_id)
@@ -924,14 +1041,15 @@ def sync_parent_after_publish(
             pl_state = _normalize_target_state("playlist", list_id, pl_raw)
             if not effective_task_id and isinstance(pl_state.get("task_id"), str):
                 effective_task_id = pl_state["task_id"]
+            entry_digest_status = "skipped" if outcome == "copied_existing" else digest_status
             for entry in pl_state["entries"]:
                 if isinstance(entry, dict) and entry.get("video_id") == target_id:
                     _apply_child_to_playlist_entry(
                         entry,
                         note_path=norm_note,
                         verdict=verdict,
-                        digest_status=digest_status,
-                        refresh_blocked=(outcome == "preserved_existing"),
+                        digest_status=entry_digest_status,
+                        refresh_blocked=effective_refresh_blocked,
                     )
             pl_state["updated_at"] = _now_iso()
             atomic_write_json(pl_state_path, pl_state)
@@ -939,15 +1057,18 @@ def sync_parent_after_publish(
     if effective_task_id:
         task_data = _load_task_by_id(root, effective_task_id)
         if task_data is not None:
-            for tgt in task_data.get("targets", []):
-                if isinstance(tgt, dict) and tgt.get("kind") == target_type and tgt.get("id") == target_id:
-                    tgt["status"] = "done"
-                    tgt["note_path"] = norm_note
-                    tgt["error"] = None
+            if not (target_type == "video" and list_id):
+                new_tgt_status = "skipped" if (target_type == "video" and outcome == "copied_existing") else "done"
+                for tgt in task_data.get("targets", []):
+                    if isinstance(tgt, dict) and tgt.get("kind") == target_type and tgt.get("id") == target_id:
+                        tgt["status"] = new_tgt_status
+                        tgt["note_path"] = norm_note
+                        tgt["error"] = None
+            rb_suffix = " (refresh_blocked=true)" if effective_refresh_blocked else ""
             detail = (
-                f"{outcome}: {verdict or digest_status or 'ok'} ({norm_note})."
+                f"{outcome}: {verdict or digest_status or 'ok'} ({norm_note}){rb_suffix}."
                 if norm_note
-                else f"{outcome}: {verdict or digest_status or 'ok'}."
+                else f"{outcome}: {verdict or digest_status or 'ok'}{rb_suffix}."
             )
             _append_task_event(task_data, target_id, outcome, detail)
             _save_task_and_render(root, task_data)
@@ -1275,6 +1396,9 @@ def reconstruct_video_state(
     task_id: str | None = None,
     cleaned_for_task: str | None = None,
     review_slice_size: int | None = None,
+    search_dir: Path | None = None,
+    scope: Literal["standalone", "direct", "any"] = "standalone",
+    list_id: str | None = None,
 ) -> dict[str, object]:
     """Reconstruct the highest verified video state from disk artifacts."""
     root = Path(workspace_root).resolve()
@@ -1291,7 +1415,17 @@ def reconstruct_video_state(
     state["completed_visual_passes"] = _scan_completed_visual_passes(vdir)
 
     if not refresh and not force_asr and not incomplete_retry:
-        existing_note = find_video_note(root / "notes", video_id)
+        existing_note: Path | None = None
+        if list_id is not None and search_dir is None:
+            pl_bundle_dir = _load_playlist_bundle_dir_for_id(root, list_id)
+            if pl_bundle_dir is not None:
+                existing_note = find_video_note(pl_bundle_dir, video_id, scope="direct")
+        else:
+            eff_dir = Path(search_dir) if search_dir is not None else (root / OUTPUT_DIR_NAME)
+            eff_scope: Literal["standalone", "direct", "any"] = (
+                "direct" if (list_id is not None and scope == "standalone") else scope
+            )
+            existing_note = find_video_note(eff_dir, video_id, scope=eff_scope)
         note_status, note_verdict = _read_note_frontmatter(existing_note)
         if existing_note is not None and note_status in {"complete", "partial"}:
             state["stage"] = "published"
@@ -1421,29 +1555,47 @@ def _cleanup_crash_artifacts(workspace_root: Path) -> list[str]:
                     except OSError:
                         pass
 
-    assets_dir = root / "notes" / "assets"
-    if assets_dir.is_dir():
-        for entry in sorted(assets_dir.iterdir()):
-            b_match = _BACKUP_DIR_RE.match(entry.name)
+    def _recover_swap_dir(parent: Path) -> None:
+        if parent.is_symlink() or not parent.is_dir():
+            return
+        for entry in sorted(parent.iterdir(), key=lambda p: p.name):
+            b_match = _BACKUP_DIR_RE.fullmatch(entry.name)
             if b_match:
-                vid = b_match.group(1)
-                live_dir = assets_dir / vid
-                if not live_dir.exists():
+                target_name = b_match.group(1)
+                if not _is_safe_bundle_name(target_name):
+                    continue
+                if entry.is_symlink():
+                    entry.unlink(missing_ok=True)
+                    recovered.append(f"Removed symlink backup: {_rel_posix(root, entry)}")
+                    continue
+                live_dir = parent / target_name
+                if not live_dir.exists() and not live_dir.is_symlink():
                     os.replace(entry, live_dir)
-                    recovered.append(f"Restored notes/assets/{vid} from {entry.name}")
+                    recovered.append(f"Restored {_rel_posix(root, live_dir)} from {entry.name}")
                 else:
-                    if entry.is_dir():
+                    if not entry.is_symlink() and entry.is_dir():
                         shutil.rmtree(entry, ignore_errors=True)
                     else:
                         entry.unlink(missing_ok=True)
                     recovered.append(f"Removed leftover backup: {_rel_posix(root, entry)}")
                 continue
-            if _STAGING_DIR_RE.match(entry.name):
-                if entry.is_dir():
+            s_match = _STAGING_DIR_RE.fullmatch(entry.name)
+            if s_match:
+                if not _is_safe_bundle_name(s_match.group(1)):
+                    continue
+                if not entry.is_symlink() and entry.is_dir():
                     shutil.rmtree(entry, ignore_errors=True)
                 else:
                     entry.unlink(missing_ok=True)
                 recovered.append(f"Removed orphan staging: {_rel_posix(root, entry)}")
+
+    output_dir = root / OUTPUT_DIR_NAME
+    if not output_dir.is_symlink() and output_dir.is_dir():
+        _recover_swap_dir(output_dir)
+        for sub in sorted(output_dir.iterdir(), key=lambda p: p.name):
+            if sub.name.startswith(".") or sub.is_symlink() or not sub.is_dir():
+                continue
+            _recover_swap_dir(sub)
 
     return recovered
 
@@ -1451,6 +1603,7 @@ def _cleanup_crash_artifacts(workspace_root: Path) -> list[str]:
 def _reconcile_parent_children(workspace_root: Path, task_data: dict[str, Any], recovered: list[str]) -> bool:
     """Reconcile pending/in_progress/awaiting_verification parent entries from child state.json."""
     root = Path(workspace_root).resolve()
+    output_dir = root / OUTPUT_DIR_NAME
     task_id = str(task_data["task_id"])
     task_changed = False
 
@@ -1471,23 +1624,31 @@ def _reconcile_parent_children(workspace_root: Path, task_data: dict[str, Any], 
                 and child_data.get("task_id") == task_id
                 and child_data.get("stage") in {"published", "preserved_existing"}
             ):
-                tgt["status"] = "done"
-                tgt["note_path"] = child_data.get("published_path")
-                tgt["error"] = None
-                if child_data.get("review_slice_size") is not None:
-                    child_data["review_slice_size"] = None
-                    child_data["updated_at"] = _now_iso()
-                    atomic_write_json(child_state_path, child_data)
-                msg = f"Reconciled {kind} target {tid} from child state ({child_data.get('stage')})."
-                recovered.append(msg)
-                _append_task_event(task_data, tid, "reconciled", msg)
-                task_changed = True
+                pub_obj = _resolve_published_path_obj(root, child_data.get("published_path"))
+                scope_ok = kind != "video" or (
+                    pub_obj is not None and is_standalone_bundle_note(output_dir, pub_obj)
+                )
+                if scope_ok:
+                    tgt["status"] = "done"
+                    tgt["note_path"] = child_data.get("published_path")
+                    tgt["error"] = None
+                    if child_data.get("review_slice_size") is not None:
+                        child_data["review_slice_size"] = None
+                        child_data["updated_at"] = _now_iso()
+                        atomic_write_json(child_state_path, child_data)
+                    msg = f"Reconciled {kind} target {tid} from child state ({child_data.get('stage')})."
+                    recovered.append(msg)
+                    _append_task_event(task_data, tid, "reconciled", msg)
+                    task_changed = True
 
         if kind == "playlist":
             _, pl_state_path, _, _ = _target_paths(root, "playlist", tid)
             pl_raw, pl_corrupt = _read_json_dict(pl_state_path)
             if not pl_corrupt and pl_raw is not None:
                 pl_state = _normalize_target_state("playlist", tid, pl_raw)
+                pl_bundle_dir = _resolve_playlist_bundle_dir(root, tid, pl_state)
+                if pl_bundle_dir is None:
+                    continue
                 pl_changed = False
                 for entry in pl_state["entries"]:
                     if not isinstance(entry, dict):
@@ -1507,6 +1668,9 @@ def _reconcile_parent_children(workspace_root: Path, task_data: dict[str, Any], 
                         and v_data.get("task_id") == task_id
                         and v_data.get("stage") in {"published", "preserved_existing"}
                     ):
+                        v_pub_obj = _resolve_published_path_obj(root, v_data.get("published_path"))
+                        if v_pub_obj is None or not is_note_inside_bundle_dir(pl_bundle_dir, v_pub_obj):
+                            continue
                         _apply_child_to_playlist_entry(
                             entry,
                             note_path=v_data.get("published_path"),
@@ -1679,22 +1843,83 @@ def _evaluate_video_target(
 ) -> dict[str, Any] | None:
     """Return next_action dict for a video target, or None if already done/skipped."""
     root = Path(workspace_root).resolve()
+    output_dir = root / OUTPUT_DIR_NAME
     task_id = str(task_data["task_id"])
     options = task_data.get("options", {})
     refresh = bool(options.get("refresh")) if isinstance(options, dict) else False
     force_asr = bool(options.get("force_asr")) if isinstance(options, dict) else False
 
+    pl_bundle_dir = _load_playlist_bundle_dir_for_id(root, list_id) if list_id is not None else None
+    if list_id is not None:
+        existing_note = find_video_note(pl_bundle_dir, video_id, scope="direct") if pl_bundle_dir is not None else None
+    else:
+        existing_note = find_video_note(output_dir, video_id, scope="standalone")
+    note_status, note_verdict = _read_note_frontmatter(existing_note)
+    incomplete_retry = note_status == "incomplete"
+    needs_clean = refresh or force_asr or incomplete_retry
+
     _, state_path, _, _ = _target_paths(root, "video", video_id)
     raw_state, corrupt = _read_json_dict(state_path)
     state = None if (corrupt or raw_state is None) else _normalize_target_state("video", video_id, raw_state)
 
+    stale_finished_state = False
     if state is not None and state.get("task_id") == task_id and state.get("stage") in FINISHED_VIDEO_STAGES:
-        return None
-
-    existing_note = find_video_note(root / "notes", video_id)
-    note_status, note_verdict = _read_note_frontmatter(existing_note)
-    incomplete_retry = note_status == "incomplete"
-    needs_clean = refresh or force_asr or incomplete_retry
+        pub_obj = _resolve_published_path_obj(root, state.get("published_path"))
+        in_scope = (
+            pub_obj is not None
+            and not pub_obj.is_symlink()
+            and pub_obj.is_file()
+            and (
+                (pl_bundle_dir is not None and is_note_inside_bundle_dir(pl_bundle_dir, pub_obj))
+                if list_id is not None
+                else is_standalone_bundle_note(output_dir, pub_obj)
+            )
+        )
+        if in_scope:
+            return None
+        stale_finished_state = True
+        if (
+            list_id is None
+            and (refresh or force_asr)
+            and state.get("cleaned_for_task") == task_id
+            and pub_obj is not None
+            and not pub_obj.is_symlink()
+            and pub_obj.is_file()
+            and _is_depth3_bundle_note(output_dir, pub_obj)
+        ):
+            st_stage = str(state.get("stage"))
+            st_digest_status = state.get("digest_status")
+            if st_stage == "preserved_existing" and existing_note is not None and note_status in {"complete", "partial"}:
+                note_rel = _rel_posix(root, existing_note)
+                if mutate:
+                    new_state = dict(state)
+                    new_state["stage"] = "preserved_existing"
+                    new_state["task_id"] = task_id
+                    new_state["published_path"] = note_rel
+                    new_state["verdict"] = note_verdict
+                    new_state["digest_status"] = note_status
+                    new_state["review_slice_size"] = None
+                    new_state["error"] = None
+                    new_state["updated_at"] = _now_iso()
+                    atomic_write_json(state_path, new_state)
+                return {
+                    "next_action": "_preserved_existing",
+                    "target_type": "video",
+                    "target_id": video_id,
+                    "note_path": note_rel,
+                    "verdict": note_verdict,
+                    "digest_status": note_status,
+                }
+            if st_digest_status in {"complete", "partial"}:
+                return {
+                    "next_action": "copy_existing_video",
+                    "target_type": "video",
+                    "target_id": video_id,
+                    "list_id": None,
+                    "source_note_path": _rel_posix(root, pub_obj),
+                    "overwrite": bool(existing_note is not None and existing_note.parent != output_dir),
+                    "refresh_blocked": (st_stage == "preserved_existing"),
+                }
 
     if existing_note is not None and note_status in {"complete", "partial"} and not refresh and not force_asr:
         note_rel = _rel_posix(root, existing_note)
@@ -1721,6 +1946,24 @@ def _evaluate_video_target(
             "digest_status": note_status,
         }
 
+    if list_id is None and not refresh and not force_asr:
+        ext_note = find_video_note(output_dir, video_id, scope="any", bundles_only=True)
+        ext_status, _ = _read_note_frontmatter(ext_note)
+        if (
+            ext_note is not None
+            and ext_status in {"complete", "partial"}
+            and not is_standalone_bundle_note(output_dir, ext_note)
+        ):
+            return {
+                "next_action": "copy_existing_video",
+                "target_type": "video",
+                "target_id": video_id,
+                "list_id": None,
+                "source_note_path": _rel_posix(root, ext_note),
+                "overwrite": bool(existing_note is not None and existing_note.parent != output_dir),
+                "refresh_blocked": False,
+            }
+
     if needs_clean:
         if state is None or state.get("cleaned_for_task") != task_id:
             if slice_size is not None:
@@ -1737,7 +1980,12 @@ def _evaluate_video_target(
                 payload["list_id"] = list_id
             return payload
 
-    if state is None or state.get("stage") == "failed":
+    if (
+        state is None
+        or state.get("stage") == "failed"
+        or stale_finished_state
+        or state.get("stage") in FINISHED_VIDEO_STAGES
+    ):
         kept_slice_size = state.get("review_slice_size") if state else None
         kept_cleaned = state.get("cleaned_for_task") if state else None
         rebuilt = reconstruct_video_state(
@@ -1749,6 +1997,8 @@ def _evaluate_video_target(
             task_id=task_id,
             cleaned_for_task=kept_cleaned,
             review_slice_size=kept_slice_size if isinstance(kept_slice_size, int) else None,
+            list_id=list_id,
+            scope="direct" if list_id is not None else "standalone",
         )
         if mutate:
             atomic_write_json(state_path, rebuilt)
@@ -1829,6 +2079,12 @@ def _evaluate_playlist_target(
     if pl_state.get("stage") in {"published", "preserved_existing"}:
         return None
 
+    output_dir = root / OUTPUT_DIR_NAME
+    pl_bundle_dir = _resolve_playlist_bundle_dir(root, list_id, pl_state)
+    options = task_data.get("options", {})
+    refresh = bool(options.get("refresh")) if isinstance(options, dict) else False
+    force_asr = bool(options.get("force_asr")) if isinstance(options, dict) else False
+
     entries = pl_state.get("entries", [])
     pl_dirty = False
     for entry in entries:
@@ -1842,6 +2098,113 @@ def _evaluate_playlist_target(
             continue
         if status == "failed":
             continue
+
+        in_pl_note = find_video_note(pl_bundle_dir, vid, scope="direct") if pl_bundle_dir is not None else None
+        in_pl_status, in_pl_verdict = _read_note_frontmatter(in_pl_note)
+
+        _, v_state_path, _, _ = _target_paths(root, "video", vid)
+        v_data, v_corrupt = _read_json_dict(v_state_path)
+        v_pub_obj = (
+            _resolve_published_path_obj(root, v_data.get("published_path"))
+            if (not v_corrupt and v_data is not None)
+            else None
+        )
+        v_same_task_finished = (
+            not v_corrupt
+            and v_data is not None
+            and v_data.get("task_id") == task_id
+            and v_data.get("stage") in FINISHED_VIDEO_STAGES
+        )
+        v_pub_in_pl = (
+            pl_bundle_dir is not None
+            and v_pub_obj is not None
+            and not v_pub_obj.is_symlink()
+            and v_pub_obj.is_file()
+            and is_note_inside_bundle_dir(pl_bundle_dir, v_pub_obj)
+        )
+
+        if v_same_task_finished and v_pub_in_pl and v_data is not None:
+            if mutate:
+                _apply_child_to_playlist_entry(
+                    entry,
+                    note_path=v_data.get("published_path"),
+                    verdict=v_data.get("verdict"),
+                    digest_status=v_data.get("digest_status"),
+                    refresh_blocked=(v_data.get("stage") == "preserved_existing"),
+                )
+                pl_dirty = True
+            continue
+
+        if not refresh and not force_asr:
+            if in_pl_note is not None and in_pl_status in {"complete", "partial"}:
+                if mutate:
+                    _apply_child_to_playlist_entry(
+                        entry,
+                        note_path=_rel_posix(root, in_pl_note),
+                        verdict=in_pl_verdict,
+                        digest_status="skipped",
+                        refresh_blocked=False,
+                    )
+                    pl_dirty = True
+                continue
+            ext_note = find_video_note(output_dir, vid, scope="any", bundles_only=True)
+            ext_status, _ = _read_note_frontmatter(ext_note)
+            ext_in_pl = (
+                pl_bundle_dir is not None
+                and ext_note is not None
+                and is_note_inside_bundle_dir(pl_bundle_dir, ext_note)
+            )
+            if ext_note is not None and ext_status in {"complete", "partial"} and not ext_in_pl:
+                if pl_dirty and mutate:
+                    pl_state["updated_at"] = _now_iso()
+                    atomic_write_json(pl_state_path, pl_state)
+                return {
+                    "next_action": "copy_existing_video",
+                    "target_type": "video",
+                    "target_id": vid,
+                    "list_id": list_id,
+                    "source_note_path": _rel_posix(root, ext_note),
+                    "overwrite": (in_pl_note is not None),
+                    "refresh_blocked": False,
+                }
+
+        if (
+            v_same_task_finished
+            and v_data is not None
+            and v_data.get("digest_status") in {"complete", "partial"}
+            and v_pub_obj is not None
+            and not v_pub_obj.is_symlink()
+            and v_pub_obj.is_file()
+            and _is_depth2_or_depth3_bundle_note(output_dir, v_pub_obj)
+            and not v_pub_in_pl
+        ):
+            if (
+                v_data.get("stage") == "preserved_existing"
+                and in_pl_note is not None
+                and in_pl_status in {"complete", "partial"}
+            ):
+                if mutate:
+                    _apply_child_to_playlist_entry(
+                        entry,
+                        note_path=_rel_posix(root, in_pl_note),
+                        verdict=in_pl_verdict,
+                        digest_status=in_pl_status,
+                        refresh_blocked=True,
+                    )
+                    pl_dirty = True
+                continue
+            if pl_dirty and mutate:
+                pl_state["updated_at"] = _now_iso()
+                atomic_write_json(pl_state_path, pl_state)
+            return {
+                "next_action": "copy_existing_video",
+                "target_type": "video",
+                "target_id": vid,
+                "list_id": list_id,
+                "source_note_path": _rel_posix(root, v_pub_obj),
+                "overwrite": (in_pl_note is not None),
+                "refresh_blocked": (v_data.get("stage") == "preserved_existing"),
+            }
 
         video_plan = _evaluate_video_target(
             root,
@@ -1957,9 +2320,12 @@ def _inspect_task_next_step(
         }
 
     task_dirty = False
-    for tgt in task_data.get("targets", []):
-        if not isinstance(tgt, dict):
-            continue
+    raw_targets = [t for t in task_data.get("targets", []) if isinstance(t, dict)]
+    ordered_targets = [
+        *[t for t in raw_targets if t.get("kind") == "video"],
+        *[t for t in raw_targets if t.get("kind") == "playlist"],
+    ]
+    for tgt in ordered_targets:
         t_status = tgt.get("status")
         kind = tgt.get("kind")
         tid = tgt.get("id")
@@ -1989,6 +2355,19 @@ def _inspect_task_next_step(
                     tgt["status"] = "skipped"
                     tgt["note_path"] = plan["note_path"]
                     tgt["error"] = None
+                    task_dirty = True
+                continue
+            if plan["next_action"] == "_preserved_existing":
+                if mutate:
+                    tgt["status"] = "done"
+                    tgt["note_path"] = plan["note_path"]
+                    tgt["error"] = None
+                    _append_task_event(
+                        task_data,
+                        tid,
+                        "preserved_existing",
+                        f"preserved_existing: {plan.get('verdict') or plan.get('digest_status') or 'ok'} ({plan['note_path']}) (refresh_blocked=true).",
+                    )
                     task_dirty = True
                 continue
             if task_dirty and mutate:
@@ -2308,8 +2687,11 @@ def _describe_next_step(plan: dict[str, Any]) -> tuple[str, str]:
             action,
             f"Target: {tid_tok} (fix defects in {rev_path}, re-run validator, then dispatch `digest-verifier` round {plan.get('round')})",
         )
+    if action == "copy_existing_video":
+        src_tok = _md_code(plan.get("source_note_path") or "output/")
+        return action, f"Target: {tid_tok} (copy existing bundle {src_tok} via `copy-video-bundle`)"
     if action in {"publish_video", "publish_playlist"}:
-        return action, f"Target: {tid_tok} (publish verified round {plan.get('round')} to `notes/`)"
+        return action, f"Target: {tid_tok} (publish verified round {plan.get('round')} to `output/`)"
     if action == "draft_playlist":
         return action, f"Target: {tid_tok} (stage `playlist_digest.draft.md`)"
     if action == "finalize_task":
@@ -2756,6 +3138,7 @@ def _playlist_sync(
             "refresh_blocked": refresh_blocked,
         }
 
+    pl_bundle_dir = _resolve_playlist_bundle_dir(root, list_id, pl_state)
     merged_entries: list[dict[str, Any]] = []
     unavailable_count = 0
     for pos, raw_entry in enumerate(manifest_entries, start=1):
@@ -2773,12 +3156,43 @@ def _playlist_sync(
             continue
 
         old_e = old_by_vid.get(vid)
-        existing_note = find_video_note(root / "notes", vid)
+        existing_note = find_video_note(pl_bundle_dir, vid, scope="direct") if pl_bundle_dir is not None else None
         note_status, note_verdict = _read_note_frontmatter(existing_note)
 
         if refresh or force_asr:
             merged_entries.append(_entry_row(idx, vid, title, url, "pending"))
-        elif old_e is not None and old_e.get("status") in {"complete", "partial", "skipped", "awaiting_verification"}:
+        elif old_e is not None and old_e.get("status") == "awaiting_verification":
+            old_np_obj = _resolve_published_path_obj(root, old_e.get("note_path"))
+            kept_np = (
+                old_e.get("note_path")
+                if (
+                    pl_bundle_dir is not None
+                    and old_np_obj is not None
+                    and is_note_inside_bundle_dir(pl_bundle_dir, old_np_obj)
+                    and old_np_obj.is_file()
+                )
+                else None
+            )
+            merged_entries.append(
+                _entry_row(
+                    idx,
+                    vid,
+                    title or str(old_e.get("title") or ""),
+                    url or old_e.get("url"),
+                    "awaiting_verification",
+                    verdict=old_e.get("verdict"),
+                    note_path=kept_np,
+                    error=old_e.get("error"),
+                    refresh_blocked=bool(old_e.get("refresh_blocked", False)),
+                )
+            )
+        elif old_e is not None and old_e.get("status") in {"complete", "partial", "skipped"} and (
+            pl_bundle_dir is not None
+            and (old_np_obj := _resolve_published_path_obj(root, old_e.get("note_path"))) is not None
+            and is_note_inside_bundle_dir(pl_bundle_dir, old_np_obj)
+            and not old_np_obj.is_symlink()
+            and old_np_obj.is_file()
+        ):
             merged_entries.append(
                 _entry_row(
                     idx,
@@ -2813,6 +3227,8 @@ def _playlist_sync(
     else:
         new_stage = "expanded"
 
+    if pl_state.get("bundle_dir") is None and pl_bundle_dir is not None:
+        pl_state["bundle_dir"] = _rel_posix(root, pl_bundle_dir)
     if task_id:
         pl_state["task_id"] = task_id
         pl_state["expanded_for_task"] = task_id

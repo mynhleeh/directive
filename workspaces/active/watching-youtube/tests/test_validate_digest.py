@@ -22,7 +22,7 @@ def _make_digest(
         "transcript_source": '"manual"',
         "status": '"complete"',
         "verdict": '"READ_ONLY"',
-        "generated_at": '"2026-12-17"',
+        "generated_at": '"2026-12-17T16:55:08+07:00"',
     }
     if overrides:
         meta.update(overrides)
@@ -150,20 +150,20 @@ def test_staged_assets_orphans_traversal_and_absolute_paths(tmp_path):
     (assets / "p01_frame.jpg").write_bytes(b"jpg")
     (assets / "orphan.jpg").write_bytes(b"jpg")
     p = tmp_path / "d.md"
-    p.write_text(_make_digest(s4="![Hình](assets/fQbBPa0ADvs/p01_frame.jpg)"), encoding="utf-8", newline="\n")
-    assert vd.validate_digest(p, assets_root=tmp_path / "staged", check_assets=False)["ok"]
-    assert not vd.validate_digest(p, assets_root=tmp_path / "staged", check_assets=True)["ok"]
+    p.write_text(_make_digest(s4="![Hình](assets/p01_frame.jpg)"), encoding="utf-8", newline="\n")
+    assert vd.validate_digest(p, assets_root=assets, check_assets=False)["ok"]
+    assert not vd.validate_digest(p, assets_root=assets, check_assets=True)["ok"]
 
     # Default assets_root resolves to digest_path.parent / "assets"
-    notes_dir = tmp_path / "notes"
-    default_assets = notes_dir / "assets" / "fQbBPa0ADvs"
+    bundle_dir = tmp_path / "output" / "2026_12_17-16_55-bai_1"
+    default_assets = bundle_dir / "assets"
     default_assets.mkdir(parents=True)
     (default_assets / "p01_frame.jpg").write_bytes(b"jpg")
-    default_digest = notes_dir / "d.md"
-    default_digest.write_text(_make_digest(s4="![Hình](assets/fQbBPa0ADvs/p01_frame.jpg)"), encoding="utf-8", newline="\n")
+    default_digest = bundle_dir / "bai_1.md"
+    default_digest.write_text(_make_digest(s4="![Hình](assets/p01_frame.jpg)"), encoding="utf-8", newline="\n")
     assert vd.validate_digest(default_digest, check_assets=True)["ok"]
 
-    # Zero images in digest but orphan file present under assets_root/<video_id>
+    # Zero images in digest but orphan file present directly under assets_root
     default_digest.write_text(_make_digest(s4="Không có hình."), encoding="utf-8", newline="\n")
     assert not vd.validate_digest(default_digest, check_assets=True)["ok"]
 
@@ -171,12 +171,14 @@ def test_staged_assets_orphans_traversal_and_absolute_paths(tmp_path):
         "![Bad](../secret.jpg)",
         "![Bad](/abs/secret.jpg)",
         "![Bad](C:\\secret\\frame.jpg)",
-        "![Bad](assets\\fQbBPa0ADvs\\p01_frame.jpg)",
+        "![Bad](assets\\p01_frame.jpg)",
+        "![Bad](assets/fQbBPa0ADvs/p01_frame.jpg)",
         "![Bad](assets/OTHERVIDEO1/p01_frame.jpg)",
-        "![Bad](assets/fQbBPa0ADvs/missing.jpg)",
+        "![Bad](img/p01_frame.jpg)",
+        "![Bad](assets/missing.jpg)",
     ]:
         p.write_text(_make_digest(s4=bad_img), encoding="utf-8", newline="\n")
-        assert not vd.validate_digest(p, assets_root=tmp_path / "staged")["ok"], bad_img
+        assert not vd.validate_digest(p, assets_root=assets)["ok"], bad_img
 
 
 def test_invalid_video_id_does_not_crash_image_or_timestamp_checks(tmp_path):
@@ -348,11 +350,27 @@ def test_cli_format_json_exit_codes_and_safepath(tmp_path, scripts_dir, capsys):
 
 def test_rejects_invalid_generated_at_dates(tmp_path):
     p = tmp_path / "d.md"
-    for bad_date in ['"2026/12/17"', '"2026-02-30"', '"2026-13-01"']:
+    for good_ts in ['"2026-12-17T16:55:08+07:00"', '"2026-12-17T09:55:08Z"']:
+        p.write_text(_make_digest({"generated_at": good_ts}), encoding="utf-8", newline="\n")
+        assert vd.validate_digest(p)["ok"], good_ts
+
+    for bad_date in [
+        '"2026-12-17"',
+        '"2026-12-17T16:55:08"',
+        '"2026-12-17T16:55:08.5+07:00"',
+        '"2026-02-30T10:00:00+07:00"',
+        '"2026/12/17"',
+        '"2026-13-01T00:00:00Z"',
+    ]:
         p.write_text(_make_digest({"generated_at": bad_date}), encoding="utf-8", newline="\n")
         res = vd.validate_digest(p)
         assert not res["ok"], bad_date
         assert any(e["code"] == "INVALID_GENERATED_AT" for e in res["errors"]), bad_date
+
+    # Unquoted ISO-8601 datetime parses as datetime.datetime in YAML and must be rejected.
+    p.write_text(_make_digest({"generated_at": "2026-12-17T16:55:08+07:00"}), encoding="utf-8", newline="\n")
+    res_unquoted = vd.validate_digest(p)
+    assert any(e["code"] == "INVALID_FRONTMATTER_TYPE" for e in res_unquoted["errors"])
 
 
 def test_orphan_asset_reports_nested_relative_posix_path(tmp_path):
@@ -361,10 +379,153 @@ def test_orphan_asset_reports_nested_relative_posix_path(tmp_path):
     (assets / "p01_frame.jpg").write_bytes(b"jpg")
     (assets / "subdir" / "extra.jpg").write_bytes(b"jpg")
     p = tmp_path / "d.md"
-    p.write_text(_make_digest(s4="![Hình](assets/fQbBPa0ADvs/p01_frame.jpg)"), encoding="utf-8", newline="\n")
+    p.write_text(_make_digest(s4="![Hình](assets/p01_frame.jpg)"), encoding="utf-8", newline="\n")
 
-    res = vd.validate_digest(p, assets_root=tmp_path / "staged", check_assets=True)
+    res = vd.validate_digest(p, assets_root=assets, check_assets=True)
     assert not res["ok"]
     orphan_errors = [e for e in res["errors"] if e["code"] == "ORPHAN_ASSET"]
     assert len(orphan_errors) == 1
     assert "subdir/extra.jpg" in str(orphan_errors[0]["message"])
+
+
+def test_rejects_legacy_video_id_image_prefix_and_checks_flat_orphans(tmp_path):
+    assets = tmp_path / "assets"
+    (assets / "sub").mkdir(parents=True)
+    (assets / "frame.jpg").write_bytes(b"jpg")
+    (assets / "cover.jpg").write_bytes(b"jpg")
+    (assets / "sub" / "extra.jpg").write_bytes(b"jpg")
+    p = tmp_path / "d.md"
+
+    p.write_text(_make_digest(s4="![Hình](assets/fQbBPa0ADvs/frame.jpg)"), encoding="utf-8", newline="\n")
+    legacy_res = vd.validate_digest(p, assets_root=assets)
+    assert any(e["code"] in {"INVALID_IMAGE_PREFIX", "INVALID_IMAGE_PATH"} for e in legacy_res["errors"])
+
+    p.write_text(_make_digest(s4="![Hình](images/frame.jpg)"), encoding="utf-8", newline="\n")
+    bad_prefix = vd.validate_digest(p, assets_root=assets)
+    assert any(e["code"] == "INVALID_IMAGE_PREFIX" for e in bad_prefix["errors"])
+
+    p.write_text(_make_digest(s4="![Hình](assets/frame.jpg)"), encoding="utf-8", newline="\n")
+    ok_res = vd.validate_digest(p, assets_root=assets, check_assets=False)
+    assert ok_res["ok"] is True
+
+    orphan_res = vd.validate_digest(p, assets_root=assets, check_assets=True)
+    orphan_msgs = [str(e["message"]) for e in orphan_res["errors"] if e["code"] == "ORPHAN_ASSET"]
+    assert len(orphan_msgs) == 2
+    assert any("cover.jpg" in m for m in orphan_msgs)
+    assert any("sub/extra.jpg" in m for m in orphan_msgs)
+
+
+def test_cover_placement_rules(tmp_path):
+    base = _make_digest()
+    for idx, (filename, alt) in enumerate([
+        ("cover.jpg", "Ảnh bìa video"),
+        ("cover.jpeg", "Ảnh bìa video"),
+        ("cover.png", "Ảnh bìa `Docker`"),
+        ("cover.webp", "Ảnh bìa video"),
+        ("cover.JPG", "Ảnh bìa"),
+    ]):
+        bundle = tmp_path / f"case_{idx}"
+        assets = bundle / "assets"
+        assets.mkdir(parents=True)
+        (assets / filename).write_bytes(b"img")
+        note = bundle / "d.md"
+        note.write_text(
+            base.replace("# Bài 1\n\n## 1.", f"# Bài 1\n\n![{alt}](assets/{filename})\n\n## 1.", 1),
+            encoding="utf-8",
+            newline="\n",
+        )
+        res = vd.validate_digest(note, assets_root=assets, check_assets=True)
+        assert res["ok"] is True, (filename, res["errors"])
+
+    # Prose chars unaffected by cover embed
+    plain = tmp_path / "plain.md"
+    plain.write_text(base, encoding="utf-8", newline="\n")
+    assets = tmp_path / "cassets"
+    assets.mkdir()
+    (assets / "cover.jpg").write_bytes(b"img")
+    (assets / "cover.png").write_bytes(b"img")
+    with_c = tmp_path / "with_c.md"
+    with_c.write_text(
+        base.replace("# Bài 1\n\n## 1.", "# Bài 1\n\n![Ảnh bìa video](assets/cover.jpg)\n\n## 1.", 1),
+        encoding="utf-8",
+        newline="\n",
+    )
+    assert (
+        vd.validate_digest(with_c, assets_root=assets)["metrics"]["prose_chars"]
+        == vd.validate_digest(plain)["metrics"]["prose_chars"]
+    )
+
+    # Fenced code block containing cover embed is ignored
+    fenced = tmp_path / "fenced.md"
+    fenced.write_text(_make_digest(s4="```markdown\n![](assets/cover.jpg)\n```"), encoding="utf-8", newline="\n")
+    assert vd.validate_digest(fenced)["ok"] is True
+
+    # Missing H1 without cover is allowed (0 COVER_PLACEMENT)
+    no_h1_no_cover = tmp_path / "no_h1_no_cover.md"
+    no_h1_no_cover.write_text(base.replace("# Bài 1\n\n", "", 1), encoding="utf-8", newline="\n")
+    res_no_h1 = vd.validate_digest(no_h1_no_cover)
+    assert res_no_h1["ok"] is True
+    assert not any(e["code"] == "COVER_PLACEMENT" for e in res_no_h1["errors"])
+
+    # Invalid placements (each emits at most 1 COVER_PLACEMENT per invalid line)
+    invalid_cases = [
+        ("missing_h1", base.replace("# Bài 1\n\n", "![](assets/cover.jpg)\n\n", 1)),
+        ("above_h1", base.replace("# Bài 1\n\n", "![](assets/cover.jpg)\n\n# Bài 1\n\n", 1)),
+        ("after_h2", _make_digest(s4="![](assets/cover.jpg)")),
+        ("inline_text", base.replace("# Bài 1\n\n## 1.", "# Bài 1\n\nHi ![](assets/cover.jpg)\n\n## 1.", 1)),
+        ("no_blank_above", base.replace("# Bài 1\n\n## 1.", "# Bài 1\n![](assets/cover.jpg)\n\n## 1.", 1)),
+        ("no_blank_below", base.replace("# Bài 1\n\n## 1.", "# Bài 1\n\n![](assets/cover.jpg)\n## 1.", 1)),
+        (
+            "after_h2_inline_no_blank",
+            _make_digest(s4="Text\nHi ![](assets/cover.jpg) ![](assets/cover.png)\nMore"),
+        ),
+        (
+            "duplicate_cover",
+            base.replace(
+                "# Bài 1\n\n## 1.",
+                "# Bài 1\n\n![](assets/cover.jpg)\n\n![](assets/cover.png)\n\n## 1.",
+                1,
+            ),
+        ),
+    ]
+    for label, text in invalid_cases:
+        bad = tmp_path / f"{label}.md"
+        bad.write_text(text, encoding="utf-8", newline="\n")
+        bad_res = vd.validate_digest(bad, assets_root=assets)
+        cp = [e for e in bad_res["errors"] if e["code"] == "COVER_PLACEMENT"]
+        assert len(cp) == 1, (label, cp)
+
+
+def test_validate_digest_rejects_symlink_assets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    img = assets / "frame.jpg"
+    img.write_bytes(b"img")
+    digest = tmp_path / "vid.md"
+    digest.write_text(_make_digest(s4="![Frame](assets/frame.jpg)"), encoding="utf-8", newline="\n")
+
+    orig_is_symlink = Path.is_symlink
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "is_symlink", lambda self: True if self == img else orig_is_symlink(self))
+        res_file = vd.validate_digest(digest, assets_root=assets, check_assets=True)
+        assert res_file["ok"] is False
+        assert any(e["code"] == "INVALID_IMAGE_PATH" for e in res_file["errors"])
+
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "is_symlink", lambda self: True if self == assets else orig_is_symlink(self))
+        res_dir = vd.validate_digest(digest, assets_root=assets, check_assets=True)
+        assert res_dir["ok"] is False
+        assert any(e["code"] == "INVALID_IMAGE_PATH" for e in res_dir["errors"])
+
+    # Unreferenced symlink a.jpg must NOT be deduplicated away because referenced ba.jpg contains 'a.jpg'
+    ba_img = assets / "ba.jpg"
+    a_img = assets / "a.jpg"
+    ba_img.write_bytes(b"img")
+    a_img.write_bytes(b"img")
+    digest_sub = tmp_path / "sub.md"
+    digest_sub.write_text(_make_digest(s4="![BA](assets/ba.jpg)"), encoding="utf-8", newline="\n")
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "is_symlink", lambda self: True if self in {ba_img, a_img} else orig_is_symlink(self))
+        res_sub = vd.validate_digest(digest_sub, assets_root=assets, check_assets=True)
+        sym_errs = [e for e in res_sub["errors"] if e["code"] == "INVALID_IMAGE_PATH"]
+        assert len(sym_errs) == 2, sym_errs

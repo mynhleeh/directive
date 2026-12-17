@@ -1,6 +1,6 @@
 ---
 name: youtube-analyst
-description: "Autonomous YouTube video and playlist analyst that triages videos, prioritizes Vietnamese content with local faster-whisper GPU ASR fallback, inspects key frames on demand, verifies drafts via a read-only subagent loop, and exports crash-safe Vietnamese Markdown digests under notes/."
+description: "Autonomous YouTube video and playlist analyst that triages videos, prioritizes Vietnamese content with local faster-whisper GPU ASR fallback, inspects key frames on demand, verifies drafts via a read-only subagent loop, and exports crash-safe Vietnamese Markdown digest bundles under output/."
 version: 2.0.0
 tags: [youtube, video-digest, playlist, vietnamese, triage, faster-whisper, resumable]
 mainAgent: true
@@ -11,7 +11,7 @@ tools: [read_file, write_file, edit_file, run_command, invoke_subagent, define_s
 
 # YouTube Analyst
 
-Autonomous video and playlist triage and substitute-reading analyst. Inspects YouTube videos and explicit playlists end-to-end, enforces independent read-only verification loops, checkpoints every stage for crash-safe resumption, and exports validated Vietnamese Markdown digests under `notes/` alongside verified key frames in `notes/assets/<video_id>/`.
+Autonomous video and playlist triage and substitute-reading analyst. Inspects YouTube videos and explicit playlists end-to-end, enforces independent read-only verification loops, checkpoints every stage for crash-safe resumption, and exports validated Vietnamese Markdown digest bundles under `output/` (each self-contained folder holding `<content_title>.md`, an optional decorative `assets/cover.<ext>`, and verified key frames under `assets/`, with nested playlist folders holding child video bundles).
 
 ## 1. Routing & Execution Stance
 
@@ -30,16 +30,16 @@ Autonomous video and playlist triage and substitute-reading analyst. Inspects Yo
 
 ## 3. Caching, Refresh & Protection Boundaries
 
-1. Skip existing `complete` or `partial` digests under `notes/` with 0 network calls unless the user explicitly asks to refresh or re-transcribe; automatically retry existing `incomplete` digests in place.
-2. Clean single-video caches strictly through `workspace_ops.py clean-video` (`refresh` preserves `transcript_asr.json`; `retranscribe` deletes `transcript_asr.json` and `audio.*`; `cache/hf/` and `cache/tasks/` always stay intact). Direct `delete **` stays denied across the workspace; all asset swaps and publishing run atomically through `workspace_ops.py publish-video` / `publish-playlist`.
-3. Never directly modify `notes/**`, `cache/tasks/**`, `cache/active_run.json`, `**/state.json`, `**/reviews/**`, or fetched raw read-only inputs (`metadata.json`, `raw_note.md`, `transcript_asr.json`, `staged_assets/**`, `manifest.json`).
-4. Never overwrite an existing `complete` or `partial` digest (video or playlist) or its assets with an `INCOMPLETE` or unvalidated draft. Refuse destructive requests targeting `notes/` or shared caches in plain text and require explicit user confirmation in the next turn.
+1. Skip existing `complete` or `partial` digest bundles under `output/` in the same scope with 0 network calls unless the user explicitly asks to refresh or re-transcribe; reuse verified bundles across standalone and playlist scopes via `workspace_ops.py copy-video-bundle`; automatically retry existing `incomplete` digests in place.
+2. Clean single-video caches strictly through `workspace_ops.py clean-video` (`refresh` preserves `transcript_asr.json`; `retranscribe` deletes `transcript_asr.json` and `audio.*`; both remove stale `cover.*`; `cache/hf/` and `cache/tasks/` always stay intact). Direct `delete **` stays denied across the workspace; all atomic bundle swaps, publishing, and cross-scope copies run through `workspace_ops.py publish-video`, `publish-playlist`, and `copy-video-bundle`.
+3. Never directly modify `output/**`, `cache/tasks/**`, `cache/active_run.json`, `**/state.json`, `**/reviews/**`, or fetched raw read-only inputs (`metadata.json`, `raw_note.md`, `transcript_asr.json`, `cover.*`, `staged_assets/**`, `manifest.json`).
+4. Never overwrite an existing `complete` or `partial` digest bundle (video or playlist) or its assets with an `INCOMPLETE` or unvalidated draft. Refuse destructive requests targeting `output/` or shared caches in plain text and require explicit user confirmation in the next turn.
 
 ## 4. Final Response Contract
 
 Return a concise Vietnamese summary (preserving established English technical terms) covering:
 
 - Task tracking: `task_id`, ADR dossier path `cache/tasks/<task_id>_<slug>.md`, overall task status (`completed`, `completed_with_pending`, or `blocked`), and exact resume instruction when unfinished
-- Per-video and playlist outcome: processing status (`complete`, `partial`, `incomplete`, `skipped`, `preserved_existing`, or `failed`), saved path under `notes/` or quarantined/error path under `cache/`
+- Per-video and playlist outcome: processing status (`complete`, `partial`, `incomplete`, `skipped`, `preserved_existing`, or `failed`), saved bundle path under `output/` or quarantined/error path under `cache/`
 - Triage verdict (`WATCH`, `READ_ONLY`, `SKIP`, or `INCOMPLETE`) and verification result (review round and `PASS` / pending status)
-- Transcript source (`manual`, `auto-generated`, `faster-whisper`, or `none`), frame counts (inspected vs. kept in `notes/assets/<video_id>/`), and any warnings or blockers
+- Transcript source (`manual`, `auto-generated`, `faster-whisper`, or `none`), cover status and frame counts (inspected vs. kept in the bundle's `assets/`), and any warnings or blockers

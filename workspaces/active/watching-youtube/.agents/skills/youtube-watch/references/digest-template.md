@@ -1,20 +1,21 @@
 # Digest Template
 
-Canonical contract and worked example for exported Vietnamese YouTube digests in `notes/`.
+Canonical contract and worked example for exported Vietnamese YouTube digest bundles in `output/`.
 
-## Filename & Frontmatter Contract
+## Bundle Path & Frontmatter Contract
 
-Publish validated digests to the relative filename pattern below (where `YYYY-MM-DD` matches `generated_at`, and the title slug is ASCII kebab-case up to 60 characters with Vietnamese diacritics stripped via `đ -> d`, falling back to `untitled` when metadata is unavailable):
+Publish validated standalone digests to the self-contained folder bundle pattern below (where `YYYY_MM_DD-HH_MM-` matches the local-timezone `generated_at` timestamp, and `<content_title>` is lowercase ASCII `snake_case` up to 60 characters via char-slice with Vietnamese diacritics stripped via `đ -> d`, falling back to `untitled`, appending `_1` for Windows reserved device names; collisions append `-<video_id>`, `-2`, ... to the folder name only; playlist child bundles use the exact same folder pattern nested directly inside their parent playlist bundle):
 
 ```text
-notes/YYYY-MM-DD_<slug>_<video_id>.md
+output/YYYY_MM_DD-HH_MM-<content_title>/<content_title>.md
+output/YYYY_MM_DD-HH_MM-<content_title>/assets/   # omitted when 0 assets
 ```
 
-Include all 10 required YAML frontmatter keys as double-quoted non-empty strings (always quote dates, `HH:MM:SS` durations, and `channel` so YAML never coerces them to dates, integers, or `null`):
+Include all 10 required YAML frontmatter keys as double-quoted non-empty strings (do not add a `cover` YAML key; always quote timestamps, `HH:MM:SS` durations, and `channel` so YAML never coerces them to datetimes, integers, or `null`):
 
 | Key | Allowed Values / Format | Notes |
 | --- | --- | --- |
-| `video_id` | 11-character YouTube ID | Matches filename suffix and timestamp links |
+| `video_id` | 11-character YouTube ID | Matches frontmatter bundle discovery and timestamp links |
 | `title` | Non-empty string | Use unavailable sentinel when metadata fails |
 | `channel` | Non-empty string | Use `unknown` when metadata fails |
 | `url` | Canonical YouTube URL | Use canonical sentinel URL when metadata fails |
@@ -23,7 +24,7 @@ Include all 10 required YAML frontmatter keys as double-quoted non-empty strings
 | `transcript_source` | `manual`, `auto-generated`, `faster-whisper`, `none` | `none` cannot pair with `status: complete` |
 | `status` | `complete`, `partial`, `incomplete` | `incomplete` must pair with `verdict: INCOMPLETE` |
 | `verdict` | `WATCH`, `READ_ONLY`, `SKIP`, `INCOMPLETE` | Must match the Verdict Rubric below |
-| `generated_at` | `YYYY-MM-DD` | Always double-quoted |
+| `generated_at` | `YYYY-MM-DDTHH:MM:SS(Z\|±HH:MM)` | ISO-8601 second precision with explicit offset or `Z`; always double-quoted |
 
 ## Unavailable-Metadata Sentinels
 
@@ -40,7 +41,7 @@ language: "unknown"
 transcript_source: "none"
 status: "incomplete"
 verdict: "INCOMPLETE"
-generated_at: "YYYY-MM-DD"
+generated_at: "YYYY-MM-DDTHH:MM:SS+07:00"
 ---
 ```
 
@@ -51,13 +52,13 @@ generated_at: "YYYY-MM-DD"
 | `WATCH` | High share of irreplaceable visual or live demonstration value (handwriting derivations, live coding/debugging, nuanced UI walkthroughs, storytelling) where reading loses substantial nuance, or an unusually dense reference worth investing full viewing time |
 | `READ_ONLY` | Genuine, useful insights, facts, or frameworks worth retaining, but largely talking-head, podcast, slides read aloud, or padded commentary; the digest plus selected frames captures nearly all practical value |
 | `SKIP` | Low information density, clickbait, rehashed introductory material, heavy promotion, or unsubstantiated claims; the 60-second summary already suffices |
-| `INCOMPLETE` | Persistent blocker only (published to `notes/` unless an existing `complete` or `partial` note would be preserved): private, unavailable, removed, login-gated, or age-restricted video; live or upcoming stream; or captionless video exceeding an explicit user-supplied `--max-duration-seconds` cap |
+| `INCOMPLETE` | Persistent blocker only (published to `output/` unless an existing `complete` or `partial` bundle in the same scope would be preserved): private, unavailable, removed, login-gated, or age-restricted video; live or upcoming stream; or captionless video exceeding an explicit user-supplied `--max-duration-seconds` cap |
 
-Transient network/HTTP 429 failures and download, CUDA, or ASR runtime errors log to `error.json` inside the video's cache directory and report in chat without creating an `INCOMPLETE` file in `notes/`.
+Transient network/HTTP 429 failures and download, CUDA, or ASR runtime errors log to `error.json` inside the video's cache directory and report in chat without creating an `INCOMPLETE` file in `output/`.
 
 ## Seven-Section Slot Contract & Skeleton
 
-Include these exact 7 Vietnamese H2 headings in exact order, each non-empty, with zero body `---` thematic breaks and zero un-fenced placeholder tokens:
+Include an optional standalone decorative thumbnail cover `![Ảnh bìa video](assets/cover.<ext>)` immediately below `# <title>` and above `## 1.` (1 blank line above and below; omit and note in Section 6 when unavailable), followed by these exact 7 Vietnamese H2 headings in exact order, each non-empty, with zero body `---` thematic breaks and zero un-fenced placeholder tokens:
 
 1. `## 1. Phán quyết nhanh (Đáng xem hay đọc thay?)` — State the verdict token (`WATCH`, `READ_ONLY`, `SKIP`, or `INCOMPLETE`) plus 2–3 concrete sentences explaining why, who should watch directly, and who only needs the digest.
 2. `## 2. Bản chất video trong 60 giây` — 3–5 concrete bullets covering the core problem, central thesis/argument, method or scope, and concrete takeaway (zero meta-commentary filler).
@@ -78,10 +79,12 @@ language: "vi"
 transcript_source: "manual"
 status: "complete"
 verdict: "READ_ONLY"
-generated_at: "YYYY-MM-DD"
+generated_at: "YYYY-MM-DDTHH:MM:SS+07:00"
 ---
 
 # <video_title>
+
+![Ảnh bìa video](assets/cover.jpg)
 
 ## 1. Phán quyết nhanh (Đáng xem hay đọc thay?)
 
@@ -103,7 +106,7 @@ generated_at: "YYYY-MM-DD"
 
 Distilled synthesis of concepts, steps, and verified visuals:
 
-![Mô tả ngắn khung hình đã kiểm tra](assets/<video_id>/<file>.jpg)
+![Mô tả ngắn khung hình đã kiểm tra](assets/<file>.jpg)
 
 ## 5. Đoạn nên mở xem trực tiếp (nếu không xem hết)
 
@@ -135,10 +138,12 @@ language: "vi"
 transcript_source: "manual"
 status: "complete"
 verdict: "READ_ONLY"
-generated_at: "2026-12-17"
+generated_at: "2026-12-17T16:55:08+07:00"
 ---
 
 # Tối ưu truy vấn PostgreSQL cho bảng trăm triệu dòng
+
+![Ảnh bìa video](assets/cover.jpg)
 
 ## 1. Phán quyết nhanh (Đáng xem hay đọc thay?)
 

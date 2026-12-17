@@ -1,3 +1,4 @@
+import datetime as dt
 import hashlib
 import json
 import os
@@ -391,46 +392,213 @@ def test_atomic_write_json_and_sha256_file(tmp_path):
     assert [p.name for p in tmp_path.iterdir()] == ["data.json"]
 
 
+def test_slugify_content_title_and_windows_reserved_names():
+    assert vc.slugify_title("Hướng dẫn Docker & Đường đi Đúng!") == "huong-dan-docker-duong-di-dung"
+    assert (
+        vc.slugify_content_title("XÂY DỰNG MỘT CUỘC ĐỜI ĐÁNG SỐNG (kiểm chứng bằng nghiên cứu)")
+        == "xay_dung_mot_cuoc_doi_dang_song_kiem_chung_bang_nghien_cuu"
+    )
+    assert (
+        vc.slugify_content_title("XÂY DỰNG MỘT CUỘC ĐỜI ĐÁNG SỐNG (kiểm chứng bằng nghiên cứu khoa học)")
+        == "xay_dung_mot_cuoc_doi_dang_song_kiem_chung_bang_nghien_cuu_k"
+    )
+    reserved_cases = [
+        ("Con", "con"),
+        ("Còn", "con"),
+        ("Cơn", "con"),
+        ("NUL", "nul"),
+        ("aux", "aux"),
+        ("PRN", "prn"),
+        ("com1", "com1"),
+        ("COM9", "com9"),
+        ("lpt1", "lpt1"),
+        ("LPT9", "lpt9"),
+    ]
+    for raw, stem in reserved_cases:
+        assert vc.slugify_content_title(raw) == f"{stem}_1", raw
+        assert vc.slugify_title(raw) == f"{stem}-1", raw
+    assert vc.slugify_content_title("con cá") == "con_ca"
+    assert vc.slugify_content_title("   ") == "untitled"
+    assert vc.slugify_content_title(None) == "untitled"
+    long_slug = vc.slugify_content_title("a " * 50, max_len=60)
+    assert len(long_slug) <= 60 and not long_slug.endswith("_")
+
+
+def test_parse_iso_datetime_and_stamp_generated_at():
+    parsed_vn = vc.parse_iso_datetime("2026-12-17T16:55:08+07:00")
+    assert parsed_vn.utcoffset() == dt.timedelta(hours=7)
+    assert parsed_vn.hour == 16 and parsed_vn.minute == 55 and parsed_vn.second == 8
+    parsed_z = vc.parse_iso_datetime("2026-12-17T09:55:08Z")
+    assert parsed_z.utcoffset() == dt.timedelta(0)
+    for bad in (
+        "2026-12-17",
+        "2026-12-17T16:55:08",
+        "2026-12-17T16:55:08.123+07:00",
+        "2026-02-30T00:00:00Z",
+        "2026/12/17T00:00:00Z",
+        "",
+    ):
+        with pytest.raises(ValueError, match="."):
+            vc.parse_iso_datetime(bad)
+
+    original_body = '# Title\n\nQuote: generated_at: "2026-12-17T00:00:00Z"\ngenerated_at: "2026-12-17T00:00:00Z"\n'
+    draft = (
+        '---\nvideo_id: "fQbBPa0ADvs"\ntitle: "Demo"\n'
+        'generated_at: "2026-12-17T16:00:00+07:00"\n---\n\n'
+        + original_body
+    )
+    stamped = vc.stamp_generated_at(draft, "2026-12-17T16:55:08+07:00")
+    assert 'generated_at: "2026-12-17T16:55:08+07:00"' in stamped
+    stamped_meta, stamped_body = vc.split_frontmatter(stamped)
+    assert stamped_meta == {"video_id": "fQbBPa0ADvs", "title": "Demo", "generated_at": "2026-12-17T16:55:08+07:00"}
+    assert stamped_body == original_body
+
+    # Also accepts date-only prior value during backfill
+    legacy_draft = '---\nvideo_id: "fQbBPa0ADvs"\ngenerated_at: "2026-12-17"\n---\n\nBody\n'
+    assert 'generated_at: "2026-12-17T16:55:08+07:00"' in vc.stamp_generated_at(
+        legacy_draft, "2026-12-17T16:55:08+07:00"
+    )
+
+    with pytest.raises(ValueError):
+        vc.stamp_generated_at('---\nvideo_id: "fQbBPa0ADvs"\n---\n\nBody\n', "2026-12-17T16:55:08+07:00")
+    with pytest.raises(ValueError):
+        vc.stamp_generated_at(
+            '---\ngenerated_at: "2026-12-17T16:00:00Z"\ngenerated_at: "2026-12-17T16:01:00Z"\n---\n\nBody\n',
+            "2026-12-17T16:55:08+07:00",
+        )
+    with pytest.raises(ValueError):
+        vc.stamp_generated_at(draft, "2026-12-17")
+    with pytest.raises(ValueError, match="YAML"):
+        vc.stamp_generated_at(
+            '---\nvideo_id: "fQbBPa0ADvs"\ngenerated_at: |-\n  2026-12-17T00:00:00Z\n---\n\nBody\n',
+            "2026-12-17T16:55:08+07:00",
+        )
+
+
 def test_find_video_note_excludes_playlist_and_mismatched_frontmatter(tmp_path):
-    notes = tmp_path / "notes"
-    assert vc.find_video_note(notes, "fQbBPa0ADvs") is None
-    notes.mkdir()
-    (notes / "2026-12-17_00_corrupt_fQbBPa0ADvs.md").write_text("---\n: bad: [yaml\n---\n", encoding="utf-8")
-    (notes / "2026-12-17_playlist_demo_fQbBPa0ADvs.md").write_text(
-        '---\nlist_id: "fQbBPa0ADvs"\n---\n', encoding="utf-8"
-    )
-    (notes / "2026-12-17_wrong_fQbBPa0ADvs.md").write_text(
-        '---\nvideo_id: "OTHERVIDEO1"\n---\n', encoding="utf-8"
-    )
-    assert vc.find_video_note(notes, "fQbBPa0ADvs") is None
-    real = notes / "2026-12-17_real_fQbBPa0ADvs.md"
-    real.write_text('---\nvideo_id: "fQbBPa0ADvs"\n---\n', encoding="utf-8")
-    assert vc.find_video_note(notes, "fQbBPa0ADvs") == real
+    out = tmp_path / vc.OUTPUT_DIR_NAME
+    assert vc.OUTPUT_DIR_NAME == "output"
+    assert vc.find_video_note(out, "fQbBPa0ADvs") is None
+    out.mkdir()
+    (out / "2026_12_17-00_00-corrupt").mkdir()
+    (out / "2026_12_17-00_00-corrupt" / "corrupt.md").write_text("---\n: bad: [yaml\n---\n", encoding="utf-8")
+    pl_dir = out / "2026_12_17-10_00-playlist-demo"
+    pl_dir.mkdir()
+    (pl_dir / "playlist-demo.md").write_text('---\nlist_id: "fQbBPa0ADvs"\n---\n', encoding="utf-8")
+    both_dir = out / "2026_12_17-10_01-both"
+    both_dir.mkdir()
+    (both_dir / "both.md").write_text('---\nvideo_id: "fQbBPa0ADvs"\nlist_id: "PL1234567890"\n---\n', encoding="utf-8")
+    wrong_dir = out / "2026_12_17-10_02-wrong"
+    wrong_dir.mkdir()
+    (wrong_dir / "wrong.md").write_text('---\nvideo_id: "OTHERVIDEO1"\n---\n', encoding="utf-8")
+    assert vc.find_video_note(out, "fQbBPa0ADvs") is None
 
-    hyphen_dir = tmp_path / "notes_hyphen"
-    hyphen_dir.mkdir()
-    hyphen_note = hyphen_dir / "2026-12-17_make-a-playlist-app_fQbBPa0ADvs.md"
-    hyphen_note.write_text('---\nvideo_id: "fQbBPa0ADvs"\n---\n', encoding="utf-8")
-    assert vc.find_video_note(hyphen_dir, "fQbBPa0ADvs") == hyphen_note
+    real_dir = out / "2026_12_17-10_03-real"
+    real_dir.mkdir()
+    real = real_dir / "real.md"
+    real.write_text('---\nvideo_id: "fQbBPa0ADvs"\nstatus: "complete"\n---\n', encoding="utf-8")
+    assert vc.find_video_note(out, "fQbBPa0ADvs") == real
+
+    # Title literally containing "playlist" is still a video via frontmatter
+    pl_title_dir = tmp_path / "out2" / "2026_12_17-10_04-my_playlist_app"
+    pl_title_dir.mkdir(parents=True)
+    pl_title_note = pl_title_dir / "my_playlist_app.md"
+    pl_title_note.write_text('---\nvideo_id: "fQbBPa0ADvs"\n---\n', encoding="utf-8")
+    assert vc.find_video_note(tmp_path / "out2", "fQbBPa0ADvs") == pl_title_note
 
 
-def test_find_playlist_note_verifies_pattern_and_frontmatter(tmp_path):
-    notes = tmp_path / "notes"
-    assert vc.find_playlist_note(notes, "PL1234567890") is None
-    notes.mkdir()
-    (notes / "2026-12-17_00_corrupt_playlist_demo_PL1234567890.md").write_text(
-        "---\n: bad: [yaml\n---\n", encoding="utf-8"
-    )
-    (notes / "2026-12-17_not-playlist_PL1234567890.md").write_text(
-        '---\nlist_id: "PL1234567890"\n---\n', encoding="utf-8"
-    )
-    (notes / "2026-12-17_playlist_wrong_PL1234567890.md").write_text(
-        '---\nlist_id: "PL0000000000"\n---\n', encoding="utf-8"
-    )
-    assert vc.find_playlist_note(notes, "PL1234567890") is None
-    real = notes / "2026-12-17_playlist_demo_PL1234567890.md"
-    real.write_text('---\nlist_id: "PL1234567890"\n---\n', encoding="utf-8")
-    assert vc.find_playlist_note(notes, "PL1234567890") == real
+def test_find_video_note_scopes_bundles_only_and_hidden_dirs(tmp_path, monkeypatch):
+    out = tmp_path / "output"
+    out.mkdir()
+    vid = "fQbBPa0ADvs"
+
+    # Hidden staging/backup and symlinked entries must be ignored
+    staging = out / ".2026_12_17-16_55-x.staging.0123456789abcdef0123456789abcdef"
+    staging.mkdir()
+    (staging / "x.md").write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+    backup = out / ".2026_12_17-16_55-x.backup.0123456789abcdef0123456789abcdef"
+    backup.mkdir()
+    (backup / "x.md").write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+    sym_dir = out / "2026_12_17-01_00-symdir"
+    sym_dir.mkdir()
+    (sym_dir / "symdir.md").write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+    sym_file_dir = out / "2026_12_17-01_01-symfile"
+    sym_file_dir.mkdir()
+    sym_file = sym_file_dir / "symfile.md"
+    sym_file.write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+
+    fake_symlinks = {sym_dir, sym_file}
+    real_is_symlink = Path.is_symlink
+    monkeypatch.setattr(Path, "is_symlink", lambda self: True if self in fake_symlinks else real_is_symlink(self))
+
+    assert vc.find_video_note(out, vid, scope="any") is None
+
+    # Depth-3 playlist child and legacy depth-1 flat note
+    pl_bundle = out / "2026_12_17-18_00-playlist-demo"
+    depth3_dir = pl_bundle / "2026_12_17-17_00-child"
+    depth3_dir.mkdir(parents=True)
+    depth3_bundle = depth3_dir / "child.md"
+    depth3_bundle.write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+
+    legacy_flat = out / "2026-12-17_legacy_fQbBPa0ADvs.md"
+    legacy_flat.write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+
+    assert vc.find_video_note(out, vid, scope="standalone") == legacy_flat
+    assert vc.find_video_note(out, vid, scope="any", bundles_only=True) == depth3_bundle
+    assert vc.find_video_note(pl_bundle, vid, scope="direct") == depth3_bundle
+    assert vc.find_video_note(out, vid, scope="direct") is None
+
+    # Incomplete depth-2 standalone loses to complete depth-3 under scope="any", bundles_only=True
+    depth2_dir = out / "2026_12_17-16_55-demo"
+    depth2_dir.mkdir()
+    depth2_bundle = depth2_dir / "demo.md"
+    depth2_bundle.write_text(f'---\nvideo_id: "{vid}"\nstatus: "incomplete"\n---\n', encoding="utf-8")
+    assert vc.find_video_note(out, vid, scope="standalone") == depth2_bundle
+    assert vc.find_video_note(out, vid, scope="any", bundles_only=True) == depth3_bundle
+    assert vc.find_video_note(out, vid, scope="any") == legacy_flat
+
+    # Depth-2 complete beats legacy depth-1 and depth-3
+    depth2_bundle.write_text(f'---\nvideo_id: "{vid}"\nstatus: "complete"\n---\n', encoding="utf-8")
+    assert vc.find_video_note(out, vid, scope="any") == depth2_bundle
+    assert vc.find_video_note(out, vid, scope="any", bundles_only=True) == depth2_bundle
+
+    # Predicates
+    assert vc.is_standalone_bundle_note(out, depth2_bundle) is True
+    assert vc.is_standalone_bundle_note(out, legacy_flat) is False
+    assert vc.is_standalone_bundle_note(out, depth3_bundle) is False
+    assert vc.is_standalone_bundle_note(out, staging / "x.md") is False
+    assert vc.is_standalone_bundle_note(out, sym_file) is False
+    assert vc.is_standalone_bundle_note(out, sym_dir / "symdir.md") is False
+    assert vc.is_note_inside_bundle_dir(pl_bundle, depth3_bundle) is True
+    assert vc.is_note_inside_bundle_dir(pl_bundle, depth2_bundle) is False
+    assert vc.is_note_inside_bundle_dir(pl_bundle, pl_bundle / "playlist-demo.md") is False
+
+
+def test_find_playlist_note_depth2_and_legacy_depth1(tmp_path):
+    out = tmp_path / "output"
+    assert vc.find_playlist_note(out, "PL1234567890") is None
+    out.mkdir()
+    bad_dir = out / "2026_12_17-00_00-corrupt"
+    bad_dir.mkdir()
+    (bad_dir / "corrupt.md").write_text("---\n: bad: [yaml\n---\n", encoding="utf-8")
+    vid_dir = out / "2026_12_17-01_00-both"
+    vid_dir.mkdir()
+    (vid_dir / "both.md").write_text('---\nlist_id: "PL1234567890"\nvideo_id: "fQbBPa0ADvs"\n---\n', encoding="utf-8")
+    hidden = out / ".hidden"
+    hidden.mkdir()
+    (hidden / "hidden.md").write_text('---\nlist_id: "PL1234567890"\n---\n', encoding="utf-8")
+    assert vc.find_playlist_note(out, "PL1234567890") is None
+
+    legacy = out / "2026-12-17_old_PL1234567890.md"
+    legacy.write_text('---\nlist_id: "PL1234567890"\n---\n', encoding="utf-8")
+    assert vc.find_playlist_note(out, "PL1234567890") == legacy
+
+    # Depth-2 beats legacy depth-1 even without "_playlist_" substring
+    bundle_dir = out / "2026_12_17-18_00-playlist-demo"
+    bundle_dir.mkdir()
+    bundle_note = bundle_dir / "playlist-demo.md"
+    bundle_note.write_text('---\nlist_id: "PL1234567890"\n---\n', encoding="utf-8")
+    assert vc.find_playlist_note(out, "PL1234567890") == bundle_note
 
 
 def test_slice_filename_padding():
@@ -494,3 +662,22 @@ def test_cli_parse_input_and_pythonsafepath(scripts_dir):
         env=env,
     )
     assert conflict.returncode == 2
+
+
+def test_is_standalone_bundle_note_rejects_dotdot_nul_and_symlink_grandparent(tmp_path, monkeypatch):
+    out = tmp_path / "output"
+    sub = out / "2026_12_17-16_00-demo"
+    sub.mkdir(parents=True)
+    note = sub / "demo.md"
+    note.write_text("# Demo\n", encoding="utf-8")
+
+    assert vc.is_standalone_bundle_note(out, out / "a" / ".." / "2026_12_17-16_00-demo" / "demo.md") is False
+    assert vc.is_standalone_bundle_note(out, Path(str(note) + "\x00")) is False
+
+    out_link = tmp_path / "output_link"
+    linked_note = out_link / "2026_12_17-16_00-demo" / "demo.md"
+    orig_is_symlink = Path.is_symlink
+    monkeypatch.setattr(Path, "is_symlink", lambda self: True if self == out_link else orig_is_symlink(self))
+    orig_resolve = Path.resolve
+    monkeypatch.setattr(Path, "resolve", lambda self, *a, **kw: out if self == out_link else orig_resolve(self, *a, **kw))
+    assert vc.is_standalone_bundle_note(out, linked_note) is False

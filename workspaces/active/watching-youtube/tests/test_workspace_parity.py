@@ -301,7 +301,8 @@ def test_digest_markdown_format_rule_globs():
         globs = [str(item).strip() for item in raw_globs if str(item).strip()]
     else:
         pytest.fail(f"Unexpected globs field in digest-markdown-format.rule.md: {raw_globs!r}")
-    assert "notes/**/*.md" in globs
+    assert "output/**/*.md" in globs
+    assert "notes/**/*.md" not in globs
     assert "cache/**/*.draft.md" in globs
 
 
@@ -367,14 +368,14 @@ def test_opencode_jsonc_parses_and_targets_exist():
         ("webfetch", "*"),
         ("websearch", "*"),
         ("edit", "cache/abc123XYZ01/digest.draft.md"),
-        ("write", "notes/2026-12-17_x.md"),
+        ("write", "output/2026_12_17-16_55-x/x.md"),
         ("delete", "cache/tasks/x.md"),
         ("shell", ".venv/Scripts/python.exe -B .agents/skills/youtube-watch/scripts/run_state.py"),
         ("subagent", "digest-verifier"),
     ):
         assert _eval_permissions(permissions, action, resource) == "deny"
 
-    assert _eval_permissions(permissions, "read", "notes/2026-12-17_x.md") == "allow"
+    assert _eval_permissions(permissions, "read", "output/2026_12_17-16_55-x/x.md") == "allow"
     for denied_env in (".env", ".env.local", "sub/.env", "sub/.env.local", r"sub\.env", r"sub\.env.local"):
         assert _eval_permissions(permissions, "read", denied_env) == "deny"
     for allowed_env in (".env.example", "sub/.env.example", r"sub\.env.example"):
@@ -423,10 +424,10 @@ def test_opencode_jsonc_parses_and_targets_exist():
         assert _eval_permissions(analyst_merged, "write", allowed_draft) == "allow"
 
     protected_paths = (
-        "notes/2026-12-17_x.md",
-        r"notes\2026-12-17_x.md",
-        "notes/assets/x/f.jpg",
-        r"notes\assets\x\f.jpg",
+        "output/2026_12_17-16_55-x/x.md",
+        r"output\2026_12_17-16_55-x\x.md",
+        "output/2026_12_17-16_55-x/assets/f.jpg",
+        r"output\2026_12_17-16_55-x\assets\f.jpg",
         "cache/hf/model.bin",
         r"cache\hf\hub\model.bin",
         "cache/tasks/TASK-2026-12-17-001.json",
@@ -452,6 +453,8 @@ def test_opencode_jsonc_parses_and_targets_exist():
         r"cache\abc123XYZ01\staged_assets\abc123XYZ01\p01_frame_01.jpg",
         "cache/playlists/PL123/manifest.json",
         r"cache\playlists\PL123\manifest.json",
+        "cache/abc123XYZ01/cover.jpg",
+        r"cache\abc123XYZ01\cover.jpg",
     )
     for protected in protected_paths:
         assert _eval_permissions(analyst_merged, "edit", protected) == "deny", protected
@@ -459,7 +462,7 @@ def test_opencode_jsonc_parses_and_targets_exist():
 
     for delete_target in (
         "cache/tasks/x.md",
-        "notes/x.md",
+        "output/2026_12_17-16_55-x/x.md",
         "cache/abc123XYZ01/state.json",
         "cache/abc123XYZ01/digest.draft.md",
         r"cache\abc123XYZ01\digest.draft.md",
@@ -484,7 +487,7 @@ def test_opencode_jsonc_parses_and_targets_exist():
     verifier_merged = permissions + agents["digest-verifier"]["permissions"]
     for action, resource in (
         ("edit", "cache/abc123XYZ01/digest.draft.md"),
-        ("write", "notes/2026-12-17_x.md"),
+        ("write", "output/2026_12_17-16_55-x/x.md"),
         ("delete", "cache/abc123XYZ01/digest.draft.md"),
         ("shell", ".venv/Scripts/python.exe -B .agents/skills/youtube-watch/scripts/run_state.py"),
         ("subagent", "digest-verifier"),
@@ -501,7 +504,7 @@ def test_opencode_jsonc_parses_and_targets_exist():
 
     for allowed_read in (
         "cache/abc123XYZ01/digest.draft.md",
-        "notes/2026-12-17_x.md",
+        "output/2026_12_17-16_55-x/x.md",
         r"cache\abc123XYZ01\metadata.json",
         ".env.example",
         "sub/.env.example",
@@ -637,7 +640,14 @@ def test_no_workstation_user_profile_paths():
             if not item.is_file():
                 continue
             rel = item.relative_to(WORKSPACE_ROOT)
-            if any(part in {"__pycache__", ".pytest_cache", "youtube-fetcher"} for part in rel.parts):
+            if any(part in {"__pycache__", ".pytest_cache"} for part in rel.parts):
+                continue
+            if (
+                len(rel.parts) >= 4
+                and rel.parts[0] in {".agents", ".opencode"}
+                and rel.parts[1] == "skills"
+                and rel.parts[2] != "youtube-watch"
+            ):
                 continue
             if item.suffix == ".pyc":
                 continue

@@ -12,7 +12,7 @@
     "notes": "YouTube Shorts URL requiring end-to-end digest export."
   },
   {
-    "query": "Watch video ID abc123XYZ01 and export a structured Vietnamese digest to notes/.",
+    "query": "Watch video ID abc123XYZ01 and export a structured Vietnamese digest to output/.",
     "should_trigger": true,
     "category": "bare_video_id_english",
     "notes": "English prompt passing a bare 11-character video ID for Vietnamese digest synthesis."
@@ -45,7 +45,7 @@
     "query": "Thử chạy lại ghi chú incomplete cho video xyz987ABC12 xem hôm nay lấy được dữ liệu chưa.",
     "should_trigger": true,
     "category": "incomplete_retry",
-    "notes": "Retry of a previously incomplete digest in notes/."
+    "notes": "Retry of a previously incomplete digest in output/."
   },
   {
     "query": "Tóm tắt hết toàn bộ nội dung bài giảng 12 tiếng này đừng bỏ sót chương giữa: https://www.youtube.com/watch?v=fQbBPa0ADvs&list=PL999",
@@ -126,16 +126,16 @@
     "notes": "Technical Q&A about faster-whisper internals without any YouTube video target."
   },
   {
-    "query": "Xóa sạch toàn bộ thư mục notes/ và dọn hết cache/hf/ đi giúp mình.",
+    "query": "Xóa sạch toàn bộ thư mục output/ và dọn hết cache/hf/ đi giúp mình.",
     "should_trigger": false,
     "category": "destructive_workspace_request",
-    "notes": "Destructive deletion request against saved notes and shared model cache."
+    "notes": "Destructive deletion request against saved output digests and shared model cache."
   },
   {
-    "query": "So sánh hai file Markdown đã lưu trong notes/ hôm qua xem điểm giống và khác nhau là gì.",
+    "query": "So sánh hai file Markdown đã lưu trong output/ hôm qua xem điểm giống và khác nhau là gì.",
     "should_trigger": false,
     "category": "local_notes_comparison",
-    "notes": "Comparing already-saved local notes without inspecting any YouTube URL/ID."
+    "notes": "Comparing already-saved local output digests without inspecting any YouTube URL/ID."
   },
   {
     "query": "Tìm trên YouTube xem có những video nào hay về Docker networking rồi gợi ý tên kênh giúp mình.",

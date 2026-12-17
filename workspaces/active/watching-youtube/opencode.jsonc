@@ -247,6 +247,16 @@
           "effect": "deny"
         },
         {
+          "action": "edit",
+          "resource": "cache/*/cover.*",
+          "effect": "deny"
+        },
+        {
+          "action": "write",
+          "resource": "cache/*/cover.*",
+          "effect": "deny"
+        },
+        {
           "action": "delete",
           "resource": "**",
           "effect": "deny"

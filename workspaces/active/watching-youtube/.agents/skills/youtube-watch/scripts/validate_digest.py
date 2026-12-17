@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
 import math
 from pathlib import Path
@@ -16,7 +15,7 @@ _SCRIPT_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
-from video_common import parse_video_id, split_frontmatter  # noqa: E402
+from video_common import parse_iso_datetime, parse_video_id, split_frontmatter  # noqa: E402
 
 REQUIRED_FRONTMATTER_KEYS: tuple[str, ...] = (
     "video_id",
@@ -48,7 +47,7 @@ _VALID_VERDICTS = frozenset({"WATCH", "READ_ONLY", "SKIP", "INCOMPLETE"})
 
 _VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _DURATION_RE = re.compile(r"^\d{2,}:\d{2}:\d{2}$")
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_COVER_TARGET_RE = re.compile(r"^assets/cover\.(?:jpe?g|png|webp)$", re.I)
 _FM_KEY_LINE_RE = re.compile(r"^([A-Za-z0-9_-]+)\s*:")
 _FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
 _THEMATIC_RE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
@@ -232,19 +231,18 @@ def _validate_frontmatter(
 
     generated_at = str_values.get("generated_at")
     if generated_at is not None:
-        date_ok = bool(_DATE_RE.fullmatch(generated_at))
-        if date_ok:
-            try:
-                dt.date.fromisoformat(generated_at)
-            except ValueError:
-                date_ok = False
-        if not date_ok:
+        try:
+            parse_iso_datetime(generated_at)
+        except ValueError:
             errors.append(
                 _issue(
                     "error",
                     key_lines.get("generated_at", 1),
                     "INVALID_GENERATED_AT",
-                    f"Invalid generated_at date (expected YYYY-MM-DD): {generated_at!r}",
+                    (
+                        "Invalid generated_at datetime (expected ISO-8601 with timezone offset, "
+                        f"YYYY-MM-DDTHH:MM:SS±HH:MM or Z): {generated_at!r}"
+                    ),
                 )
             )
 
@@ -385,6 +383,7 @@ def _validate_image_link(
     resolved_assets_root: Path,
     referenced_files: set[Path],
     errors: list[ValidationIssue],
+    flagged_symlink_rels: set[str] | None = None,
 ) -> None:
     target = target_raw.strip()
     unsafe_msg = _has_unsafe_asset_path(target)
@@ -395,7 +394,7 @@ def _validate_image_link(
     if valid_video_id is None:
         return
 
-    expected_prefix = f"assets/{valid_video_id}/"
+    expected_prefix = "assets/"
     if not target.startswith(expected_prefix):
         errors.append(
             _issue(
@@ -419,7 +418,16 @@ def _validate_image_link(
         )
         return
 
-    asset_file = resolved_assets_root / valid_video_id / rel_name
+    asset_file = resolved_assets_root / rel_name
+    root_is_sym = resolved_assets_root.is_symlink()
+    file_is_sym = asset_file.is_symlink()
+    if root_is_sym or file_is_sym:
+        if flagged_symlink_rels is not None and file_is_sym:
+            flagged_symlink_rels.add(rel_name)
+        errors.append(
+            _issue("error", lno, "INVALID_IMAGE_PATH", f"Referenced asset path must not be a symlink: {target!r}")
+        )
+        return
     if not asset_file.is_file():
         errors.append(
             _issue("error", lno, "MISSING_ASSET", f"Referenced asset file does not exist: {target!r}")
@@ -486,7 +494,7 @@ def _count_stripped_prose_chars(outside_lines: list[str]) -> int:
     text = "\n".join(kept)
     text = re.sub(r"!\[[^\]]*\]\([^)\n]*\)", "", text)
     text = re.sub(r"\[([^\]]*)\]\([^)\n]*\)", r"\1", text)
-    return len(text.strip())
+    return len("\n".join(ln for ln in text.split("\n") if ln.strip()))
 
 
 def _scan_body(
@@ -496,6 +504,7 @@ def _scan_body(
     resolved_assets_root: Path,
     duration_seconds: float | None,
     errors: list[ValidationIssue],
+    flagged_symlink_rels: set[str] | None = None,
 ) -> tuple[int, int, int, set[Path]]:
     """Scan body lines preserving original 1-based line numbers; return metrics and refs."""
     fence_state: tuple[str, int, int] | None = None
@@ -504,6 +513,9 @@ def _scan_body(
     h2_entries: list[tuple[int, str]] = []
     outside_lines: list[str] = []
     referenced_files: set[Path] = set()
+    first_h1_line: int | None = None
+    first_h2_line: int | None = None
+    cover_matches: list[tuple[int, str, str]] = []
     image_count = 0
     timestamp_count = 0
 
@@ -573,8 +585,12 @@ def _scan_body(
         else:
             flush_table()
 
+        if first_h1_line is None and line.startswith("# "):
+            first_h1_line = lno
         if line.startswith("## "):
             h2_entries.append((idx, line))
+            if first_h2_line is None and line == REQUIRED_HEADINGS[0]:
+                first_h2_line = lno
 
         stripped_line = _strip_inline_code_spans(line, "\x01")
         if _PLACEHOLDER_RE.search(stripped_line):
@@ -588,6 +604,8 @@ def _scan_body(
             if _is_escaped(stripped_line, img_match.start()):
                 continue
             image_count += 1
+            if _COVER_TARGET_RE.fullmatch(img_match.group(2).strip()):
+                cover_matches.append((lno, stripped_line, img_match.group(0)))
             _validate_image_link(
                 img_match.group(2),
                 lno,
@@ -595,6 +613,7 @@ def _scan_body(
                 resolved_assets_root,
                 referenced_files,
                 errors,
+                flagged_symlink_rels=flagged_symlink_rels,
             )
 
         for ts_match in _TIMESTAMP_LINK_RE.finditer(stripped_line):
@@ -614,6 +633,47 @@ def _scan_body(
     flush_table()
     if fence_state is not None:
         errors.append(_issue("error", fence_state[2], "UNCLOSED_FENCE", "Unclosed fenced code block"))
+
+    if cover_matches:
+        flagged_lines: set[int] = set()
+        for match_idx, (c_lno, c_stripped, c_full) in enumerate(cover_matches):
+            if c_lno in flagged_lines:
+                continue
+            if first_h1_line is None:
+                errors.append(
+                    _issue(
+                        "error",
+                        c_lno,
+                        "COVER_PLACEMENT",
+                        "Cover image requires an H1 ('# <title>') heading above it",
+                    )
+                )
+                flagged_lines.add(c_lno)
+                continue
+            in_header_slot = c_lno > first_h1_line and (first_h2_line is None or c_lno < first_h2_line)
+            standalone_line = c_stripped.strip() == c_full
+            blank_above = c_lno - 2 >= 0 and lines[c_lno - 2] == ""
+            blank_below = c_lno < len(lines) and lines[c_lno] == ""
+            if not (in_header_slot and standalone_line and blank_above and blank_below):
+                errors.append(
+                    _issue(
+                        "error",
+                        c_lno,
+                        "COVER_PLACEMENT",
+                        "Cover image must stand alone between the H1 heading and section 1 with 1 blank line above and below",
+                    )
+                )
+                flagged_lines.add(c_lno)
+            elif match_idx > 0:
+                errors.append(
+                    _issue(
+                        "error",
+                        c_lno,
+                        "COVER_PLACEMENT",
+                        "Duplicate cover image embed; only one cover image is allowed",
+                    )
+                )
+                flagged_lines.add(c_lno)
 
     _check_headings_and_sections(h2_entries, lines, errors)
     prose_chars = _count_stripped_prose_chars(outside_lines)
@@ -688,6 +748,7 @@ def validate_digest(
     fm_end_idx, key_lines = _find_frontmatter_end(lines)
     valid_video_id = _validate_frontmatter(norm_text, key_lines, errors)
 
+    flagged_symlink_rels: set[str] = set()
     prose_chars, image_count, timestamp_count, referenced_files = _scan_body(
         lines,
         fm_end_idx,
@@ -695,6 +756,7 @@ def validate_digest(
         resolved_assets_root,
         duration_seconds,
         errors,
+        flagged_symlink_rels=flagged_symlink_rels,
     )
 
     metrics["prose_chars"] = prose_chars
@@ -725,17 +787,38 @@ def validate_digest(
                 )
 
     if check_assets and valid_video_id is not None:
-        video_assets_dir = resolved_assets_root / valid_video_id
-        if video_assets_dir.is_dir():
-            for asset_file in sorted(p for p in video_assets_dir.rglob("*") if p.is_file()):
-                if asset_file.resolve() not in referenced_files:
-                    rel_asset = asset_file.relative_to(video_assets_dir).as_posix()
+        if resolved_assets_root.is_symlink():
+            if not any(e["code"] == "INVALID_IMAGE_PATH" and "symlink" in str(e["message"]).lower() for e in errors):
+                errors.append(
+                    _issue(
+                        "error",
+                        None,
+                        "INVALID_IMAGE_PATH",
+                        f"Assets root must not be a symlink: {resolved_assets_root}",
+                    )
+                )
+        elif resolved_assets_root.is_dir():
+            for asset_file in sorted(p for p in resolved_assets_root.rglob("*") if p.is_symlink() or p.is_file()):
+                if asset_file.is_symlink():
+                    rel_asset = asset_file.relative_to(resolved_assets_root).as_posix()
+                    if rel_asset not in flagged_symlink_rels:
+                        flagged_symlink_rels.add(rel_asset)
+                        errors.append(
+                            _issue(
+                                "error",
+                                None,
+                                "INVALID_IMAGE_PATH",
+                                f"Symlink asset is not allowed: {rel_asset}",
+                            )
+                        )
+                elif asset_file.resolve() not in referenced_files:
+                    rel_asset = asset_file.relative_to(resolved_assets_root).as_posix()
                     errors.append(
                         _issue(
                             "error",
                             None,
                             "ORPHAN_ASSET",
-                            f"Unreferenced asset file in {video_assets_dir}: {rel_asset}",
+                            f"Unreferenced asset file in {resolved_assets_root}: {rel_asset}",
                         )
                     )
 
@@ -765,7 +848,7 @@ def main(argv: list[str] | None = None) -> int:
         "--assets-root",
         type=Path,
         default=None,
-        help="Root directory holding <video_id>/ assets (defaults to <digest_dir>/assets).",
+        help="Directory holding flat bundle/staged assets (defaults to <digest_dir>/assets).",
     )
     parser.add_argument(
         "--duration-seconds",
@@ -782,7 +865,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check-assets",
         action="store_true",
-        help="Check that every file in <assets-root>/<video_id>/ is referenced in the digest.",
+        help="Check that every file in <assets-root>/ is referenced in the digest.",
     )
     parser.add_argument(
         "--format",

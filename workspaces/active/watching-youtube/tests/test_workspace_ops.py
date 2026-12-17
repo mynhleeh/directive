@@ -7,6 +7,7 @@ import subprocess
 import time
 
 import pytest
+import requests
 
 import run_state as rs
 import video_common as vc
@@ -16,7 +17,7 @@ import workspace_ops as wo
 def _make_workspace(tmp_path: Path) -> Path:
     ws = tmp_path / "ws"
     (ws / ".agents" / "skills" / "youtube-fetcher" / "scripts").mkdir(parents=True)
-    (ws / "notes").mkdir(parents=True)
+    (ws / "output").mkdir(parents=True)
     (ws / "cache").mkdir(parents=True)
     return ws
 
@@ -29,8 +30,11 @@ def _valid_video_digest(
     transcript_source: str = "manual",
     duration: str = "00:10:00",
     image_rel: str | None = None,
+    generated_at: str = "2026-12-17T16:55:08+07:00",
+    extra_s4: str = "",
 ) -> str:
     img_block = f"\n\n![Key frame]({image_rel})" if image_rel else ""
+    extra_block = f"\n\n{extra_s4}" if extra_s4 else ""
     return (
         "---\n"
         f'video_id: "{video_id}"\n'
@@ -42,7 +46,7 @@ def _valid_video_digest(
         f'transcript_source: "{transcript_source}"\n'
         f'status: "{status}"\n'
         f'verdict: "{verdict}"\n'
-        'generated_at: "2026-12-17"\n'
+        f'generated_at: "{generated_at}"\n'
         "---\n\n"
         "## 1. Phán quyết nhanh (Đáng xem hay đọc thay?)\n\n"
         "Đáng xem đoạn demo kỹ thuật.\n\n"
@@ -51,7 +55,7 @@ def _valid_video_digest(
         "## 3. Insight & bài học cốt lõi\n\n"
         f"Ý chính có dẫn chứng [00:01:00](https://youtu.be/{video_id}?t=60).{img_block}\n\n"
         "## 4. Nội dung tổng hợp theo chương / mạch chính\n\n"
-        "Tóm tắt mạch chính rõ ràng.\n\n"
+        f"Tóm tắt mạch chính rõ ràng.{extra_block}\n\n"
         "## 5. Đoạn nên mở xem trực tiếp (nếu không xem hết)\n\n"
         f"Mở đoạn [00:02:00](https://youtu.be/{video_id}?t=120).\n\n"
         "## 6. Giới hạn & điểm chưa kiểm chứng\n\n"
@@ -93,7 +97,7 @@ def _valid_playlist_digest(
         ]
         for idx, entry in enumerate(entries, start=1):
             note_rel = entry.get("note_path")
-            note_name = Path(str(note_rel)).name if note_rel else None
+            note_name = "/".join(Path(str(note_rel)).parts[-2:]) if note_rel else None
             title = str(entry.get("title") or f"Video {idx}")
             vid_cell = f"[{title}]({note_name})" if note_name else title
             verdict = str(entry.get("verdict") or "INCOMPLETE")
@@ -112,7 +116,7 @@ def _valid_playlist_digest(
         f'incomplete_videos: "{incomplete_videos}"\n'
         f'failed_videos: "{failed_videos}"\n'
         f'status: "{status}"\n'
-        'generated_at: "2026-12-17"\n'
+        'generated_at: "2026-12-17T16:55:08+07:00"\n'
         "---\n\n"
         "## 1. Tổng quan & khuyến nghị xem playlist\n\n"
         "Tổng quan nội dung playlist.\n\n"
@@ -549,6 +553,7 @@ def test_probe_video_leading_dash_isolated_env_and_atomic_write(
             cmd, 0, stdout=f"WARNING: [youtube] notice\n{payload}\n", stderr=""
         )
 
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("unexpected network")))
     monkeypatch.setattr(subprocess, "run", fake_run)
     rc, out, _ = _run_cli(ws, ["probe-video", f"--video-id={vid}"], capsys)
 
@@ -598,6 +603,7 @@ def test_probe_video_retries_and_no_retry_classes(
             cmd, 0, stdout=json.dumps({"id": vid, "title": "OK"}), stderr=""
         )
 
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("unexpected network")))
     monkeypatch.setattr(subprocess, "run", flaky_run)
     rc, out, _ = _run_cli(ws, ["probe-video", f"--video-id={vid}"], capsys)
     assert rc == 0
@@ -1256,10 +1262,11 @@ def test_validate_video_and_playlist_promote_only_on_exit_0(
     assert st["stage"] == "validated"
     assert st["last_validator_round"] == 1
 
-    # validate-playlist MUST pass notes_dir & playlist_state_path: missing child note fails!
+    # validate-playlist MUST pass output_dir & playlist_state_path: missing child note fails!
     pl_dir = ws / "cache" / "playlists" / list_id
     pl_dir.mkdir(parents=True, exist_ok=True)
-    child_note_rel = f"notes/2026-12-17_child_{vid}.md"
+    pl_bundle = "output/2026_12_17-16_55-playlist-test_playlist_title"
+    child_note_rel = f"{pl_bundle}/2026_12_17-16_55-child/child.md"
     entries = [
         {
             "index": 1,
@@ -1283,6 +1290,8 @@ def test_validate_video_and_playlist_promote_only_on_exit_0(
             "title": "Test Playlist Title",
             "channel": "Test Channel",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "test_playlist_title",
             "stage": "staged",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": entries,
@@ -1403,7 +1412,7 @@ def test_publish_video_hard_gate_rejections(
     assert _run_cli(
         ws, ["publish-video", f"--video-id={vid_w}", "--transcript-chars=500", "--duration-seconds=600"], capsys
     )[0] == 1
-    assert list((ws / "notes").glob("*.md")) == []
+    assert list((ws / "output").iterdir()) == []
 
 
 def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
@@ -1415,16 +1424,19 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
     _, task = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={list_id}"])
     task_id = str(task["task_id"])
 
-    # Create a decoy playlist file ending with _<vid>.md (P5c / Review Focus #4)
-    decoy_pl = ws / "notes" / f"2026-12-16_playlist_decoy_{vid}.md"
+    # Create a decoy playlist bundle (must be ignored by find_video_note)
+    decoy_pl = ws / "output" / "2026_12_16-10_00-playlist-decoy" / "playlist-decoy.md"
     vc.atomic_write_text(
         decoy_pl,
         _valid_playlist_digest("PL9999999999abcdef", [], status="incomplete"),
     )
 
-    # Pre-existing live assets on disk to exercise swap + rollback
-    live_assets = ws / "notes" / "assets" / vid
+    # Pre-existing live bundle on disk to exercise swap + rollback
+    bundle_name = "2026_12_17-16_55-docker_net"
+    live_bundle = ws / "output" / bundle_name
+    live_assets = live_bundle / "assets"
     live_assets.mkdir(parents=True)
+    vc.atomic_write_text(live_bundle / "docker_net.md", _valid_video_digest(vid))
     (live_assets / "old.jpg").write_bytes(b"OLD_JPEG")
 
     staged_dir = ws / "cache" / vid / "staged_assets" / vid
@@ -1434,14 +1446,14 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
     _seed_verified_video(
         ws,
         vid,
-        _valid_video_digest(vid, image_rel=f"assets/{vid}/new.jpg"),
+        _valid_video_digest(vid, image_rel="assets/new.jpg"),
         transcript_chars=500,
         duration_seconds=600,
         task_id=task_id,
         capsys=capsys,
     )
 
-    # Review Focus #5: Simulate failure on 2nd rename (.staging. -> live_assets)
+    # Simulate failure on 2nd rename (.staging. -> live_bundle)
     real_replace = os.replace
 
     def fail_on_staging_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
@@ -1457,7 +1469,7 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
             f"--video-id={vid}",
             "--transcript-chars=500",
             "--duration-seconds=600",
-            "--date=2026-12-17",
+            "--published-at=2026-12-17T16:55:00+07:00",
             "--slug=docker-net",
             f"--task-id={task_id}",
         ],
@@ -1465,7 +1477,7 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
     )
     assert rc_fail == 1
     assert (live_assets / "old.jpg").read_bytes() == b"OLD_JPEG"
-    assert not list((ws / "notes" / "assets").glob(f".{vid}.staging.*"))
+    assert not list((ws / "output").glob(f".{bundle_name}.staging.*"))
     assert (ws / "cache" / vid / "digest.draft.md").exists()
 
     # Now allow swap to succeed
@@ -1477,7 +1489,7 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
             f"--video-id={vid}",
             "--transcript-chars=500",
             "--duration-seconds=600",
-            "--date=2026-12-17",
+            "--published-at=2026-12-17T16:55:00+07:00",
             "--slug=docker-net",
             f"--task-id={task_id}",
         ],
@@ -1485,13 +1497,13 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
     )
     assert rc_ok == 0
     assert out_ok["outcome"] == "published"
-    expected_rel = f"notes/2026-12-17_docker-net_{vid}.md"
+    expected_rel = f"output/{bundle_name}/docker_net.md"
     assert out_ok["published_path"] == expected_rel
     assert (ws / expected_rel).is_file()
     assert decoy_pl.read_text(encoding="utf-8").startswith("---\nlist_id:")
     assert (live_assets / "new.jpg").read_bytes() == b"NEW_JPEG"
     assert not (live_assets / "old.jpg").exists()
-    assert not list((ws / "notes" / "assets").glob(f".{vid}.backup.*"))
+    assert not list((ws / "output").glob(f".{bundle_name}.backup.*"))
     assert not (ws / "cache" / vid / "digest.draft.md").exists()
 
     st = json.loads((ws / "cache" / vid / "state.json").read_text(encoding="utf-8"))
@@ -1499,7 +1511,7 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
     assert st["review_slice_size"] is None
     assert st["task_id"] == task_id
 
-    # Republishing with 0 staged frames removes notes/assets/<vid>/ and reuses existing filename
+    # Republishing with 0 staged frames omits assets/ and reuses existing bundle folder & filename
     (staged_dir / "new.jpg").unlink()
     _seed_verified_video(
         ws,
@@ -1517,7 +1529,7 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
             f"--video-id={vid}",
             "--transcript-chars=500",
             "--duration-seconds=600",
-            "--date=2026-12-18",
+            "--published-at=2026-12-18T09:00:00+07:00",
             "--slug=different-slug",
             f"--task-id={task_id}",
         ],
@@ -1539,6 +1551,7 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
         task_id=task_id,
         capsys=capsys,
     )
+    pl_bundle = "output/2026_12_16-10_00-playlist-pl"
     pl_dir = ws / "cache" / "playlists" / list_id
     pl_dir.mkdir(parents=True, exist_ok=True)
     vc.atomic_write_json(
@@ -1551,6 +1564,8 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
             "title": "PL",
             "channel": "CH",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "pl",
             "stage": "processing_videos",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": [
@@ -1585,15 +1600,17 @@ def test_publish_video_atomic_swap_rollback_and_playlist_collision_guard(
             f"--video-id={vid_default}",
             "--transcript-chars=500",
             "--duration-seconds=600",
-            "--date=2026-12-17",
+            "--published-at=2026-12-17T16:55:00+07:00",
             f"--task-id={task_id}",
             f"--list-id={list_id}",
         ],
         capsys,
     )
     assert rc_def == 0
-    assert out_def["published_path"] == f"notes/2026-12-17_untitled_{vid_default}.md"
+    assert out_def["published_path"] == f"{pl_bundle}/2026_12_17-16_55-untitled/untitled.md"
     pl_synced = json.loads((pl_dir / "state.json").read_text(encoding="utf-8"))
+    assert pl_synced["bundle_dir"] == pl_bundle
+    assert pl_synced["bundle_slug"] == "pl"
     assert pl_synced["entries"][0]["status"] == "complete"
     assert pl_synced["entries"][0]["refresh_blocked"] is False
 
@@ -1607,6 +1624,7 @@ def test_publish_video_incomplete_guard_and_parent_sync(
     _, task = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={list_id}"])
     task_id = str(task["task_id"])
 
+    pl_bundle = "output/2026_12_16-10_00-playlist-pl"
     pl_dir = ws / "cache" / "playlists" / list_id
     pl_dir.mkdir(parents=True, exist_ok=True)
     vc.atomic_write_json(
@@ -1619,6 +1637,8 @@ def test_publish_video_incomplete_guard_and_parent_sync(
             "title": "PL",
             "channel": "CH",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "pl",
             "stage": "processing_videos",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": [
@@ -1647,10 +1667,10 @@ def test_publish_video_incomplete_guard_and_parent_sync(
         },
     )
 
-    existing_rel = f"notes/2026-12-16_existing_{vid}.md"
+    existing_rel = f"{pl_bundle}/2026_12_16-10_01-existing/existing.md"
     existing_body = _valid_video_digest(vid, status="partial", verdict="READ_ONLY")
     vc.atomic_write_text(ws / existing_rel, existing_body)
-    live_assets = ws / "notes" / "assets" / vid
+    live_assets = (ws / existing_rel).parent / "assets"
     live_assets.mkdir(parents=True)
     (live_assets / "kept.jpg").write_bytes(b"KEPT")
 
@@ -1715,7 +1735,8 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
     _, task = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={list_id}"])
     task_id = str(task["task_id"])
 
-    child_rel = f"notes/2026-12-17_child_{vid}.md"
+    pl_bundle = "output/2026_12_17-18_00-playlist-course_pl"
+    child_rel = f"{pl_bundle}/2026_12_17-17_55-child/child.md"
     vc.atomic_write_text(ws / child_rel, _valid_video_digest(vid))
 
     pl_dir = ws / "cache" / "playlists" / list_id
@@ -1743,6 +1764,8 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
             "title": "Test Playlist Title",
             "channel": "Test Channel",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "course_pl",
             "stage": "staged",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": entries,
@@ -1786,7 +1809,7 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
         [
             "publish-playlist",
             f"--list-id={list_id}",
-            "--date=2026-12-17",
+            "--published-at=2026-12-17T18:00:00+07:00",
             "--slug=course-pl",
             f"--task-id={task_id}",
         ],
@@ -1794,7 +1817,7 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
     )
     assert rc_pub == 0
     assert out_pub["outcome"] == "published"
-    expected_pl_rel = f"notes/2026-12-17_playlist_course-pl_{list_id}.md"
+    expected_pl_rel = f"{pl_bundle}/playlist-course_pl.md"
     assert out_pub["published_path"] == expected_pl_rel
     assert (ws / expected_pl_rel).is_file()
     assert not (pl_dir / "playlist_digest.draft.md").exists()
@@ -1812,6 +1835,8 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
             "title": "Test Playlist Title",
             "channel": "Test Channel",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_bundle,
+            "bundle_slug": "course_pl",
             "stage": "staged",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": [],
@@ -1865,12 +1890,13 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
 
     # Windowed playlist (> 15 children) rejects missing slice and accepts complete slices
     list_w = "PLwin1234567890abcd"
+    pl_w_bundle = "output/2026_12_17-18_00-playlist-untitled"
     pl_w_dir = ws / "cache" / "playlists" / list_w
     pl_w_dir.mkdir(parents=True, exist_ok=True)
     w_entries: list[dict[str, object]] = []
     for idx in range(1, 17):
         cvid = f"ChildVid{idx:03d}"
-        cnote_rel = f"notes/2026-12-17_item-{idx:02d}_{cvid}.md"
+        cnote_rel = f"{pl_w_bundle}/2026_12_17-18_{idx:02d}-item_{idx:02d}/item_{idx:02d}.md"
         vc.atomic_write_text(ws / cnote_rel, _valid_video_digest(cvid))
         w_entries.append(
             {
@@ -1895,6 +1921,8 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
             "title": "Test Playlist Title",
             "channel": "Test Channel",
             "url": f"https://www.youtube.com/playlist?list={list_w}",
+            "bundle_dir": pl_w_bundle,
+            "bundle_slug": "untitled",
             "stage": "staged",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": w_entries,
@@ -1929,10 +1957,10 @@ def test_publish_playlist_gate_normal_and_incomplete_guard(
     assert _run_cli(ws, ["publish-playlist", f"--list-id={list_w}"], capsys)[0] == 1
     vc.atomic_write_text(slice2_pl, saved_s2)
     rc_w_ok, out_w_ok, _ = _run_cli(
-        ws, ["publish-playlist", f"--list-id={list_w}", "--date=2026-12-17"], capsys
+        ws, ["publish-playlist", f"--list-id={list_w}", "--published-at=2026-12-17T18:00:00+07:00"], capsys
     )
     assert rc_w_ok == 0
-    assert out_w_ok["published_path"] == f"notes/2026-12-17_playlist_untitled_{list_w}.md"
+    assert out_w_ok["published_path"] == f"{pl_w_bundle}/playlist-untitled.md"
     assert json.loads((pl_w_dir / "state.json").read_text(encoding="utf-8"))["review_slice_size"] is None
 
 
@@ -2016,7 +2044,8 @@ def test_validate_does_not_clobber_historical_round_on_round_mismatch(
     assert v_val_path.read_bytes() == orig_v_bytes
 
     # Playlist validator also guards historical validator_round_01.json on round mismatch
-    child_rel = f"notes/2026-12-17_child_{vid}.md"
+    pl_g_bundle = "output/2026_12_17-10_00-playlist-test_playlist_title"
+    child_rel = f"{pl_g_bundle}/2026_12_17-10_01-child/child.md"
     vc.atomic_write_text(ws / child_rel, _valid_video_digest(vid))
     pl_dir = ws / "cache" / "playlists" / list_id
     pl_dir.mkdir(parents=True, exist_ok=True)
@@ -2043,6 +2072,8 @@ def test_validate_does_not_clobber_historical_round_on_round_mismatch(
             "title": "Test Playlist Title",
             "channel": "Test Channel",
             "url": f"https://www.youtube.com/playlist?list={list_id}",
+            "bundle_dir": pl_g_bundle,
+            "bundle_slug": "test_playlist_title",
             "stage": "staged",
             "updated_at": "2026-12-17T10:00:00+07:00",
             "entries": entries,
@@ -2153,3 +2184,514 @@ def test_clean_video_rejects_invalid_task_id_and_md_filename_traversal(
     assert out_md_trav["status"] == "error"
     assert raw_note.read_text(encoding="utf-8") == "keep me"
     assert not (ws / "cache" / "escape.md").exists()
+
+
+# ── Cover Download, Bundle Publishing & Copy-Video-Bundle ────────────────────
+
+
+_JPG_BYTES = b"\xff\xd8\xff\xe0" + b"J" * 32
+_PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"P" * 32
+_WEBP_BYTES = b"RIFF\x20\x00\x00\x00WEBP" + b"W" * 24
+
+
+class _FakeResponse:
+    def __init__(self, status_code: int, body: bytes = b"", *, chunks: list[bytes] | None = None) -> None:
+        self.status_code = status_code
+        self._body = body
+        self._chunks = chunks if chunks is not None else ([body] if body else [])
+        self.closed = False
+
+    def iter_content(self, chunk_size: int = 65536):
+        yield from self._chunks
+
+    def close(self) -> None:
+        self.closed = True
+
+    def __enter__(self) -> "_FakeResponse":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+
+def test_fetch_cover_ranking_allowlist_circuit_breaker_and_magic_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws = _make_workspace(tmp_path)
+    vid = "fQbBPa0ADvs"
+    meta_path = ws / "cache" / vid / "metadata.json"
+
+    thumbs = [
+        {"url": "http://i.ytimg.com/vi/x/maxresdefault.jpg", "width": 1920, "height": 1080},
+        {"url": "https://evil.example/maxresdefault.jpg", "width": 1920, "height": 1080},
+        {"url": "https://i.ytimg.com/sb/x/storyboard3_L2/M0.jpg", "width": 1920, "height": 1080},
+        {"url": "https://i.ytimg.com/vi/x/default.jpg", "width": 120, "height": 90},
+        {"url": "https://i.ytimg.com/vi/x/sddefault.jpg"},
+        {"url": "https://i.ytimg.com/vi/x/hq720.jpg"},
+        {"url": "https://i.ytimg.com/vi/x/maxresdefault.jpg", "width": 1280, "height": 720},
+        {"url": "https://i.ytimg.com/vi/x/hqdefault.jpg"},
+        {"url": "https://i.ytimg.com/vi/x/mqdefault.jpg"},
+        *[
+            {"url": f"https://i.ytimg.com/vi/x/extra_{i}.jpg", "width": 100 - i, "height": 50}
+            for i in range(6)
+        ],
+    ]
+    vc.atomic_write_json(
+        meta_path,
+        {"id": vid, "thumbnails": thumbs, "thumbnail": "https://i.ytimg.com/vi/x/maxresdefault.webp"},
+    )
+
+    calls_404: list[str] = []
+    sleeps: list[float] = []
+    monkeypatch.setattr(wo.time, "sleep", sleeps.append)
+
+    def fake_get_404(url: str, **kwargs: object) -> _FakeResponse:
+        assert kwargs.get("allow_redirects") is False
+        assert kwargs.get("stream") is True
+        calls_404.append(url)
+        return _FakeResponse(404)
+
+    monkeypatch.setattr(requests, "get", fake_get_404)
+    rc, out, _ = _run_cli(ws, ["fetch-cover", f"--video-id={vid}"], capsys)
+    assert rc == 0 and out["status"] == "unavailable" and out["cover_path"] is None and out.get("warning")
+    assert len(calls_404) == wo.COVER_MAX_CANDIDATES == 8
+    assert sleeps == []
+    assert calls_404[0].endswith("/maxresdefault.jpg")
+    assert calls_404[1].endswith("/maxresdefault.webp")
+    assert calls_404.index("https://i.ytimg.com/vi/x/hq720.jpg") < calls_404.index("https://i.ytimg.com/vi/x/sddefault.jpg")
+    assert calls_404.index("https://i.ytimg.com/vi/x/sddefault.jpg") < calls_404.index("https://i.ytimg.com/vi/x/default.jpg")
+    assert all("evil.example" not in u and "/sb/" not in u and u.startswith("https://") for u in calls_404)
+
+    thumbs_cb = list(thumbs) + [{"url": "https://img.youtube.com/vi/x/default.jpg", "width": 120, "height": 90}]
+    vc.atomic_write_json(
+        meta_path,
+        {"id": vid, "thumbnails": thumbs_cb, "thumbnail": "https://i.ytimg.com/vi/x/maxresdefault.webp"},
+    )
+    calls_cb: list[str] = []
+    sleeps.clear()
+
+    def fake_get_cb(url: str, **kwargs: object) -> _FakeResponse:
+        calls_cb.append(url)
+        if url == "https://i.ytimg.com/vi/x/maxresdefault.jpg":
+            return _FakeResponse(404)
+        if "img.youtube.com" in url:
+            return _FakeResponse(200, _PNG_BYTES)
+        return _FakeResponse(503)
+
+    monkeypatch.setattr(requests, "get", fake_get_cb)
+    rc_cb, out_cb, _ = _run_cli(ws, ["fetch-cover", f"--video-id={vid}", "--stage"], capsys)
+    assert rc_cb == 0 and out_cb["cover_path"] == f"cache/{vid}/cover.png"
+    ytimg_calls = [u for u in calls_cb if "i.ytimg.com" in u]
+    assert len(ytimg_calls) == 4 and sleeps == [2, 5]
+    assert any("img.youtube.com" in u for u in calls_cb)
+    assert (ws / "cache" / vid / "cover.png").read_bytes() == _PNG_BYTES
+    assert (ws / "cache" / vid / "staged_assets" / vid / "cover.png").read_bytes() == _PNG_BYTES
+
+    vc.atomic_write_json(
+        meta_path,
+        {
+            "id": vid,
+            "thumbnails": [
+                {"url": "https://i.ytimg.com/vi/x/1.jpg", "width": 2000, "height": 2000},
+                {"url": "https://i.ytimg.com/vi/x/2.jpg", "width": 1900, "height": 1900},
+                {"url": "https://i.ytimg.com/vi/x/3.jpg", "width": 1800, "height": 1800},
+                {"url": "https://i.ytimg.com/vi/x/4.jpg", "width": 1700, "height": 1700},
+            ],
+        },
+    )
+
+    def fake_get_magic(url: str, **kwargs: object) -> _FakeResponse:
+        if url.endswith("/1.jpg"):
+            return _FakeResponse(302)
+        if url.endswith("/2.jpg"):
+            return _FakeResponse(200, b"<html>error</html>")
+        if url.endswith("/3.jpg"):
+            return _FakeResponse(200, chunks=[b"\xff\xd8\xff" + b"x" * (1024 * 1024)] * 16)
+        return _FakeResponse(200, _WEBP_BYTES)
+
+    monkeypatch.setattr(requests, "get", fake_get_magic)
+    rc_m, out_m, _ = _run_cli(ws, ["fetch-cover", f"--video-id={vid}", "--force", "--stage"], capsys)
+    assert rc_m == 0 and out_m["cover_path"] == f"cache/{vid}/cover.webp"
+    assert not (ws / "cache" / vid / "cover.png").exists()
+    assert not (ws / "cache" / vid / "staged_assets" / vid / "cover.png").exists()
+    assert (ws / "cache" / vid / "cover.webp").read_bytes() == _WEBP_BYTES
+
+    # Malformed URLs (CRLF, backslash-userinfo, userinfo, non-443 port, invalid IPv6) rejected without raising or fetching
+    bad_meta = {
+        "id": vid,
+        "thumbnails": [
+            {"url": "https://i.ytimg.com/vi/x/maxresdefault.jpg\r\nX-Test: 1", "width": 1920, "height": 1080},
+            {"url": "https://evil.example\\@i.ytimg.com/vi/x/maxresdefault.jpg", "width": 1920, "height": 1080},
+            {"url": "https://user:pass@i.ytimg.com/vi/x/maxresdefault.jpg", "width": 1920, "height": 1080},
+            {"url": "https://i.ytimg.com:8443/vi/x/maxresdefault.jpg", "width": 1920, "height": 1080},
+            {"url": "https://[bad/maxresdefault.jpg", "width": 1920, "height": 1080},
+            {"url": "https://i.ytimg.com:notaport/maxresdefault.jpg", "width": 1920, "height": 1080},
+            {"url": "https://i.ytimg.com/vi/x/ok space.jpg", "width": 1920, "height": 1080},
+        ],
+    }
+    assert wo._collect_cover_candidates(bad_meta) == []
+    assert len(wo._collect_cover_candidates({"thumbnails": [{"url": "https://i.ytimg.com:443/vi/x/maxresdefault.jpg"}]})) == 1
+
+
+def test_fetch_cover_reuse_validation_probe_nonfatal_and_stage_frame_guard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws = _make_workspace(tmp_path)
+    vid = "fQbBPa0ADvs"
+    vdir = ws / "cache" / vid
+    vdir.mkdir(parents=True)
+
+    cover_jpg = vdir / "cover.jpg"
+    cover_jpg.write_bytes(_JPG_BYTES)
+    rc_no_meta, _, _ = _run_cli(ws, ["fetch-cover", f"--video-id={vid}"], capsys)
+    assert rc_no_meta == 1
+
+    vc.atomic_write_json(vdir / "metadata.json", {"id": vid, "thumbnail": "https://i.ytimg.com/vi/x/maxresdefault.jpg"})
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("should not fetch")))
+    rc_reuse, out_reuse, _ = _run_cli(ws, ["fetch-cover", f"--video-id={vid}", "--stage"], capsys)
+    assert rc_reuse == 0 and out_reuse["cover_path"] == f"cache/{vid}/cover.jpg"
+    assert (vdir / "staged_assets" / vid / "cover.jpg").read_bytes() == _JPG_BYTES
+
+    cover_jpg.write_bytes(_PNG_BYTES)
+    assert _run_cli(ws, ["fetch-cover", f"--video-id={vid}"], capsys)[0] == 1
+
+    cover_jpg.write_bytes(_JPG_BYTES)
+    orig_is_symlink = Path.is_symlink
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "is_symlink", lambda self: True if self == cover_jpg else orig_is_symlink(self))
+        assert _run_cli(ws, ["fetch-cover", f"--video-id={vid}"], capsys)[0] == 1
+
+    orig_stat = Path.stat
+    class _BigStat:
+        def __init__(self, real):
+            self.st_size = wo.COVER_MAX_BYTES + 1
+            self.st_mode = real.st_mode
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "stat", lambda self, *a, **kw: _BigStat(orig_stat(self, *a, **kw)) if self == cover_jpg else orig_stat(self, *a, **kw))
+        assert _run_cli(ws, ["fetch-cover", f"--video-id={vid}"], capsys)[0] == 1
+
+    # Multi-dot cover.backup.jpg must NOT match _validate_cached_cover, and normcase must protect cover.JPG on Windows
+    (vdir / "cover.backup.jpg").write_bytes(b"corrupt")
+    assert wo._validate_cached_cover(vdir) == cover_jpg
+    (vdir / "cover.backup.jpg").unlink()
+    case_dir = tmp_path / "case_cov"
+    case_dir.mkdir()
+    upper_cov = case_dir / "cover.JPG"
+    upper_cov.write_bytes(_JPG_BYTES)
+    wo._remove_other_covers(case_dir, "cover.jpg")
+    assert upper_cov.is_file()
+
+    # OSError while staging cached cover returns exit 1 instead of traceback
+    with monkeypatch.context() as mp:
+        mp.setattr(wo, "_stage_cover_file", lambda *a, **kw: (_ for _ in ()).throw(PermissionError("locked")))
+        rc_stg_err, _, err_stg = _run_cli(ws, ["fetch-cover", f"--video-id={vid}", "--stage"], capsys)
+        assert rc_stg_err == 1 and "locked" in err_stg
+
+    vid2 = "-abcDEF1234"
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda cmd, **kw: subprocess.CompletedProcess(
+            cmd, 0, stdout=json.dumps({"id": vid2, "title": "T", "thumbnail": "https://i.ytimg.com/vi/y/maxresdefault.jpg"}), stderr=""
+        ),
+    )
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: _FakeResponse(404))
+    rc_p1, out_p1, _ = _run_cli(ws, ["probe-video", f"--video-id={vid2}", "--no-retry"], capsys)
+    assert rc_p1 == 0 and out_p1["cover_path"] is None and out_p1.get("cover_warning")
+    assert (ws / "cache" / vid2 / "metadata.json").is_file()
+
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: _FakeResponse(200, _JPG_BYTES))
+    rc_p2, out_p2, _ = _run_cli(ws, ["probe-video", f"--video-id={vid2}", "--no-retry"], capsys)
+    assert rc_p2 == 0 and out_p2["cover_path"] == f"cache/{vid2}/cover.jpg"
+    assert (ws / "cache" / vid2 / "staged_assets" / vid2 / "cover.jpg").is_file()
+
+    assert _run_cli(ws, ["clean-video", f"--video-id={vid2}", "--mode=refresh"], capsys)[0] == 0
+    assert not list((ws / "cache" / vid2).glob("cover.*"))
+    (ws / "cache" / vid2 / "cover.webp").write_bytes(_WEBP_BYTES)
+    assert _run_cli(ws, ["clean-video", f"--video-id={vid2}", "--mode=retranscribe"], capsys)[0] == 0
+    assert not list((ws / "cache" / vid2).glob("cover.*"))
+
+    src_f = vdir / "visuals" / "pass_01" / "f.jpg"
+    src_f.parent.mkdir(parents=True)
+    src_f.write_bytes(_JPG_BYTES)
+    for bad_name in ("cover.jpg", "cover.PNG", "COVER.webp"):
+        rc_sf, _, _ = _run_cli(ws, ["stage-frame", f"--video-id={vid}", f"--src={src_f}", f"--name={bad_name}"], capsys)
+        assert rc_sf == 2
+
+
+def test_publish_video_bundle_stamping_collision_refresh_and_permission_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws = _make_workspace(tmp_path)
+    vid1 = "VidOne12345"
+    vid2 = "VidTwo12345"
+    vid3 = "VidThr12345"
+    prose_line = 'Ví dụ: generated_at: "2026-12-17T00:00:00Z" trong nội dung.'
+    draft_text = (
+        _valid_video_digest(vid1, generated_at="2026-12-17T16:40:00+07:00", extra_s4=prose_line)
+        .replace("## 1.", "# Bài 1\n\n![Ảnh bìa video](assets/cover.jpg)\n\n## 1.", 1)
+    )
+    staged = ws / "cache" / vid1 / "staged_assets" / vid1
+    staged.mkdir(parents=True)
+    (staged / "cover.jpg").write_bytes(_JPG_BYTES)
+    _seed_verified_video(ws, vid1, draft_text, capsys=capsys)
+    _, orig_body = vc.split_frontmatter(draft_text)
+
+    rc, out, _ = _run_cli(
+        ws,
+        [
+            "publish-video",
+            f"--video-id={vid1}",
+            "--transcript-chars=1000",
+            "--duration-seconds=600",
+            "--published-at=2026-12-17T16:55:08+07:00",
+            "--slug=Bài 1",
+        ],
+        capsys,
+    )
+    assert rc == 0 and out["published_path"] == "output/2026_12_17-16_55-bai_1/bai_1.md"
+    pub_text = (ws / out["published_path"]).read_text(encoding="utf-8")
+    pub_meta, pub_body = vc.split_frontmatter(pub_text)
+    assert pub_meta["generated_at"] == "2026-12-17T16:55:08+07:00"
+    assert pub_body == orig_body
+    assert (ws / "output/2026_12_17-16_55-bai_1/assets/cover.jpg").read_bytes() == _JPG_BYTES
+
+    _seed_verified_video(ws, vid2, _valid_video_digest(vid2), capsys=capsys)
+    rc2, out2, _ = _run_cli(
+        ws,
+        ["publish-video", f"--video-id={vid2}", "--transcript-chars=1000", "--published-at=2026-12-17T16:55:12+07:00", "--slug=Bài 1"],
+        capsys,
+    )
+    assert rc2 == 0 and out2["published_path"] == f"output/2026_12_17-16_55-bai_1-{vid2}/bai_1.md"
+    assert not (ws / f"output/2026_12_17-16_55-bai_1-{vid2}/assets").exists()
+
+    (ws / f"output/2026_12_17-16_55-bai_1-{vid3}").mkdir(parents=True)
+    _seed_verified_video(ws, vid3, _valid_video_digest(vid3), capsys=capsys)
+    rc3, out3, _ = _run_cli(
+        ws,
+        ["publish-video", f"--video-id={vid3}", "--transcript-chars=1000", "--published-at=2026-12-17T16:55:59+07:00", "--slug=Bài 1"],
+        capsys,
+    )
+    assert rc3 == 0 and out3["published_path"] == f"output/2026_12_17-16_55-bai_1-{vid3}-2/bai_1.md"
+
+    _seed_verified_video(ws, vid1, draft_text, capsys=capsys)
+    real_replace = os.replace
+    def deny_staging(src, dst):
+        if ".staging." in str(src):
+            raise PermissionError("file locked")
+        real_replace(src, dst)
+    with monkeypatch.context() as mp:
+        mp.setattr(wo.os, "replace", deny_staging)
+        rc_perm, out_perm, _ = _run_cli(
+            ws, ["publish-video", f"--video-id={vid1}", "--transcript-chars=1000", "--duration-seconds=600"], capsys
+        )
+        assert rc_perm == 1 and out_perm["stage"] == "bundle_swap"
+        assert (ws / "cache" / vid1 / "digest.draft.md").is_file()
+        assert (ws / "output/2026_12_17-16_55-bai_1/assets/cover.jpg").is_file()
+        assert not list((ws / "output").glob("*.staging.*"))
+
+    # First os.replace (existing -> backup) PermissionError must also clean .staging.*
+    def deny_backup(src, dst):
+        if ".backup." in str(dst):
+            raise PermissionError("dir locked")
+        real_replace(src, dst)
+    with monkeypatch.context() as mp:
+        mp.setattr(wo.os, "replace", deny_backup)
+        rc_perm1, out_perm1, _ = _run_cli(
+            ws, ["publish-video", f"--video-id={vid1}", "--transcript-chars=1000", "--duration-seconds=600"], capsys
+        )
+        assert rc_perm1 == 1 and out_perm1["stage"] == "bundle_swap"
+        assert not list((ws / "output").glob("*.staging.*"))
+        assert (ws / "output/2026_12_17-16_55-bai_1/assets/cover.jpg").is_file()
+
+    # Symlinked output/ must be rejected on standalone publish-video
+    orig_is_sym = Path.is_symlink
+    with monkeypatch.context() as mp:
+        mp.setattr(Path, "is_symlink", lambda self: True if self == (ws / "output") else orig_is_sym(self))
+        rc_sym_out, out_sym_out, _ = _run_cli(
+            ws, ["publish-video", f"--video-id={vid1}", "--transcript-chars=1000", "--duration-seconds=600"], capsys
+        )
+        assert rc_sym_out == 1 and out_sym_out["stage"] == "bundle_swap"
+
+    vid_leg = "VidLeg12345"
+    leg_md = ws / f"output/2026-12-17_old_{vid_leg}.md"
+    vc.atomic_write_text(leg_md, _valid_video_digest(vid_leg))
+    leg_assets = ws / f"output/assets/{vid_leg}"
+    leg_assets.mkdir(parents=True)
+    (leg_assets / "f.jpg").write_bytes(b"OLD")
+    _seed_verified_video(ws, vid_leg, _valid_video_digest(vid_leg), capsys=capsys)
+    rc_l, out_l, _ = _run_cli(
+        ws, ["publish-video", f"--video-id={vid_leg}", "--transcript-chars=1000", "--published-at=2026-12-17T17:00:00+07:00", "--slug=old"], capsys
+    )
+    assert rc_l == 0 and out_l["published_path"] == "output/2026_12_17-17_00-old/old.md"
+    assert not leg_md.exists() and not leg_assets.exists()
+
+    lid = "PLscope123456"
+    pl_st = rs._default_playlist_state(lid, stage="processing_videos")
+    pl_st["title"] = "Scope PL"
+    pl_st["entries"] = [{"index": 1, "video_id": vid1, "status": "in_progress", "verdict": None, "note_path": None, "error": None, "refresh_blocked": False}]
+    vc.atomic_write_json(ws / "cache" / "playlists" / lid / "state.json", pl_st)
+    (staged / "cover.jpg").unlink()
+    _seed_verified_video(
+        ws, vid1, _valid_video_digest(vid1, status="incomplete", verdict="INCOMPLETE", transcript_source="none", duration="unknown"),
+        transcript_chars=0, duration_seconds=None, chunk_count=0, capsys=capsys,
+    )
+    rc_sc, out_sc, _ = _run_cli(
+        ws, ["publish-video", f"--video-id={vid1}", "--transcript-chars=0", f"--list-id={lid}", "--published-at=2026-12-17T17:10:00+07:00", "--slug=inc"], capsys
+    )
+    assert rc_sc == 0 and out_sc["outcome"] == "published"
+    assert out_sc["published_path"] == "output/2026_12_17-17_10-playlist-scope_pl/2026_12_17-17_10-inc/inc.md"
+
+
+def test_publish_playlist_bundle_slug_and_collision(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws = _make_workspace(tmp_path)
+    lid1 = "PLdemo1111111"
+    lid2 = "PLdemo2222222"
+    (ws / "output/2026_12_17-18_00-playlist-demo").mkdir(parents=True)
+
+    pl_dir = ws / "cache" / "playlists" / lid2
+    pl_st = rs._default_playlist_state(lid2, stage="staged")
+    pl_st["title"] = "Demo"
+    vc.atomic_write_json(pl_dir / "state.json", pl_st)
+    vc.atomic_write_text(pl_dir / "playlist_digest.draft.md", _valid_playlist_digest(lid2, [], status="incomplete"))
+    assert _run_cli(ws, ["validate-playlist", f"--list-id={lid2}", "--round=1"], capsys)[0] == 0
+    rs.record_review(ws, "playlist", lid2, "PASS", round_num=1, total_slices=1, defects=[], summary="ok")
+
+    rc, out, _ = _run_cli(
+        ws, ["publish-playlist", f"--list-id={lid2}", "--published-at=2026-12-17T18:00:00+07:00", "--slug=demo"], capsys
+    )
+    assert rc == 0 and out["published_path"] == f"output/2026_12_17-18_00-playlist-demo-{lid2}/playlist-demo.md"
+
+    vid = "ChildOne123"
+    pl1_dir = ws / "cache" / "playlists" / lid1
+    pl1_st = rs._default_playlist_state(lid1, stage="processing_videos")
+    pl1_st["title"] = "Pinned"
+    pl1_st["entries"] = [{"index": 1, "video_id": vid, "status": "in_progress", "verdict": None, "note_path": None, "error": None, "refresh_blocked": False}]
+    vc.atomic_write_json(pl1_dir / "state.json", pl1_st)
+    _seed_verified_video(ws, vid, _valid_video_digest(vid), capsys=capsys)
+    rc_c, out_c, _ = _run_cli(
+        ws, ["publish-video", f"--video-id={vid}", "--transcript-chars=1000", f"--list-id={lid1}", "--published-at=2026-12-17T18:05:00+07:00", "--slug=c1"], capsys
+    )
+    assert rc_c == 0
+    pl1_loaded = json.loads((pl1_dir / "state.json").read_text(encoding="utf-8"))
+    pl1_loaded["stage"] = "staged"
+    vc.atomic_write_json(pl1_dir / "state.json", pl1_loaded)
+    vc.atomic_write_text(pl1_dir / "playlist_digest.draft.md", _valid_playlist_digest(lid1, pl1_loaded["entries"]))
+    assert _run_cli(ws, ["validate-playlist", f"--list-id={lid1}", "--round=1"], capsys)[0] == 0
+    rs.record_review(ws, "playlist", lid1, "PASS", round_num=1, total_slices=1, defects=[], summary="ok")
+
+    rc_p, out_p, _ = _run_cli(
+        ws, ["publish-playlist", f"--list-id={lid1}", "--published-at=2026-12-17T18:06:00+07:00", "--slug=other"], capsys
+    )
+    assert rc_p == 0 and out_p["published_path"] == "output/2026_12_17-18_05-playlist-pinned/playlist-pinned.md"
+    assert (ws / out_c["published_path"]).is_file()
+
+    # Tampered bundle_slug in state.json must be rejected (no path traversal)
+    lid_bad = "PLbadSlug1234"
+    pl_bad_dir = ws / "cache" / "playlists" / lid_bad
+    pl_bad_st = rs._default_playlist_state(lid_bad, stage="expanded")
+    pl_bad_st["bundle_dir"] = "output/2026_12_17-18_10-playlist-ok"
+    pl_bad_st["bundle_slug"] = "/../../../evil"
+    vc.atomic_write_json(pl_bad_dir / "state.json", pl_bad_st)
+    with pytest.raises(ValueError, match="bundle_slug"):
+        wo._ensure_playlist_bundle_dir(ws, lid_bad, vc.parse_iso_datetime("2026-12-17T18:10:00+07:00"))
+
+
+def test_copy_video_bundle_bidirectional_idempotency_and_overwrite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import shutil as _shutil
+    ws = _make_workspace(tmp_path)
+    vid = "CopyVid1234"
+    lid = "PLcopy1234567"
+    _, task = rs.init_task(ws, [f"https://www.youtube.com/playlist?list={lid}"])
+    tid = str(task["task_id"])
+    pl_dir = ws / "cache" / "playlists" / lid
+    pl_st = rs._default_playlist_state(lid, task_id=tid, expanded_for_task=tid, stage="processing_videos")
+    pl_st["title"] = "Copy PL"
+    pl_st["entries"] = [{"index": 1, "video_id": vid, "status": "pending", "verdict": None, "note_path": None, "error": None, "refresh_blocked": False}]
+    vc.atomic_write_json(pl_dir / "state.json", pl_st)
+
+    assert _run_cli(ws, ["publish-video", f"--video-id={vid}", "--transcript-chars=100", f"--list-id={lid}"], capsys)[0] == 1
+    assert _run_cli(ws, ["publish-playlist", f"--list-id={lid}"], capsys)[0] == 1
+    assert _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", "--source=output/missing/x.md", f"--list-id={lid}"], capsys)[0] == 1
+    assert list((ws / "output").iterdir()) == []
+    assert json.loads((pl_dir / "state.json").read_text(encoding="utf-8"))["bundle_dir"] is None
+
+    src_rel = "output/2026_12_17-16_00-src_vid/src_vid.md"
+    vc.atomic_write_text(ws / src_rel, _valid_video_digest(vid, status="partial", verdict="READ_ONLY"))
+    (ws / "output/2026_12_17-16_00-src_vid/assets").mkdir(parents=True)
+    (ws / "output/2026_12_17-16_00-src_vid/assets/cover.jpg").write_bytes(_JPG_BYTES)
+    vc.atomic_write_json(ws / "cache" / vid / "state.json", rs._default_video_state(vid, stage="published", task_id="OLD"))
+    vstate_before = (ws / "cache" / vid / "state.json").read_text(encoding="utf-8")
+
+    orig_is_symlink = Path.is_symlink
+    for bad_target in (
+        ws / src_rel,
+        ws / "output/2026_12_17-16_00-src_vid/assets",
+        ws / "output/2026_12_17-16_00-src_vid/assets/cover.jpg",
+    ):
+        monkeypatch.setattr(Path, "is_symlink", lambda self, _t=bad_target: True if self == _t else orig_is_symlink(self))
+        assert _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={src_rel}", f"--list-id={lid}"], capsys)[0] == 1
+        monkeypatch.undo()
+    assert json.loads((pl_dir / "state.json").read_text(encoding="utf-8"))["bundle_dir"] is None
+
+    assert _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={src_rel}"], capsys)[0] == 1
+    flat = ws / "output/flat.md"
+    vc.atomic_write_text(flat, _valid_video_digest(vid))
+    assert _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", "--source=output/flat.md", f"--list-id={lid}"], capsys)[0] == 1
+    flat.unlink()
+    inc_src = "output/2026_12_17-16_01-inc/inc.md"
+    vc.atomic_write_text(ws / inc_src, _valid_video_digest(vid, status="incomplete", verdict="INCOMPLETE", transcript_source="none", duration="unknown"))
+    assert _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={inc_src}", f"--list-id={lid}"], capsys)[0] == 1
+    _shutil.rmtree((ws / inc_src).parent)
+
+    rc, out, _ = _run_cli(
+        ws,
+        ["copy-video-bundle", f"--video-id={vid}", f"--source={src_rel}", f"--list-id={lid}", f"--task-id={tid}", "--published-at=2026-12-17T18:00:00+07:00", "--refresh-blocked"],
+        capsys,
+    )
+    assert rc == 0
+    dst_rel = "output/2026_12_17-18_00-playlist-copy_pl/2026_12_17-16_00-src_vid/src_vid.md"
+    assert out["published_path"] == dst_rel
+    assert (ws / dst_rel).is_file() and (ws / src_rel).is_file()
+    assert (ws / "output/2026_12_17-18_00-playlist-copy_pl/2026_12_17-16_00-src_vid/assets/cover.jpg").read_bytes() == _JPG_BYTES
+    assert (ws / "cache" / vid / "state.json").read_text(encoding="utf-8") == vstate_before
+    pl_after = json.loads((pl_dir / "state.json").read_text(encoding="utf-8"))
+    assert pl_after["entries"][0]["status"] == "skipped" and pl_after["entries"][0]["refresh_blocked"] is True
+    task_after = json.loads((ws / "cache" / "tasks" / f"{tid}.json").read_text(encoding="utf-8"))
+    assert "refresh_blocked=true" in task_after["events"][-1]["detail"]
+
+    vc.atomic_write_text(ws / dst_rel, _valid_video_digest(vid, status="complete", verdict="WATCH"))
+    rc_idem, out_idem, _ = _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={src_rel}", f"--list-id={lid}"], capsys)
+    assert rc_idem == 0 and out_idem["published_path"] == dst_rel
+    assert 'status: "complete"' in (ws / dst_rel).read_text(encoding="utf-8")
+
+    rc_ow, out_ow, _ = _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={src_rel}", f"--list-id={lid}", "--overwrite"], capsys)
+    assert rc_ow == 0 and out_ow["published_path"] == dst_rel
+    assert 'status: "partial"' in (ws / dst_rel).read_text(encoding="utf-8")
+
+    vc.atomic_write_text(ws / dst_rel, _valid_video_digest(vid, status="incomplete", verdict="INCOMPLETE", transcript_source="none", duration="unknown"))
+    rc_inc_ow, _, _ = _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={src_rel}", f"--list-id={lid}"], capsys)
+    assert rc_inc_ow == 0 and 'status: "partial"' in (ws / dst_rel).read_text(encoding="utf-8")
+
+    _shutil.rmtree(ws / "output/2026_12_17-16_00-src_vid")
+    _, rev_t = rs.init_task(ws, [vid])
+    rtid = str(rev_t["task_id"])
+    rc_rev, out_rev, _ = _run_cli(ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={dst_rel}", f"--task-id={rtid}"], capsys)
+    assert rc_rev == 0 and out_rev["published_path"] == src_rel
+    rev_state = json.loads((ws / "cache" / vid / "state.json").read_text(encoding="utf-8"))
+    assert rev_state["stage"] == "skipped_existing" and rev_state["digest_status"] == "partial"
+    rev_task = json.loads((ws / "cache" / "tasks" / f"{rtid}.json").read_text(encoding="utf-8"))
+    assert rev_task["targets"][0]["status"] == "skipped"
+
+    # OSError while copying into staging dir cleans .staging.* and returns structured JSON exit 1
+    with monkeypatch.context() as mp:
+        mp.setattr(wo, "_atomic_copy_file", lambda *a, **kw: (_ for _ in ()).throw(OSError("disk full")))
+        rc_cp_err, out_cp_err, _ = _run_cli(
+            ws, ["copy-video-bundle", f"--video-id={vid}", f"--source={dst_rel}", "--overwrite"], capsys
+        )
+        assert rc_cp_err == 1 and out_cp_err["stage"] == "bundle_swap" and "disk full" in out_cp_err["error"]
+        assert not list((ws / "output").glob("*.staging.*"))

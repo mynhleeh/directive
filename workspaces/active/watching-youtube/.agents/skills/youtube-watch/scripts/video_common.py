@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -10,13 +11,29 @@ import re
 import sys
 import tempfile
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
+from typing import Literal
 from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 import yaml
 
+OUTPUT_DIR_NAME: str = "output"
+ISO_DATETIME_RE: re.Pattern[str] = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$"
+)
+_GENERATED_AT_LINE_RE: re.Pattern[str] = re.compile(r"^generated_at\s*:")
+_WINDOWS_RESERVED_NAMES: frozenset[str] = frozenset(
+    {
+        "con",
+        "prn",
+        "aux",
+        "nul",
+        *(f"com{i}" for i in range(1, 10)),
+        *(f"lpt{i}" for i in range(1, 10)),
+    }
+)
 YOUTUBE_ID_RE: re.Pattern[str] = re.compile(r"^[A-Za-z0-9_-]{11}$")
 PLAYLIST_ID_RE: re.Pattern[str] = re.compile(r"^[A-Za-z0-9_-]{10,}$")
 RESERVED_CACHE_DIRS: frozenset[str] = frozenset(
@@ -174,8 +191,10 @@ def parse_youtube_input(raw: str, expand_watch_playlist: bool = False) -> dict[s
     }
 
 
-def slugify_title(title: str | None, max_len: int = 60) -> str:
+def slugify_title(title: str | None, max_len: int = 60, sep: str = "-") -> str:
     """Convert an arbitrary title (including Vietnamese) into a safe ASCII slug."""
+    if not sep:
+        raise ValueError("sep must be non-empty")
     if not title:
         return "untitled"
 
@@ -186,13 +205,36 @@ def slugify_title(title: str | None, max_len: int = 60) -> str:
         .decode("ascii")
         .lower()
     )
-    slug = re.sub(r"[^a-z0-9]+", "-", normalized).strip("-")
+    slug = re.sub(r"[^a-z0-9]+", sep, normalized).strip(sep)
     if max_len > 0:
-        slug = slug[:max_len].rstrip("-")
+        slug = slug[:max_len].rstrip(sep)
     else:
         slug = ""
 
-    return slug or "untitled"
+    slug = slug or "untitled"
+    if slug in _WINDOWS_RESERVED_NAMES:
+        return f"{slug}{sep}1"
+    return slug
+
+
+def slugify_content_title(title: str | None, max_len: int = 60) -> str:
+    """Convert a video or playlist title into a snake_case output bundle slug."""
+    return slugify_title(title, max_len=max_len, sep="_")
+
+
+def parse_iso_datetime(raw: str) -> dt.datetime:
+    """Parse an ISO-8601 datetime with second precision and explicit UTC offset or Z."""
+    if not isinstance(raw, str) or not ISO_DATETIME_RE.fullmatch(raw):
+        raise ValueError(
+            f"Invalid ISO-8601 datetime (expected YYYY-MM-DDTHH:MM:SS±HH:MM or Z): {raw!r}"
+        )
+    try:
+        parsed = dt.datetime.fromisoformat(raw)
+    except ValueError as exc:
+        raise ValueError(f"Invalid ISO-8601 datetime {raw!r}: {exc}") from exc
+    if parsed.tzinfo is None:
+        raise ValueError(f"ISO-8601 datetime must include a timezone offset: {raw!r}")
+    return parsed
 
 
 def format_hms(seconds: float | int) -> str:
@@ -228,6 +270,44 @@ def split_frontmatter(text: str) -> tuple[dict[str, object], str]:
 
     body = "\n".join(lines[closing_idx + 1 :])
     return meta, body.lstrip("\n")
+
+
+def stamp_generated_at(text: str, iso_ts: str) -> str:
+    """Replace the single frontmatter generated_at line with iso_ts, preserving body bytes."""
+    parse_iso_datetime(iso_ts)
+    try:
+        orig_meta, orig_body = split_frontmatter(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid YAML frontmatter: {exc}") from exc
+    normalized = text.replace("\r\n", "\n")
+    lines = normalized.split("\n")
+    closing_idx: int | None = None
+    for idx in range(1, len(lines)):
+        if lines[idx] == "---":
+            closing_idx = idx
+            break
+    if closing_idx is None:
+        raise ValueError("Missing closing YAML frontmatter delimiter '---'")
+
+    matches = [idx for idx in range(1, closing_idx) if _GENERATED_AT_LINE_RE.match(lines[idx])]
+    if len(matches) != 1:
+        raise ValueError(
+            f"Expected exactly 1 'generated_at:' line in frontmatter, found {len(matches)}"
+        )
+
+    lines[matches[0]] = f'generated_at: "{iso_ts}"'
+    stamped = "\n".join(lines)
+    try:
+        new_meta, new_body = split_frontmatter(stamped)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Stamping generated_at produced invalid YAML frontmatter: {exc}") from exc
+    if new_meta.get("generated_at") != iso_ts:
+        raise ValueError("Stamped frontmatter generated_at did not parse to expected timestamp")
+    expected_meta = dict(orig_meta)
+    expected_meta["generated_at"] = iso_ts
+    if new_meta != expected_meta or new_body != orig_body:
+        raise ValueError("Stamping generated_at unexpectedly altered other frontmatter keys or body")
+    return stamped
 
 
 def atomic_write_text(path: Path, content: str) -> None:
@@ -335,48 +415,134 @@ def build_isolated_env(
     return env
 
 
-def _find_verified_note(
-    notes_dir: Path,
-    filename_matches: Callable[[str], bool],
-    frontmatter_key: str,
-    expected_value: str,
-) -> Path | None:
-    root = Path(notes_dir)
-    if not expected_value or not root.is_dir():
-        return None
+def _iter_non_hidden_dirs(parent: Path) -> Iterator[Path]:
+    if parent.is_symlink() or not parent.is_dir():
+        return
+    for entry in sorted(parent.iterdir(), key=lambda p: p.name):
+        if entry.name.startswith(".") or entry.is_symlink():
+            continue
+        if entry.is_dir():
+            yield entry
 
-    for candidate in sorted(root.iterdir()):
-        if not candidate.is_file() or not filename_matches(candidate.name):
+
+def _iter_non_hidden_md(parent: Path) -> Iterator[Path]:
+    if parent.is_symlink() or not parent.is_dir():
+        return
+    for entry in sorted(parent.iterdir(), key=lambda p: p.name):
+        if entry.name.startswith(".") or not entry.name.endswith(".md") or entry.is_symlink():
             continue
-        try:
-            meta, _ = split_frontmatter(candidate.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError):
-            continue
-        if meta.get(frontmatter_key) == expected_value:
-            return candidate
+        if entry.is_file():
+            yield entry
+
+
+def _read_matching_frontmatter(
+    candidate: Path,
+    required_key: str,
+    expected_value: str,
+    forbidden_key: str,
+) -> dict[str, object] | None:
+    try:
+        meta, _ = split_frontmatter(candidate.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError, yaml.YAMLError):
+        return None
+    if meta.get(required_key) == expected_value and forbidden_key not in meta:
+        return meta
     return None
 
 
-def find_video_note(notes_dir: Path, video_id: str) -> Path | None:
-    """Return the matching single-video note in notes_dir verified by frontmatter video_id."""
-    suffix = f"_{video_id}.md"
-    return _find_verified_note(
-        notes_dir,
-        lambda name: "_playlist_" not in name and name.endswith(suffix),
-        "video_id",
-        video_id,
-    )
+def _is_direct_bundle_note(base_dir: Path, note_path: Path) -> bool:
+    base = Path(base_dir)
+    candidate = Path(note_path)
+    if (
+        "\x00" in str(base)
+        or "\x00" in str(candidate)
+        or ".." in base.parts
+        or ".." in candidate.parts
+    ):
+        return False
+    if (
+        base.is_symlink()
+        or candidate.is_symlink()
+        or candidate.parent.is_symlink()
+        or candidate.parent.parent.is_symlink()
+    ):
+        return False
+    if (
+        not candidate.name
+        or candidate.name.startswith(".")
+        or not candidate.name.endswith(".md")
+        or not candidate.parent.name
+        or candidate.parent.name.startswith(".")
+    ):
+        return False
+    try:
+        return candidate.parent.parent.resolve(strict=False) == base.resolve(strict=False)
+    except OSError:
+        return False
 
 
-def find_playlist_note(notes_dir: Path, list_id: str) -> Path | None:
-    """Return the matching playlist note in notes_dir verified by frontmatter list_id."""
-    suffix = f"_{list_id}.md"
-    return _find_verified_note(
-        notes_dir,
-        lambda name: name.endswith(suffix) and "_playlist_" in name[: -len(suffix)],
-        "list_id",
-        list_id,
-    )
+def is_standalone_bundle_note(output_dir: Path, note_path: Path) -> bool:
+    """Return True iff note_path is a non-hidden, non-symlink depth-2 .md directly under output_dir."""
+    return _is_direct_bundle_note(output_dir, note_path)
+
+
+def is_note_inside_bundle_dir(bundle_dir: Path, note_path: Path) -> bool:
+    """Return True iff note_path is a non-hidden, non-symlink depth-2 .md directly under bundle_dir."""
+    return _is_direct_bundle_note(bundle_dir, note_path)
+
+
+def find_video_note(
+    search_dir: Path,
+    video_id: str,
+    *,
+    scope: Literal["standalone", "direct", "any"] = "standalone",
+    bundles_only: bool = False,
+) -> Path | None:
+    """Return a matching single-video note verified by frontmatter video_id (excluding list_id)."""
+    if scope not in {"standalone", "direct", "any"}:
+        raise ValueError(f"Invalid find_video_note scope: {scope!r}")
+    root = Path(search_dir)
+    if not video_id or root.is_symlink() or not root.is_dir():
+        return None
+
+    def _candidates() -> Iterator[Path]:
+        for sub in _iter_non_hidden_dirs(root):
+            yield from _iter_non_hidden_md(sub)
+        if scope in {"standalone", "any"} and not bundles_only:
+            yield from _iter_non_hidden_md(root)
+        if scope == "any":
+            for pl_sub in _iter_non_hidden_dirs(root):
+                for vid_sub in _iter_non_hidden_dirs(pl_sub):
+                    yield from _iter_non_hidden_md(vid_sub)
+
+    fallback: Path | None = None
+    for candidate in _candidates():
+        meta = _read_matching_frontmatter(candidate, "video_id", video_id, "list_id")
+        if meta is None:
+            continue
+        if scope != "any":
+            return candidate
+        if meta.get("status") in {"complete", "partial"}:
+            return candidate
+        if fallback is None:
+            fallback = candidate
+    return fallback
+
+
+def find_playlist_note(output_dir: Path, list_id: str) -> Path | None:
+    """Return a matching playlist note verified by frontmatter list_id (excluding video_id)."""
+    root = Path(output_dir)
+    if not list_id or root.is_symlink() or not root.is_dir():
+        return None
+
+    for sub in _iter_non_hidden_dirs(root):
+        for candidate in _iter_non_hidden_md(sub):
+            if _read_matching_frontmatter(candidate, "list_id", list_id, "video_id") is not None:
+                return candidate
+    for candidate in _iter_non_hidden_md(root):
+        if _read_matching_frontmatter(candidate, "list_id", list_id, "video_id") is not None:
+            return candidate
+    return None
 
 
 def slice_filename(round_num: int, slice_num: int, total_slices: int) -> str:
