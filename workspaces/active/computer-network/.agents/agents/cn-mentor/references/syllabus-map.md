@@ -1,6 +1,6 @@
 # Computer Network Syllabus Map
 
-Relative mapping between the course lecture slides (`lecture/`), the reference textbook (`book/computer networking.md`), and core exam topics. Resolve all paths relative to the workspace root.
+Relative mapping between the course lecture slides (`lecture/`), the required 8th-edition textbook (`book/computer-networking/computer networking.md`), and core exam topics. Resolve all paths relative to the workspace root.
 
 ## Chapter Alignment (`lecture/` <-> `book/`)
 
@@ -16,6 +16,7 @@ Relative mapping between the course lecture slides (`lecture/`), the reference t
 
 ## Exam Marker & Scope Conventions
 
-1. **Slide Scope Rule:** `lecture/00-intro.pdf` states that required textbook sections are identified in the slides; Chapters 7 and 8 of `book/computer networking.md` are outside the `lecture/01–06` slide set unless explicitly requested.
+1. **Slide Scope Rule:** `lecture/00-intro.pdf` states that required textbook sections are identified in the slides; Chapters 7 and 8 of `book/computer-networking/computer networking.md` are outside the `lecture/01–06` slide set unless explicitly requested.
 2. **Exam Question Markers (`❖`):** Slides prefixed with `❖` mark questions previously asked in exams; prioritize these patterns during MCQ practice.
 3. **Practice Context (`practice/`):** Contains lab instructions, socket starter code (`UDPPingerClient.py`, `UDPPingerServer.py`), calculation sheets, and packet captures (`tcp-trace.pcapng`) for hands-on reinforcement.
+4. **Edition Rule:** Per `lecture/00-intro.pdf` (page 8), the required textbook is Kurose & Ross 8th Edition (`book/computer-networking/`); exclude older 7th Edition files under `book/Kurose-7/` from default verification unless explicitly requested.

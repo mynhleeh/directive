@@ -13,10 +13,10 @@ Rank course materials into 4 workspace authority roles (distinct from external s
 
 | Tier | Workspace Role | Authority & Obligations |
 | --- | --- | --- |
-| **Tier 1: Study & Exam Scope** | `lecture/` slides (including `❖` exam-question markers) | Highest authority for what is taught and tested in exams; strictly read-only |
-| **Tier 2: Authoritative Verification** | `book/` textbook (`computer networking.md`, PDF) and primary Internet specs (IETF RFCs, IEEE 802) | Used by AI to cross-check accuracy, clarify details omitted from slides, and verify edge cases; strictly read-only |
+| **Tier 1: Study & Exam Scope** | `lecture/` slides (including `❖` exam-question markers) and official grading rubrics (including lab-brief grading criteria) | Highest authority for what is taught and tested in exams; strictly read-only |
+| **Tier 2: Authoritative Verification** | `book/computer-networking/` textbook (8th Edition `computer networking.md`, PDF; exclude older 7th Edition `book/Kurose-7/` unless explicitly requested per `lecture/00-intro.pdf`) and primary Internet specs (IETF RFCs, IEEE 802) | Used by AI to cross-check accuracy, clarify details omitted from slides, and verify edge cases; strictly read-only |
 | **Tier 3: Practice & Lab Context** | `practice/` labs, exercises, spreadsheets, and packet traces | Context for lab coaching and artifact review; read-only unless explicitly targeted |
-| **Tier 4: Output Artifacts** | User-requested study notes, summaries, or quiz exports | Writable only upon explicit user request; must remain grounded in Tiers 1 and 2 |
+| **Tier 4: Output Artifacts** | User-requested study notes, summaries, or quiz exports | Writable only after explicit path confirmation; must remain grounded in Tiers 1 and 2 |
 
 **Source Conflict Protocol:** Whenever simplified wording in `lecture/` differs from `book/` or an authoritative RFC/IEEE standard, state the `lecture/` exam expectation clearly and explain the exact `book/`/RFC truth so the learner understands both without losing exam points.
 

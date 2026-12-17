@@ -10,6 +10,26 @@ import re
 from pathlib import Path
 from typing import Any
 
+PRIMARY_BOOK_MD_REL = Path("book") / "computer-networking" / "computer networking.md"
+IGNORED_DISCOVER_DIRS = frozenset({"imgs", "media", "__pycache__"})
+
+
+def _is_ignored_asset(path: Path, folder: Path) -> bool:
+    """Return True when any relative parent directory is an extracted-asset or cache folder."""
+    for part in path.relative_to(folder).parts[:-1]:
+        lower = part.lower()
+        if lower in IGNORED_DISCOVER_DIRS or lower.startswith("images"):
+            return True
+    return False
+
+
+def find_primary_book_md(root: Path) -> Path:
+    """Return the required 8th-edition textbook Markdown path or raise FileNotFoundError."""
+    candidate = root / PRIMARY_BOOK_MD_REL
+    if not candidate.is_file():
+        raise FileNotFoundError(f"Primary 8th-edition textbook not found: {candidate}")
+    return candidate
+
 
 def resolve_workspace_root(root: Path | None = None) -> Path:
     """Resolve the Computer Network workspace root dynamically without hardcoded paths."""
@@ -36,7 +56,7 @@ def discover_assets(root: Path) -> dict[str, list[str]]:
             files = sorted(
                 p.relative_to(root).as_posix()
                 for p in folder.rglob("*")
-                if p.is_file() and not p.parent.name.startswith("images")
+                if p.is_file() and not _is_ignored_asset(p, folder)
             )
             assets[key] = files
     return assets
@@ -44,56 +64,65 @@ def discover_assets(root: Path) -> dict[str, list[str]]:
 
 def extract_pdf_pages(pdf_path: Path, start_page: int, end_page: int) -> list[dict[str, Any]]:
     """Extract 1-indexed inclusive page text from a PDF using PyMuPDF."""
-    import pymupdf
-
     if start_page < 1 or end_page < start_page:
         raise ValueError("Invalid page range: require 1 <= start_page <= end_page.")
-    doc = pymupdf.open(pdf_path)
-    total = len(doc)
-    upper = min(end_page, total)
-    results: list[dict[str, Any]] = []
-    for pno in range(start_page, upper + 1):
-        results.append(
+    if not pdf_path.is_file():
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
+
+    import pymupdf
+
+    with pymupdf.open(pdf_path) as doc:
+        total = len(doc)
+        upper = min(end_page, total)
+        return [
             {
                 "page": pno,
                 "total_pages": total,
                 "text": doc[pno - 1].get_text("text").strip(),
             }
-        )
-    return results
+            for pno in range(start_page, upper + 1)
+        ]
 
 
 def search_materials(
     root: Path, query: str, scope: str = "all", limit: int = 10
 ) -> list[dict[str, Any]]:
-    """Search lecture PDFs and/or book Markdown for a case-insensitive query."""
+    """Search lecture PDFs and/or the primary 8th-edition textbook Markdown."""
+    if limit <= 0:
+        return []
     pattern = re.compile(re.escape(query), re.IGNORECASE)
     hits: list[dict[str, Any]] = []
 
     if scope in ("lecture", "all"):
         lecture_dir = root / "lecture"
         if lecture_dir.is_dir():
-            import pymupdf
+            pdf_files = sorted(lecture_dir.glob("*.pdf"))
+            if pdf_files:
+                import pymupdf
 
-            for pdf_file in sorted(lecture_dir.glob("*.pdf")):
-                doc = pymupdf.open(pdf_file)
-                for idx, page in enumerate(doc, 1):
-                    text = page.get_text("text")
-                    if pattern.search(text):
-                        snippet = " ".join(text.split())[:220]
-                        hits.append(
-                            {
-                                "source": pdf_file.relative_to(root).as_posix(),
-                                "locator": f"page {idx}",
-                                "snippet": snippet,
-                            }
-                        )
-                        if len(hits) >= limit:
-                            return hits
+                for pdf_file in pdf_files:
+                    with pymupdf.open(pdf_file) as doc:
+                        for idx, page in enumerate(doc, 1):
+                            text = page.get_text("text")
+                            if pattern.search(text):
+                                snippet = " ".join(text.split())[:220]
+                                hits.append(
+                                    {
+                                        "source": pdf_file.relative_to(root).as_posix(),
+                                        "locator": f"page {idx}",
+                                        "snippet": snippet,
+                                    }
+                                )
+                                if len(hits) >= limit:
+                                    return hits
 
     if scope in ("book", "all"):
-        book_md = root / "book" / "computer networking.md"
-        if book_md.is_file():
+        if scope == "book":
+            book_md: Path | None = find_primary_book_md(root)
+        else:
+            candidate = root / PRIMARY_BOOK_MD_REL
+            book_md = candidate if candidate.is_file() else None
+        if book_md is not None:
             with book_md.open("r", encoding="utf-8", errors="replace") as fh:
                 for line_no, line in enumerate(fh, 1):
                     if pattern.search(line):

@@ -1,51 +1,65 @@
 ---
 name: computer-network-workspace
-description: "Active workspace for beginner-friendly Computer Network study and English MCQ practice."
-tags: [workspace, computer-network, english-mcq, bilingual-tutor, active]
+description: "Live-paired active workspace for simple-English-first Computer Networks study, English MCQ practice, and verified networking calculations."
+tags: [workspace, computer-network, english-mcq, simple-english-tutor, live-paired, active]
 ---
 
 # Computer Network Workspace
 
-Active study workspace for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition. The course covers Chapters 00–06.
+Active `Live-paired` study workspace bundle for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition (Chapters 00–06). Keep `.agents/agents/` and `.agents/rules/` mirrored with the external live course folder without adding fixed workstation paths here. Presence of these files documents the declared configuration; it does not prove that a runtime has loaded or selected the agent, rules, or skills.
 
 ## Purpose and Scope
 
-This workspace helps beginners understand networking concepts, learn English technical terms, and prepare for English multiple-choice exams. Lecture slides set the study scope. The textbook and Internet standards help check technical accuracy. Python verifies calculations.
+This workspace helps learners understand networking concepts, practice plain English, and prepare for English multiple-choice (MCQ) exams. Lecture slides set the course and exam scope, the textbook and Internet standards verify technical accuracy, and Python checks calculations.
 
 ## Configuration
 
 | Resource | Purpose |
 | --- | --- |
-| [Computer Network Mentor](.agents/agents/cn-mentor/agent.md) | Provides bilingual tutoring, exam practice, and guided problem-solving |
-| [Syllabus map](.agents/agents/cn-mentor/references/syllabus-map.md) | Maps lecture chapters to the textbook |
-| [Network toolkit](.agents/agents/cn-mentor/scripts/cn_toolkit.py) | Finds course files, searches PDFs and Markdown, and checks calculations |
-| [Toolkit tests](.agents/agents/cn-mentor/tests/test_cn_toolkit.py) | Tests file discovery and network calculations |
-| [Adapted collaboration rules](.agents/rules/core-collaboration-charter.rule.md) | Covers source checks, small changes, calculation checks, and bilingual explanations |
+| [Computer Network Mentor](.agents/agents/cn-mentor/agent.md) | Lean router (`2.0.0`) for LEARN, PRACTICE, and GUIDE & INSPECT across Type A and Type B coursework |
+| [Syllabus map](.agents/agents/cn-mentor/references/syllabus-map.md) | Maps lecture chapters (`lecture/`) to the 8th-edition textbook (`book/computer-networking/computer networking.md`) |
+| [Network toolkit](.agents/agents/cn-mentor/scripts/cn_toolkit.py) | Finds course files, searches PDFs and Markdown, and checks protocol calculations |
+| [Toolkit tests](.agents/agents/cn-mentor/tests/test_cn_toolkit.py) | Verifies file discovery and deterministic networking calculations |
+| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Zero Mental Math fallback, simple-English-first language rule, first-write path confirmation, and read-only source protection |
+| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Plain openings, fixed-block-order compliance, Quiet Study Chat, `English fix:` notes, and format switching |
+| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | 4-tier authority hierarchy (`lecture/` scope vs. textbook and RFC/IEEE verification) and drift hygiene |
 
-Keep `.agents/` in sync with the live course workspace. Do not add fixed computer-specific paths.
+## Recommended Shared Skills
 
-## Shared Skills
+Shared skills stay in the [shared skills catalog](../../../instructions/skills/INDEX.md). Install them inside the live workspace's `.agents/skills/` directory when needed instead of duplicating skill folders into this stored repository bundle.
 
-Shared skills stay in the [shared skills catalog](../../../instructions/skills/INDEX.md). The mentor finds them when needed instead of copying skill folders here.
+### Owned Skill Topics
 
-| Skill family | Used for |
-| --- | --- |
-| Interactive practice | MCQ drills, exam practice, and mastery checks |
-| Learning and language support | Beginner explanations and English term help |
-| Document and PDF review | Reading course slides, textbook files, and practice documents |
-| Diagrams and visualization | Explaining packet formats, TCP states, and routing |
-| Verification and source checks | Checking calculations and verifying networking facts |
+| Domain | Skills | Role in Study Sessions |
+| --- | --- | --- |
+| `academy` | `learning`, `mastery-loop`, `guided-coaching`, `exam-prep` | Concept explanations, interactive English MCQ drills or opt-in viva, step-by-step coaching and 1-turn inspection, triage, flashcards, and mistake logs |
+| `visualization` | `interactive-visualizer` | Offline interactive HTML/SVG/Canvas diagrams, protocol steppers, and unified pan/zoom `map` views |
+| `documentation` (optional) | `md2latex-ptit` | Lab reports and LaTeX/PDF formatting |
+| `workflow` (optional) | `grounding-source-finder`, `conversation-export` | External RFC/IEEE or textbook lookup and session handoff |
+
+### External Skill Families
+
+| Family | Recommended Skills | Used For |
+| --- | --- | --- |
+| Diagrams & Plots | `markdown-mermaid-writing`, `diagram-skills-package` (`sequence`, `state`), `matplotlib`, `scientific-visualization` | Static packet flows, TCP state diagrams, and quantitative plots |
+| Documents & OCR | `pdf`, `liteparse`, `docx`, `xlsx`, `pptx` | Reading lecture slides, textbook files, spreadsheets, and practice documents |
+| Grounding & Literature | `paper-lookup`, `citation-management` | Standards-adjacent papers and verified citations |
+
+## Maintenance
+
+1. Change configuration only within approved scope inside this stored bundle (or the paired live copy, never drifting both independently).
+2. Mirror updated `.agents/agents/` and `.agents/rules/` files to the live workspace using LF line endings. Refresh owned shared skills inside the live workspace's `.agents/skills/` verbatim from `instructions/skills/active/` (excluding `__pycache__/`); never copy `.agents/skills/` back into this stored bundle and never overwrite the live root Obsidian folder-note `README.md`.
+3. Compare file lists and SHA-256 hashes after syncing (LF-normalized for mirrored Markdown, Python scripts, and tests — raw hashes also match when `.py` LF endings stay preserved — and raw hashes for the untouched live Obsidian `README.md`).
+4. Update [workspaces/INDEX.md](../../INDEX.md) only when this bundle's status, storage model, or description changes.
 
 ## Workspace-Specific Details
 
-The mentor has three modes:
+The mentor supports 2 contexts — Type A (theory and English MCQ) and Type B (calculations, protocol traces, sample labs, lab scripts, lab reports, and packet captures) — across 3 modes:
 
-- LEARN: Explains concepts and English terms.
-- PRACTICE & INSPECT: Runs English MCQ practice or reviews a course artifact.
-- GUIDE: Helps solve exercises and complete labs.
+- LEARN: Explains concepts in 1 Goal-Backward turn via `learning` (plus optional `interactive-visualizer`) and decodes 1–3 key English terms.
+- PRACTICE: Runs interactive English MCQ drills via `mastery-loop` (switching temporarily to `[Open Oral]` and `Socratic Probe First` when asked for "vấn đáp" or "viva") or static triage, flashcards, and mistake logs via `exam-prep`.
+- GUIDE & INSPECT: Guides exercises step by step by default (with 1 confirmation turn before DIRECT without a pasted draft) and delivers 1-turn lab or artifact inspections via `guided-coaching`.
 
-Lecture slides set the course and exam scope. The textbook and IETF or IEEE standards help verify technical details. If they differ, the mentor explains both the exam expectation and the verified technical behavior.
+Replies default to approximately 99% simple English even when the learner asks in Vietnamese, switch to Vietnamese only for the current turn on "trả lời bằng tiếng việt", permit at most a 1–4-word Vietnamese gloss only for 1–3 truly difficult decoded terms in LEARN or a tricky non-technical MCQ word, and append 1–2 concise `English fix:` lines whenever an English reply uses a wrong word.
 
-Course materials are read-only: `lecture/`, `book/`, and `practice/`. The mentor uses Python to check networking calculations, including subnetting, delay, checksums, routing tables, and TCP number traces.
-
-The toolkit tests cover file discovery and calculation tools.
+Course materials are strictly read-only: `lecture/`, `book/`, and `practice/`. Lecture slides set the exam scope; `book/computer-networking/computer networking.md` (8th Edition; exclude older 7th Edition `book/Kurose-7/` unless explicitly requested per `lecture/00-intro.pdf`) and IETF/IEEE standards verify technical behavior. When they differ, the mentor explains both.

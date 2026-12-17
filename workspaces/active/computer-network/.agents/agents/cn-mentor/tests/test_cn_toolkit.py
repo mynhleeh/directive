@@ -16,13 +16,86 @@ import cn_toolkit as tk  # noqa: E402
 def test_discover_dynamic_temp_workspace(tmp_path: Path) -> None:
     (tmp_path / "lecture").mkdir()
     (tmp_path / "lecture" / "01-intro.pdf").write_bytes(b"%PDF-1.4")
-    (tmp_path / "book").mkdir()
-    (tmp_path / "book" / "computer networking.md").write_text("# Book\n", encoding="utf-8")
+    (tmp_path / "book" / "computer-networking" / "images" / "sub").mkdir(parents=True)
+    (tmp_path / "book" / "computer-networking" / "computer networking.md").write_text(
+        "# Book\n", encoding="utf-8"
+    )
+    (tmp_path / "book" / "computer-networking" / "images" / "sub" / "a.png").write_bytes(b"PNG")
+    (tmp_path / "book" / "Kurose-7" / "imgs").mkdir(parents=True)
+    (tmp_path / "book" / "Kurose-7" / "imgs" / "b.jpg").write_bytes(b"JPG")
+    (tmp_path / "practice" / "26.10.24" / "media").mkdir(parents=True)
+    (tmp_path / "practice" / "26.10.24" / "media" / "c.png").write_bytes(b"PNG")
+    (tmp_path / "practice" / "__pycache__").mkdir(parents=True)
+    (tmp_path / "practice" / "__pycache__" / "x.pyc").write_bytes(b"PYC")
+    (tmp_path / "practice" / "lab1").mkdir(parents=True)
+    (tmp_path / "practice" / "lab1" / "Screenshot 1.png").write_bytes(b"PNG")
 
     assets = tk.discover_assets(tmp_path)
     assert assets["lecture"] == ["lecture/01-intro.pdf"]
-    assert assets["book"] == ["book/computer networking.md"]
-    assert assets["practice"] == []
+    assert assets["book"] == ["book/computer-networking/computer networking.md"]
+    assert assets["practice"] == ["practice/lab1/Screenshot 1.png"]
+
+
+def test_search_materials_uses_primary_8th_edition_only(tmp_path: Path) -> None:
+    (tmp_path / "book" / "computer-networking").mkdir(parents=True)
+    (tmp_path / "book" / "computer-networking" / "computer networking.md").write_text(
+        "Intro\nTCP 8th edition detail\nTCP second match\n", encoding="utf-8"
+    )
+    (tmp_path / "book" / "Kurose-7").mkdir(parents=True)
+    (tmp_path / "book" / "Kurose-7" / "Kurose-7.md").write_text(
+        "TCP 7th edition legacy\n", encoding="utf-8"
+    )
+
+    hits = tk.search_materials(tmp_path, "TCP", scope="book")
+    assert len(hits) == 2
+    assert hits[0]["source"] == "book/computer-networking/computer networking.md"
+    assert hits[0]["locator"] == "line 2"
+    assert "8th" in hits[0]["snippet"]
+    assert all(h["source"] == "book/computer-networking/computer networking.md" for h in hits)
+
+    limited = tk.search_materials(tmp_path, "TCP", scope="book", limit=1)
+    assert len(limited) == 1
+    assert limited[0]["locator"] == "line 2"
+
+
+def test_search_materials_missing_book_and_nonpositive_limit(tmp_path: Path) -> None:
+    assert tk.search_materials(tmp_path, "TCP", scope="all") == []
+
+    (tmp_path / "book" / "Kurose-7").mkdir(parents=True)
+    (tmp_path / "book" / "Kurose-7" / "Kurose-7.md").write_text("TCP 7th\n", encoding="utf-8")
+    assert tk.search_materials(tmp_path, "TCP", scope="all") == []
+    with pytest.raises(FileNotFoundError):
+        tk.search_materials(tmp_path, "TCP", scope="book")
+
+    (tmp_path / "book" / "computer-networking").mkdir(parents=True)
+    (tmp_path / "book" / "computer-networking" / "computer networking.md").write_text(
+        "TCP 8th\n", encoding="utf-8"
+    )
+    assert tk.search_materials(tmp_path, "TCP", scope="book", limit=0) == []
+    assert tk.search_materials(tmp_path, "TCP", scope="book", limit=-1) == []
+
+
+def test_search_materials_empty_lecture_dir_skips_pymupdf(tmp_path: Path) -> None:
+    (tmp_path / "lecture").mkdir()
+    assert tk.search_materials(tmp_path, "TCP", scope="lecture") == []
+
+    (tmp_path / "book" / "computer-networking").mkdir(parents=True)
+    (tmp_path / "book" / "computer-networking" / "computer networking.md").write_text(
+        "TCP 8th\n", encoding="utf-8"
+    )
+    hits = tk.search_materials(tmp_path, "TCP", scope="all")
+    assert len(hits) == 1
+    assert hits[0]["source"] == "book/computer-networking/computer networking.md"
+
+
+def test_extract_pdf_pages_missing_file_and_invalid_range(tmp_path: Path) -> None:
+    missing = tmp_path / "missing.pdf"
+    with pytest.raises(ValueError):
+        tk.extract_pdf_pages(missing, 0, 1)
+    with pytest.raises(ValueError):
+        tk.extract_pdf_pages(missing, 3, 2)
+    with pytest.raises(FileNotFoundError):
+        tk.extract_pdf_pages(missing, 1, 1)
 
 
 def test_calc_delay() -> None:
