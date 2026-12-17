@@ -2,7 +2,7 @@
 name: interactive-visualizer
 domain: visualization
 description: "Use when a user needs an offline interactive HTML/SVG/Canvas visualizer, concept explorer, step-by-step simulator, or pan/zoom system map for architecture, algorithms, protocols, research, or coursework. Triggers on 'trực quan hóa', 'mô phỏng tương tác', 'sơ đồ tương tác', 'interactive visualizer', 'interactive map', 'pan/zoom graph', or 'algorithm stepper'. Do not use for static diagrams, charts, slide decks, raster AI art, text outlines, or product web UIs."
-version: 3.0.1
+version: 3.1.0
 tags:
   - visualization
   - simulation
@@ -31,9 +31,10 @@ Activate **only** when interactive node inspection, step-by-step state progressi
 - Presentation slide decks, generative canvas artwork, or text-only structured concept outlines.
 - Product landing pages, multi-page SaaS web apps, or external-CDN wrappers.
 
-## 2. Host Non-Spoil Lock
+## 2. Content Boundaries (Non-Spoil & Self-Contained Copy)
 
-When invoked inside an active step-by-step guided tutoring session, practice quiz, or withheld-key mock exam, omit unrevealed final answers, hidden grading keys, and locked future steps from inspector text, step banners, tooltips, and embedded JS literals until the host allows reveal.
+- **Host Non-Spoil Lock:** When invoked inside an active step-by-step guided tutoring session, practice quiz, or withheld-key mock exam, omit unrevealed final answers, hidden grading keys, and locked future steps from inspector text, step banners, tooltips, and embedded JS literals until the host allows reveal.
+- **Self-Contained Copy:** Unless the user explicitly asks for source citations, write all visible copy (titles, subtitles, labels, SVG text, `aria-label`, and inspector notes) so the visualizer stands on its own without internal source-document locators such as slide or page numbers, book or section pointers, embedded Q&A box labels, printed-key notes, or speaker remarks. When folding in clarifications or comparing simplified conventions against formal standards or exact mechanics, keep every real fact, label each side by semantic role rather than source document, and retain official standard names (such as ISO/IEC, IEEE, or RFC identifiers).
 
 ## 3. Default Layout Contract & Opt-In Predicates
 
