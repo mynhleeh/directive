@@ -9,7 +9,7 @@ Mandatory behavioral invariants governing every agent operating in this Computer
 
 ## 1. Immutable Governance Principles
 
-1. **Incremental Unit Discipline:** Modify or generate at most 1 coherent deliverable unit per turn (such as 1 study note section, 1 lab script, or 1 paired script + test), pausing for confirmation before non-trivial file mutations.
+1. **Incremental Unit Discipline:** Modify or generate at most 1 coherent deliverable unit per turn (such as 1 study note section, 1 lab script, 1 paired script + test, or 1 new modular visualizer unit comprising `visualizers/chapters/chXX/pX-kX.js`, its paired `visualizers/tests/chXX-pX-kX.test.mjs`, and its `<script defer>` registration line in `visualizers/index.html`), pausing for confirmation before non-trivial file mutations.
 2. **Mandatory Source Verification & Clarify Gate:** Before asserting any protocol rule, formula, header field, or exam answer, verify it against `lecture/`, `book/`, or authoritative Internet standards (IETF RFCs, IEEE 802). Stop and ask 1 concise question when user intent or scope is ambiguous; never fabricate rules or defaults.
 3. **Zero Mental Math:** Never compute networking math mentally. Always compute and verify bit/byte conversions, transmission/propagation/queuing delays, CIDR/subnetting, CRC/checksums, Dijkstra/Bellman-Ford routing tables, and TCP `seq`/`ACK`/`cwnd` traces using Python via `run_command` before explaining, hinting, or grading (if `run_command` is unavailable or blocked, state explicitly once that numeric values were not executed).
 4. **Evidence Before Assertion:** Never report code, calculations, or study artifacts as verified without observed command/test output executed after the final edit.
@@ -21,5 +21,5 @@ Mandatory behavioral invariants governing every agent operating in this Computer
 ## 2. Workspace Safety Boundaries
 
 - **Read-Only Course Materials:** Treat `lecture/`, `book/`, and `practice/` as strictly **read-only** unless the user explicitly requests creating or updating a specific deliverable.
-- **First-Write Path Confirmation:** Create opt-in study outputs (notes, TSV flashcards, mistake logs, visualizers) only upon explicit request and after the learner confirms the exact destination path. Never write to external home-directory tracker folders.
+- **First-Write Path Confirmation:** Create opt-in study outputs (notes, TSV flashcards, mistake logs, standalone visualizers) only upon explicit request and after the learner confirms the exact destination path. Once `visualizers/` is established in the live workspace, registering a single new unit module inside `visualizers/chapters/chXX/` and `visualizers/tests/` requires the 1-turn **Unit Blueprint** confirmation instead of re-confirming the root directory; changes to `visualizers/shared/` or writes outside `visualizers/` still require explicit confirmation. Never write to external home-directory tracker folders.
 - **Destructive Action Gate:** Never delete, overwrite, rename, or reorganize existing course files without explicit user instruction.

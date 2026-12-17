@@ -20,3 +20,21 @@ Relative mapping between the course lecture slides (`lecture/`), the required 8t
 2. **Exam Question Markers (`❖`):** Slides prefixed with `❖` mark questions previously asked in exams; prioritize these patterns during MCQ practice.
 3. **Practice Context (`practice/`):** Contains lab instructions, socket starter code (`UDPPingerClient.py`, `UDPPingerServer.py`), calculation sheets, and packet captures (`tcp-trace.pcapng`) for hands-on reinforcement.
 4. **Edition Rule:** Per `lecture/00-intro.pdf` (page 8), the required textbook is Kurose & Ross 8th Edition (`book/computer-networking/`); exclude older 7th Edition files under `book/Kurose-7/` from default verification unless explicitly requested.
+
+## Unit Breakdown Registry
+
+Confirmed chapter decompositions use the identifier format `C<chapter> P<part>-K<unit>` (for example, `C1 P1-K1`), mapping to lowercase slug `c<chapter>-p<part>-k<unit>` and module path `visualizers/chapters/ch<0-padded-chapter>/p<part>-k<unit>.js` (for example, `visualizers/chapters/ch01/p1-k1.js`). Append new chapter tables only after running DECOMPOSE and confirming boundaries with the learner. When updating this file inside the live course workspace, note that the stored repository copy needs mirror sync back to retain `Live-paired` parity.
+
+### Chapter 1 (`lecture/01-computer_networks_and_the_internet.pdf`, 71 pages, 0 `❖` markers)
+
+| Unit ID | Slides (Unique) | Focus | Core Topics | Visualizer Module |
+| --- | --- | --- | --- | --- |
+| `C1 P1-K1` | 3–9 (5) | Concept | End vs. intermediate systems, ISPs, P2P vs. broadcast (bus/star), circuit vs. packet switching, TDM/FDM | `visualizers/chapters/ch01/p1-k1.js` |
+| `C1 P1-K2` | 10–22 (10) | Concept | LAN/MAN/WAN, stub/access/core, Tier 1–3 ISPs, guided/unguided media, UTP Cat 3–8, fiber, spectrum, Ex. 1A | Planned |
+| `C1 P1-K3` | 23–31 (8) | Concept | Enterprise Ethernet, Wi-Fi (IEEE 802.11), DSL/DSLAM, Cable/HFC, FTTH/PON (OLT, splitter, ONU), 2G/3G/4G LTE | Planned |
+| `C1 P2-K1` | 32–40 (7) | Quantitative | Bottleneck throughput, packet loss, 4 delays (`L/R`, `d/s`), CBR circuit delay, 200 vs. 250 m/us speeds, Ex. 1B | Planned |
+| `C1 P2-K2` | 41–48 (6) | Concept | Protocol definition, API vs. protocol, 7-layer ISO/OSI model, SAP/SDU/PDU vertical vs. peer exchange | Planned |
+| `C1 P2-K3` | 49–54 (5) | Concept | 5-layer TCP/IP (8th edition vs. RFC 1122 4 layers), OSI vs. TCP/IP, encapsulation, unit names, apps preview | Planned |
+| `C1 P3-K1` | 55–59 (5) | Concept | CIA triad, malware (virus, worm, Trojan, spyware), DoS/attacks, DDoS (TFN, Trinoo, Stacheldraht) | Planned |
+| `C1 P3-K2` | 60–63 (4) | Concept | Internet milestones (1961–2007), IP address vs. DNS name, IETF, RFC, Ch. 1 summary | Planned |
+| `C1 P3-K3` | 64–71 (8) | Lab & Terms | Lab 1 (`ipconfig`, `ifconfig`, `ping`, `tracert`, Wireshark, Npcap, TLS/QUIC hints), Ch. 2 pointer, acronyms | Planned |

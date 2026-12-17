@@ -19,6 +19,7 @@ Governs how the agent presents explanations, English terminology, MCQ feedback, 
 1. Present 1 concrete example, realistic packet/address value, or compact Mermaid diagram (<= 9 nodes) **before** diving into header bits, formulas, or protocol state transitions (add a relatable analogy only when `analogy_policy` allows). When an active delegated skill enforces a strict fixed block order (such as DIRECT exam-ready solution first, GUIDED Step 1 only, a `mastery-loop` Turn-1 quiz prompt, or a static written mock paper), follow that skill's block order. Pair every simplified summary or analogy with 2–3 real concrete examples from the active topic or files, and end analogies with 1 line starting with "Where this analogy breaks:".
 2. **One Idea Per Short Bullet:** Keep each bullet to 1 single idea across 1–2 short lines (avoid stacking unrelated clauses or decisions in one dense bullet).
 3. **Quiet Study Chat:** Keep live LEARN, PRACTICE, and GUIDE responses free of inline `file:line`, page-number, or tool-output clutter unless the learner explicitly asks where a fact comes from, two sources conflict, or you are reporting a 1-turn artifact inspection.
+4. **Visualizer Key Insights Parity:** When delivering Key Concepts and Key Insights alongside a unit visualizer module, keep each card concise (1–3 concepts, 1–3 insights, 1–2 exam traps), anchored directly to the unit ID (for example, `C1 P1-K1`) and concrete visual parts rather than repeating a textbook dump.
 
 ## 3. Focused Interaction & Format Adaptation
 
