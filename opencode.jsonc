@@ -7,5 +7,16 @@
     ".agents/rules/knowledge-grounding-and-citation.rule.md",
     ".agents/rules/chat-issue-presentation.rule.md",
     ".agents/rules/markdown-formatting-and-layout.rule.md"
-  ]
+  ],
+  "mcp": {
+    "servers": {
+      "notion": {
+        "type": "local",
+        "command": ["npx.cmd", "-y", "@notionhq/notion-mcp-server@2.7.0"],
+        "environment": {
+          "NOTION_TOKEN": "{env:NOTION_TOKEN}"
+        }
+      }
+    }
+  }
 }
