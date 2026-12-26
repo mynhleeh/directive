@@ -2,7 +2,7 @@
 name: mastery-loop
 domain: academy
 description: "Use when running interactive quizzes, unit or part drills, adaptive mastery loops, exam simulations, single-turn checks, or oral viva and defense sessions across courses or projects. Triggers on interactive drill, review, quiz, mock exam, or viva requests (such as 'quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', or 'vấn đáp'). Do not use for passive code or prose authoring, static file export without interactive questioning, or plain multi-paragraph essay grading."
-version: 1.6.0
+version: 1.7.0
 tags:
   - mastery-loop
   - interactive
@@ -109,9 +109,10 @@ Unit progression states: `untested` -> `learning` -> Verification Gate -> `verif
 - **Rung 2 — Distinction & breadth:** Probe independent dimensions (near-miss keyword swaps, multi-select de-bundling, thresholds, causal links) across distinct angles while the unit stays `learning`.
 - **Rung 3 — Applied & quantitative:** Test realistic applications and tool-verified calculations.
 - **Verification Gate (spaced recall):** Interleave 1 fresh-angle variation on an earlier `learning` unit, spaced 3–5 turns after a correct answer and 1–2 turns after a miss, partial, or uncertain answer (when `tracker_mode` is `on`, the persistent tracker's question-count ladder governs promotion instead; see Section 6). Clearing this gate promotes `learning` -> `verified` when `tracker_mode` is `off`.
-- **Zero verbatim repeats:** Never repeat in-session or filtered-error-queue items verbatim; re-test the same concept/trap with a fresh stem, scenario, numbers, or distractors unless verbatim replay is explicitly requested.
+- **Zero verbatim repeats & no micro-fact hammering:** Never repeat in-session or filtered-error-queue items verbatim; re-test the same concept/trap with a fresh stem, scenario, numbers, or distractors unless verbatim replay is explicitly requested. Do not repeat the same micro-fact or trap across consecutive turns while uncovered subtopics remain inside the active unit.
+- **Cognitive-level balance:** Mix recall foundations with mechanism ("why/how"), near-miss discrimination, and applied scenario or calculation items as the learner progresses instead of stalling on rote label matching.
 - **Atomic-item rule:** 1 item tests 1 micro-concept, formula, law, or trap. Never author a chapter- or Part-omnibus stem (for example, 1 multi-select combining all of Chapters 2 and 3). Explain why an omnibus stem cannot pinpoint weak nodes and split into separate atomic items; if the learner insists on a single cross-chapter item, offer a one-axis variant (for example, identifying inverted statements) instead.
-- **Near-miss distractors only:** Every distractor is a plausible near-miss (swapped attribute, inverted quantifier, boundary case, or neighboring concept). Reject absurd extremes eliminated by tone alone.
+- **Near-miss, anti-cue distractors only:** Every distractor is a plausible near-miss (swapped attribute, inverted quantifier, boundary case, or neighboring concept). Reject giveaway cues: absurd extremes, obvious self-sabotage or unrelated concepts, repetitive single-modifier exclusion patterns, and longest-option-wins wording. Keep all answer options comparable in length, specificity, and parallel grammar so tone or shape never reveals the key.
 
 Read `references/interaction-and-closure.md` for widget schema fields, prohibited UI text, edge selections (mixed `[option + Not sure]`, blank Other, dual payload), and the plain-Markdown fallback.
 
@@ -140,6 +141,7 @@ When `tracker_mode` is `off` (the standalone default), skip this section complet
 - **Full source + scope flags:** Always pass the complete `tracker_units_args` list and narrow with `--unit` (on `status` and `next`), `--scope-unit` (on `record` and `record-batch`), or `--prefix`.
 - **Review Loop cadence:** Call `record` immediately after every graded answer, including each 1–2 `Isolate` probe against the parent unit, passing `--outcome` as one of `correct`, `partial`, `incorrect`, or `unsure` (map "Uncertain" -> `unsure`). Attach `--note` on that turn's `record` call once the root cause is identified (never issue an extra `record` call solely to attach `--note`, and avoid vague placeholder notes). While `Isolate` is active, temporarily ignore `record.next` until `Isolate` finishes; afterward follow the final `record.next` under Weighted Spread or default multi-unit reviews (otherwise resume the active `scope_lock` or Sequential order). When `Isolate` is skipped, complete `Repair` and attach the next regular question in the same turn.
 - **Progression and order:** Single-Unit Lock stays inside the locked unit and Sequential progression follows syllabus order (still calling `record` after every graded answer). Weighted Spread and default tracker-driven multi-unit reviews follow `next`'s 3:1 queue (or pass `--due-only` when the learner asks to clear overdue reviews).
+- **Narrow-scope `early_fallback` rotation:** Because answering `correct` while `early` intentionally pushes `due_at_q` forward, narrow scopes (for example, a small chapter whose unit count is near the current `gap`) can stall in `early_fallback` loops on 1–2 `learning` units. When `next` returns `early_fallback`, do not hammer the same micro-fact back-to-back: rotate to an uncovered subtopic inside the unit, pick the least-recently-seen sibling unit in scope, or interleave 1 overdue prior-scope review (when allowed by the host) while keeping the tracker spacing math intact.
 - **Exam Batch cadence:** Select batch units before emission from `status --format json --sort priority` (`due` -> `untested` -> `early`), repeating units only when the requested batch size exceeds active scoped units. After submission, record graded answers once via `record-batch`, omitting skipped items (or marking them `skip`).
 - **Single-Turn Check, Open Oral, and out-of-syllabus items:** Call `record` for Single-Turn Check and Open Oral turns when the unit exists in the active unit source. Keep `A1..An` gap nodes and undecomposed/out-of-syllabus items untracked in session-local state (0 `record` calls; note once in chat or closure).
 
@@ -161,6 +163,7 @@ When `tracker_mode` is `off` (the standalone default), skip this section complet
 | Opening an unqualified multi-unit request with a default-with-opt-out line | Ask 1 blocking plain-text clarify question with 0 tool calls and wait | Timing/Progression choice is genuinely ambiguous |
 | Labeling an `untested` or Rung-1-only unit as `verified` | Assign `untested` or `learning` until the Verification Gate clears | Keeps mastery reporting honest |
 | Packing 2 chapters into 1 omnibus multi-select stem | Split into atomic 1-concept items (or 1-axis variant if insisted) | Preserves diagnostic precision |
-| Using absurd-extreme distractors ("xóa bỏ hoàn toàn...") | Use plausible near-misses | Tests real discrimination, not tone |
+| Using absurd-extreme, self-sabotaging, or unequal-length giveaway distractors | Use plausible near-misses with parallel grammar and balanced length | Tests real discrimination, not cue-reading |
+| Hammering 1 micro-fact back-to-back during narrow-scope `early_fallback` | Rotate to an uncovered subtopic, least-recently-seen sibling unit, or allowed overdue review | Prevents infinite `early` loops and sweeps full scope |
 | Skipping lookup or Zero Mental Math after context reset | Silently run workspace lookup and calculation tool first | Prevents hallucinated facts/numbers |
 | Exiting with a bare grade line | Emit the structured closure summary | Preserves auditable handoff |
