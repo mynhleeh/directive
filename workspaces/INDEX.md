@@ -26,7 +26,7 @@ An active bundle is either `Live-paired` (a stored copy mirrored 1:1 with its ma
 | Workspace | Storage | Purpose |
 | --- | --- | --- |
 | [`academy`](active/academy/README.md) | `Single-store` | General study workspace and standalone starter configuration for creating independent subject-specific workspaces. |
-| [`computer-network`](active/computer-network/README.md) | `Live-paired` | Supports beginner-friendly Computer Networks study, English multiple-choice practice, and checked networking calculations. |
+| [`computer-network`](active/computer-network/README.md) | `Live-paired` | Supports Vietnamese deductive Computer Networks study, canonical English multiple-choice practice, and checked networking calculations. |
 | [`second-brain`](active/second-brain/README.md) | `Live-paired` | Supports PARA file and Notion database administration through a workspace steward and its harness configuration. |
 | [`watching-youtube`](active/watching-youtube/README.md) | `Live-paired` | Autonomous YouTube video and playlist inspection, 2-tier read-only subagent verification, resumable ADR task logs, Vietnamese triage digests, and local faster-whisper fallback for Antigravity and OpenCode. |
 

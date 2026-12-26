@@ -1,12 +1,12 @@
 ---
 name: computer-network-workspace
-description: "Live-paired active workspace for simple-English-first Computer Networks study using a 4-stage decompose, modular offline visualizer, Q&A, and mastery-loop workflow."
-tags: [workspace, computer-network, english-mcq, simple-english-tutor, live-paired, active]
+description: "Live-paired active workspace for Vietnamese deductive Computer Networks study using a 3-step slide-first workflow, 100% canonical English MCQ drills, and root-level study-state.json."
+tags: [workspace, computer-network, english-mcq, deductive-learning, vietnamese-tutor, live-paired, active]
 ---
 
 # Computer Network Workspace
 
-Active Live-paired study workspace for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition (Chapters 00–06). It helps you learn networking, practice simple English, and prepare for English multiple-choice (MCQ) exams.
+Active Live-paired study workspace for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition (Chapters 00–06). It helps you learn networking deductively in Vietnamese and prepare for canonical English multiple-choice (MCQ) exams.
 
 This bundle mirrors the configuration of an external live course folder (no local machine paths are stored here). These files describe the declared setup; they do not prove that a host tool has loaded them.
 
@@ -14,37 +14,38 @@ External link: [Google Drive folder](https://drive.google.com/drive/folders/1th4
 
 ## How It Works
 
-The mentor supports Type A (theory and English MCQ) and Type B (math, protocol traces, sample labs, scripts, reports, and packet captures) with a 4-stage study loop:
+The mentor supports Type A (theory and English MCQ) and Type B (math, protocol traces, sample labs, scripts, reports, and packet captures) with a 3-step slide-first study loop:
 
-1. **Decompose:** Split a lecture chapter into `C<n> P<p>-K<k>` units with a roadmap and 1–3 key concepts and insights, then optionally save confirmed units to the syllabus map.
-2. **Visualize & Insights:** Confirm a 1-turn blueprint, build and check 1 interactive web module inside the live-only `visualizers/` folder, and return a link plus a short takeaway card.
-3. **Learn / Q&A:** Explain concepts clearly, tie answers to the active visual module when present, and decode 1–3 key English terms.
-4. **Mastery-Loop:** Run interactive English MCQ drills scoped to the active unit or Part (or switch temporarily to oral viva on "vấn đáp" or "viva"). Quiz progress is saved to the live-only `knowledge-logs/study-state.json` file after your first confirmation (you can decline to keep a session untracked); see [tracker-schema.md](../../../instructions/skills/active/mastery-loop/references/tracker-schema.md) for its schema and CLI.
+1. **Read Slides:** Read `lecture/` slides first; the mentor locates exact slide ranges or cross-checks the 8th-edition textbook on demand without forcing visualizer builds or unsolicited quizzes.
+2. **Learn / Q&A:** Explain concepts and answer questions in clean Vietnamese using progressive part-by-part (`chunked-progressive`) Goal-Backward deductive reasoning: open Turn 1 with a brief core problem and 2–3 line roadmap, teach 1 focused part per turn (~250–400 words) with plain "là cái gì?" + concrete example before mechanics, implicit 5W1H completeness (without literal labels), mid-chain new-concept grounding, short 1-idea bullets, and a 1-line plain-text transition pause (0 `ask_question` widgets), closing the final part with a 2–3 short line Memory Hook (conditional inline `mermaid` <= 8 nodes; narrow Q&A or explicit "tóm tắt 1 lượt" replies cleanly in 1 turn; purely arbitrary facts grouped into <= 3 functional buckets).
+3. **Mastery-Loop:** Run interactive 100% canonical English MCQ drills scoped to the active unit or Part (`Q<N>:` prefixes in Exam Batch, or switch temporarily to Vietnamese oral viva on "vấn đáp" or "viva") with Vietnamese deductive feedback, UI exit/skip controls, and closure summaries. Quiz progress is saved to the live-only root `study-state.json` file after your first confirmation (you can decline to keep a session untracked); see [tracker-schema.md](../../../instructions/skills/active/mastery-loop/references/tracker-schema.md) for its schema and CLI.
 
-Two secondary modes are available on request:
+One on-demand preparation action and three secondary modes are available on request:
 
-- **Guide & Inspect:** Step-by-step help with calculations and labs (confirming before giving direct answers without a pasted draft), plus quick 1-turn inspections.
+- **Decompose (On-Demand Chapter Prep):** Split an undecomposed lecture chapter (Chapters 2–6) into `C<n> P<p>-K<k>` units and append confirmed 4-column rows to the syllabus map to feed `study-state.json`.
+- **Guide & Inspect:** Step-by-step Vietnamese help with calculations and labs (confirming before giving direct answers without a pasted draft), plus quick 1-turn inspections.
 - **Static Prep:** Topic triage, static practice or calculation papers, TSV flashcards, and mistake logs.
+- **Ad-Hoc Visualizer (Opt-In):** When you explicitly ask to visualize a mechanism (even via `/interactive-visualizer`), default first to the simplest clear in-chat visual (`mermaid`, `ASCII` diagram, compact table, or simpler deductive framing) with 0 files created; escalate to 1 standalone `single`-file `.html` visualizer (saved under `visualizers/standalone/<topic-slug>.html` after path confirmation, enforcing `Host Non-Spoil Lock` and forbidding `modular` web builds) only when interactivity genuinely clarifies the model or you explicitly ask for `.html`.
 
 ### Language and Sources
 
-- **Simple English first:** Replies use about 99% simple English even when you ask in Vietnamese. Say "trả lời bằng tiếng việt" to switch to Vietnamese for that turn only.
-- **Short notes and fixes:** Brief Vietnamese notes (1–4 words) appear only for 1–3 hard terms in Learn or tricky non-technical MCQ words. When your English reply uses a wrong word, the mentor adds 1–2 short "English fix:" lines.
-- **Read-only materials:** The `lecture/`, `book/`, and `practice/` folders are read-only. Lecture slides set the exam scope; the 8th-edition textbook (excluding the older 7th edition unless asked) and IETF/IEEE standards verify accuracy. When they differ, the mentor explains both.
+- **Role-based bilingual split:** Teaching, Q&A, post-answer quiz feedback, UI exit/skip buttons, closure summaries, and new `traps` notes use clean Vietnamese (`clean-native`, preserving canonical English networking terms directly with 0 redundant reverse translations). Quiz stems and MCQ options stay 100% canonical English matching `lecture/` with 0 Vietnamese glosses inside question items.
+- **Deductive teaching first:** Explanations and post-miss repairs anchor on 1–3 landmarks and derive mechanics and exam traps in 1 causal chain instead of flat slide dumps.
+- **Read-only materials:** The `lecture/`, `book/`, and `practice/` folders are read-only, and all existing live v1 files inside `visualizers/` (`index.html`, `shared/`, `chapters/`, `tests/`) stay preserved strictly read-only (only confirmed opt-in single-file `.html` visuals may be added under `visualizers/standalone/`). Lecture slides set the exam scope; the 8th-edition textbook (excluding the older 7th edition unless asked) and IETF/IEEE standards verify accuracy. When they differ, the mentor explains both.
 - **Checked math:** Calculations are verified with Python rather than mental math.
 
 ## Included Files
 
 | Resource | Role |
 | --- | --- |
-| [Computer Network Mentor](.agents/agents/cn-mentor/agent.md) | Main router (version 3.0.0) for the 4-stage study loop and 2 secondary modes |
-| [Syllabus map](.agents/agents/cn-mentor/references/syllabus-map.md) | Maps lecture chapters to the 8th-edition textbook and lists confirmed units |
-| [Modular visualizer contract](.agents/agents/cn-mentor/references/modular-visualizer-contract.md) | Offline folder layout, module registration rules, SVG rules, and checklist for visual units |
+| [Computer Network Mentor](.agents/agents/cn-mentor/agent.md) | Main router (version `4.2.0`) for the 3-step slide-first chunked deductive loop, on-demand DECOMPOSE, and opt-in secondary modes |
+| [Syllabus map](.agents/agents/cn-mentor/references/syllabus-map.md) | Maps lecture chapters to the 8th-edition textbook and lists 4-column confirmed units for `mastery_tracker.py` |
 | [Network toolkit](.agents/agents/cn-mentor/scripts/cn_toolkit.py) | Finds course files, searches PDFs and Markdown, and checks protocol calculations |
 | [Toolkit tests](.agents/agents/cn-mentor/tests/test_cn_toolkit.py) | Verifies file discovery and deterministic networking calculations |
-| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Simple-English rule, Python math fallback, first-write confirmation, and read-only source rules |
-| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Plain openings, fixed reply order, quiet study chat, "English fix:" notes, and format switching |
-| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | 4-tier source priority (slides for scope; textbook and RFC/IEEE for accuracy) and drift checks |
+| [Workflow contract tests](.agents/agents/cn-mentor/tests/test_workflow_contract.py) | Verifies the 3-step workflow, `chunked-progressive` teaching with implicit 5W1H, role-based bilingual split, 4-column Chapters 1–3 syllabus map, root `study-state.json`, and opt-in lightweight/single-file visualizer boundaries |
+| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Role-based bilingual and deductive rule, Python math fallback, root tracker confirmation, and read-only source plus v1 `visualizers/` protection |
+| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Plain openings, Vietnamese clean-native framing, 100% English MCQ items, landmark-to-chain clarity, simplest-format-first visuals, quiet study chat, and format switching |
+| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | 4-tier source priority (slides for scope; textbook and RFC/IEEE for accuracy), root `study-state.json` and opt-in `visualizers/standalone/` visuals in Tier 4, and drift checks |
 
 ## Recommended Shared Skills
 
@@ -54,8 +55,8 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 
 | Domain | Skills | Used For |
 | --- | --- | --- |
-| Academy | learning, mastery-loop, guided-coaching, exam-prep | Concept explanations, interactive English MCQ drills or viva, step-by-step coaching, quick reviews, triage, flashcards, and mistake logs |
-| Visualization | interactive-visualizer | Offline interactive HTML, SVG, or Canvas diagrams, protocol steppers, and zoomable map views |
+| Academy | learning, mastery-loop, guided-coaching, exam-prep | Goal-Backward deductive explanations, interactive English MCQ drills or Vietnamese viva, step-by-step coaching, quick reviews, triage, flashcards, and mistake logs |
+| Visualization (optional) | interactive-visualizer | Opt-in single-file offline HTML/SVG/Canvas steppers, explorers, or maps when in-chat Mermaid/ASCII diagrams are insufficient |
 | Documentation (optional) | md2latex-ptit | Lab reports and LaTeX/PDF formatting |
 | Workflow (optional) | grounding-source-finder, conversation-export | External RFC/IEEE or textbook lookup and session handoff |
 
@@ -72,6 +73,6 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 1. Make approved edits in one copy only (this bundle or the live folder) so the two never drift apart.
 2. Mirror the 8 files inside `.agents/agents/` and `.agents/rules/` (listed above) to the live folder using LF line endings.
 3. Refresh owned shared skills in the live `.agents/skills/` folder verbatim from `instructions/skills/active/`, skipping `__pycache__`.
-4. Keep `.agents/skills/`, `visualizers/`, and `knowledge-logs/study-state.json` out of this repository, and never overwrite the live root Obsidian `README.md`.
-5. Compare file lists and SHA-256 hashes after syncing (LF-normalized for mirrored files; raw for the untouched live README).
+4. Keep `.agents/skills/`, `visualizers/`, and root `study-state.json` out of this repository, leave existing live v1 files inside `visualizers/` (`index.html`, `shared/`, `chapters/`, `tests/`) untouched, and never overwrite the live root Obsidian `README.md`.
+5. Compare file lists and SHA-256 hashes after syncing (LF-normalized for mirrored files; raw for the untouched live README and `visualizers/`).
 6. Update [workspaces/INDEX.md](../../INDEX.md) only when this bundle's status, storage model, or description changes.
