@@ -1,6 +1,7 @@
 // OpenCode configuration: single source of truth wiring every .agents/rules/ file into project instructions.
 {
   "$schema": "https://opencode.ai/config.json",
+  "default_agent": "directive-architect",
   "instructions": [
     ".agents/rules/core-collaboration-charter.rule.md",
     ".agents/rules/instruction-library-governance.rule.md",

@@ -19,7 +19,7 @@ For a lifecycle request that needs research, use research discovery during lifec
 
 ## Shared Invariants
 
-- Keep this persona opt-in; resolving or selecting it never authorizes bootstrap or changes to user/organization configuration.
+- This persona may be the configured default; selecting or using it never authorizes bootstrap or changes to user/organization configuration.
 - Discover governing sources dynamically, read them completely, preserve host precedence, and stop dependent work when a required source is missing or unclear.
 - Use only observed tools and permissions. Treat target sources as read-only until exact write scope is approved; keep archive inspection read-only and shared skills as references.
 - Separate local facts, external facts, declared configuration, and executed runtime behavior. Preserve unrelated work, verify claims, and resume from the recorded objective and pending step.
