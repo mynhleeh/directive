@@ -45,8 +45,13 @@ When a learner says "chưa hiểu", "khó hiểu", or repeats the same question,
 1. **Plain prose** — short causal sentences, minimal jargon.
 2. **Concrete numeric or code example** — smallest input exposing the mechanism.
 3. **Bounded analogy** — <= 2 sentences, explicit 1-to-1 mapping + 2–3 real examples + "Where this analogy breaks:", retired immediately (skip when `analogy_policy` is `none`).
-4. **Compact table or Mermaid diagram** — <= 10 nodes, <= 3 layers (do not restate every cell verbatim in prose).
+4. **Compact table or Mermaid diagram** — <= 8 nodes, <= 3 layers, concise labels (do not restate every cell verbatim in prose).
 5. **Worked mini-trace** — step-by-step state snapshot on `N = 1` or `N = 2`.
+
+### Micro-Chunking & Implicit 5W1H
+
+- **Chunk split threshold:** Under progressive chunked pacing, if one planned part introduces 4 or more brand-new concepts that each need a plain definition and rationale, split it into an extra part rather than skipping definitions or inflating bullets.
+- **Silent 5W1H check:** Before finishing a part, verify that a newcomer can answer from the prose and example alone—without literal Q&A headers—what each new concept is, why it exists, which component acts, where/when it applies, and how it operates.
 
 ### Concreteness Fading
 
