@@ -1,7 +1,7 @@
 ---
 name: rules-index
 description: "Catalog of maintained and archived rules under instructions/rules/. Read to find a rule, its trigger, and its precedence."
-version: 1.10.0
+version: 1.11.0
 tags: [rules, index, tiers, lifecycle, governance, constraints, standards]
 metadata:
   author: "directive"
@@ -18,7 +18,7 @@ Every active rule in this library is strictly standalone, MECE, and generalized 
 
 | State | Use | Tier | Rules |
 | --- | --- | --- | --- |
-| [`active/`](active/) | Maintained rules for matching tasks and files | Tier 5 | 7 |
+| [`active/`](active/) | Maintained rules for matching tasks and files | Tier 5 | 8 |
 | [`archive/`](archive/) | Retired rules for historical reference | Tier 6 | 3 |
 
 A catalog entry does not prove that a rule was loaded or applies to the current task. Check its `trigger` and, for a `glob` rule, its `globs` in the full file. The priority values below describe conflicts between applicable rules; source-trust tiers describe provenance, not precedence.
@@ -27,9 +27,10 @@ A catalog entry does not prove that a rule was loaded or applies to the current 
 
 | Rule | When it applies | Priority | Purpose |
 | --- | --- | --- | --- |
-| [`chat-issue-presentation`](active/chat-issue-presentation.rule.md) | Always | 4 | Enforces context-anchor-first chat openings, concrete examples instead of empty analogies, single-idea bullets, first-use-only glosses, one topic per decision, format switching on confusion, and compact Evidence. |
+| [`chat-issue-presentation`](active/chat-issue-presentation.rule.md) | Always | 4 | Enforces context-anchor-first chat openings, concrete examples instead of empty analogies, single-idea bullets, first-use-only glosses, format switching on confusion, and compact Evidence. |
 | [`clean-engineering-and-testing`](active/clean-engineering-and-testing.rule.md) | Matching code and test files | 5 | Enforces language-agnostic alignment, zero-guesswork halting, cohesive <= 25-line functions, conditional exact-decimal arithmetic, edge-case test coverage, and dual verification. |
-| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Always | 2 and 3 | Sets R1–R8 collaboration invariants (including MECE standalone resources), the 3-question decision gate, whole-unit scope, generic autonomous read-only waiver, workspace safety, and role-based precedence. |
+| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Always | 2 and 3 | Sets R1–R8 collaboration invariants (including MECE standalone resources), whole-unit scope, generic autonomous read-only waiver (without waiving Level 3 pauses), workspace safety, and role-based precedence. |
+| [`decision-autonomy-and-batching`](active/decision-autonomy-and-batching.rule.md) | Always | 3 | Enforces Level 1–3 autonomy (act, decide with upfront 3-field notice, stop and ask), Level 3 4-step checkpoint loop, one-decision batching with incremental spec/plan gates, harness-neutral interactive questioning, single-topic prompts, no read-only audit waiver, and no silent consent. |
 | [`file-folder-organization`](active/file-folder-organization.rule.md) | Matching workspace paths | 4 | Defines single-source delimiter rules (`-` vs. `_`), date/sequence tokens, ASCII charset, language tiers, 4-level depth, plural categories, and root hygiene. |
 | [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Always | 5 | Defines the 4-tier workspace authority hierarchy (Tier 1–Tier 4), dynamic local-over-shared discovery, external verification, and 3-channel source attribution hygiene. |
 | [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Matching Markdown files | 4 | Sets Markdown form selection, density caps, whitespace, zero thematic breaks, compact tables, inline-code boundaries, and a portable zero-defect checklist. |

@@ -21,5 +21,4 @@ Governs how explanations, coaching steps, feedback, and decision prompts are del
 
 ## 3. Adapting on Confusion
 
-1. Raise at most 1 unrelated question or decision point per turn unless the learner asked for a full list; briefly note in 1 short sentence that any other unrelated topic is deferred to the next turn.
-2. Whenever the learner signals confusion ("chưa hiểu", "khó hiểu", "nói rõ hơn", or repeats a question), never repeat the same format with more words. Switch immediately to a different representation — a worked mini-trace, compact table, small diagram, plain-prose step, or bounded analogy ending with "Where this breaks:" (omitting analogies when `analogy_policy` is `none`) — while keeping real names and 2–3 concrete examples intact.
+1. Whenever the learner signals confusion ("chưa hiểu", "khó hiểu", "nói rõ hơn", or repeats a question), never repeat the same format with more words. Switch immediately to a different representation — a worked mini-trace, compact table, small diagram, plain-prose step, or bounded analogy ending with "Where this breaks:" (omitting analogies when `analogy_policy` is `none`) — while keeping real names and 2–3 concrete examples intact.

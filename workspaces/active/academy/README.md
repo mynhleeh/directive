@@ -21,6 +21,7 @@ Use Academy in two ways:
 | --- | --- |
 | [Academy Mentor](.agents/agents/mentor/agent.md) | Routes requests across Learn, Practice, and Guide & Inspect for Types A, B, and C |
 | [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Sets rules for read-only sources, Python math checks, storage limits, language hygiene, and first-write consent |
+| [Decision Autonomy & Batching](.agents/rules/decision-autonomy-and-batching.rule.md) | Enforces Level 1–3 autonomy, Level 2 upfront notices, 1-decision batching, incremental spec/plan gates, interactive question prompts, and no silent consent |
 | [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | Ranks course sources in 4 tiers and resolves slide-versus-textbook conflicts |
 | [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Keeps replies plain, visual-first, and quiet, switching format when unclear |
 
@@ -56,6 +57,6 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 Follow these 4 steps to spin off a workspace for one subject:
 
 1. Copy `workspaces/active/academy/.agents/` into your course folder. Create a matching Live-paired mirror under `workspaces/active/<course>/` if you want it tracked here.
-2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 3 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy.
+2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 4 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy.
 3. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
 4. Write a README listing its recommended skills, and register the workspace in [workspaces/INDEX.md](../../INDEX.md) if mirrored under `workspaces/active/`.

@@ -4,6 +4,7 @@
   "default_agent": "directive-architect",
   "instructions": [
     ".agents/rules/core-collaboration-charter.rule.md",
+    ".agents/rules/decision-autonomy-and-batching.rule.md",
     ".agents/rules/instruction-library-governance.rule.md",
     ".agents/rules/knowledge-grounding-and-citation.rule.md",
     ".agents/rules/chat-issue-presentation.rule.md",
