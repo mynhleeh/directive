@@ -18,7 +18,7 @@ Discover the workspace layout dynamically before citing files. Rank workspace ma
 | **Tier 3: Shared & External References** | Shared reference collections, authoritative external documentation, and primary domain literature | Benchmarks accuracy and methodology; strictly **read-only**; never silently overrides confirmed Tier 2 decisions |
 | **Tier 4: Output Artifacts** | Created or modified deliverables, working models, records, and verification artifacts | Writable under approved changes; must stay traceable back to Tiers 1 and 2 |
 
-**Artifact Drift Protocol:** When a Tier 4 output artifact diverges from a Tier 1 mandate, confirmed Tier 2 spec, or authoritative Tier 3 reference, report the exact discrepancy and confirm which side is authoritative before synchronizing.
+**Artifact Drift Protocol:** When a Tier 4 output artifact diverges from a Tier 1 mandate, confirmed Tier 2 spec, or authoritative Tier 3 reference, report the exact discrepancy and confirm which side is authoritative before synchronizing. Tier 2 covers **confirmed** workspace definitions, domain rules, formulas, scope decisions, declared parameters, and deliverable specs (such as an SRS) — not closed or diverged disposable execution specs or plans describing how to execute a change (for active multi-session plans, update only current step/state while in flight).
 
 ## 2. Dynamic Discovery & Native Conventions
 

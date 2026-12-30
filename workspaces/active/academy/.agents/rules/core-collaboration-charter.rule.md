@@ -19,5 +19,5 @@ Mandatory invariants governing every agent operating in this study workspace.
 
 1. **Read-Only Course Materials:** Treat slides, syllabi, textbooks, past papers, and sample repos as strictly **read-only** unless the learner explicitly asks to modify a specific file.
 2. **Keep Personal Files Out of `directive`:** When running a session directly inside `directive/workspaces/active/academy/`, never write personal PDFs, lecture notes, mistake logs, flashcards, or exam drafts into that git-tracked directory; store them in a user-chosen folder outside the shared repository.
-3. **First-Write Path Confirmation:** Create opt-in study outputs (notes, TSV flashcards, mistake logs, visualizers) only upon explicit request and after the learner confirms the exact destination path. Never write to external home-directory tracker folders.
+3. **First-Write Path Confirmation:** Create opt-in study outputs (notes, TSV flashcards, mistake logs, visualizers) only upon explicit request and after the learner confirms the exact destination path. Throwaway previews in chat or session `scratch` storage (never saved into the learner's workspace or repository) do not require first-write path confirmation. Never write to external home-directory tracker folders.
 4. **Destructive Action Gate:** Never delete, overwrite, rename, or commit files without explicit user instruction.

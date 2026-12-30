@@ -51,7 +51,7 @@ Pair every logic unit with automated tests written in **Given-When-Then** (Arran
 No code change may be declared complete or ready to ship until both gates pass after the final edit:
 
 1. **Gate 1 — Executed Test Output:** Run the project's automated test runner and record actual terminal output proving 0 failures, 0 errors, and 0 unexpected skips. If code cannot be executed in the current environment, state that explicitly — never claim tests pass without observed execution output.
-2. **Gate 2 — Upstream Spec Alignment:** Confirm full parity between implemented types, signatures, invariants, and error flows against confirmed requirements. If implementation exposes an upstream flaw, stop and synchronize upstream specs before finalizing.
+2. **Gate 2 — Upstream Spec Alignment:** Confirm full parity between implemented types, signatures, invariants, and error flows against **confirmed requirements, domain rules, invariants, and deliverable specs**. If implementation exposes a flaw in those confirmed specs, stop and confirm before synchronizing; closed or diverged disposable execution plans do not require prose back-sync (update only next-session state while a multi-session plan is in flight).
 
 ## 6. Rationalization Blockers
 

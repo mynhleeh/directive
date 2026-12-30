@@ -1,7 +1,7 @@
 ---
 name: rules-index
 description: "Catalog of maintained and archived rules under instructions/rules/. Read to find a rule, its trigger, and its precedence."
-version: 1.11.0
+version: 1.12.0
 tags: [rules, index, tiers, lifecycle, governance, constraints, standards]
 metadata:
   author: "directive"
@@ -28,13 +28,13 @@ A catalog entry does not prove that a rule was loaded or applies to the current 
 | Rule | When it applies | Priority | Purpose |
 | --- | --- | --- | --- |
 | [`chat-issue-presentation`](active/chat-issue-presentation.rule.md) | Always | 4 | Enforces context-anchor-first chat openings, concrete examples instead of empty analogies, single-idea bullets, first-use-only glosses, format switching on confusion, and compact Evidence. |
-| [`clean-engineering-and-testing`](active/clean-engineering-and-testing.rule.md) | Matching code and test files | 5 | Enforces language-agnostic alignment, zero-guesswork halting, cohesive <= 25-line functions, conditional exact-decimal arithmetic, edge-case test coverage, and dual verification. |
-| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Always | 2 and 3 | Sets R1–R8 collaboration invariants (including MECE standalone resources), whole-unit scope, generic autonomous read-only waiver (without waiving Level 3 pauses), workspace safety, and role-based precedence. |
-| [`decision-autonomy-and-batching`](active/decision-autonomy-and-batching.rule.md) | Always | 3 | Enforces Level 1–3 autonomy (act, decide with upfront 3-field notice, stop and ask), Level 3 4-step checkpoint loop, one-decision batching with incremental spec/plan gates, harness-neutral interactive questioning, single-topic prompts, no read-only audit waiver, and no silent consent. |
+| [`clean-engineering-and-testing`](active/clean-engineering-and-testing.rule.md) | Matching code and test files | 5 | Enforces language-agnostic alignment, zero-guesswork halting, cohesive <= 25-line functions, conditional exact-decimal arithmetic, edge-case test coverage, and dual verification (Gate 2 protects confirmed requirements/deliverable specs, not closed execution plans). |
+| [`core-collaboration-charter`](active/core-collaboration-charter.rule.md) | Always | 2 and 3 | Sets R1–R8 collaboration invariants (including isolated demo/spike carve-out, Output-as-Truth living artifact sync, confirmed-rule protection, disposable execution specs, and MECE standalone resources), whole-unit scope, generic autonomous read-only waiver, workspace safety, and role-based precedence. |
+| [`decision-autonomy-and-batching`](active/decision-autonomy-and-batching.rule.md) | Always | 3 | Enforces Level 1–3 autonomy (act, decide with upfront 3-field notice, stop and ask), Level 3 4-step checkpoint loop, one-decision batching, adaptive 4-condition spec/plan trigger with skip notice (Level 1 silent), outside-repo default storage, isolated demo/spike lane, scoped doc-gate override, interactive questioning, single-topic prompts, no read-only audit waiver, and no silent consent. |
 | [`file-folder-organization`](active/file-folder-organization.rule.md) | Matching workspace paths | 4 | Defines single-source delimiter rules (`-` vs. `_`), date/sequence tokens, ASCII charset, language tiers, 4-level depth, plural categories, and root hygiene. |
-| [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Always | 5 | Defines the 4-tier workspace authority hierarchy (Tier 1–Tier 4), dynamic local-over-shared discovery, external verification, and 3-channel source attribution hygiene. |
+| [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Always | 5 | Defines the 4-tier workspace authority hierarchy (Tier 1–Tier 4; Artifact Drift Protocol applies to confirmed/deliverable specs, not closed execution plans), dynamic local-over-shared discovery, external verification, and 3-channel source attribution hygiene. |
 | [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Matching Markdown files | 4 | Sets Markdown form selection, density caps, whitespace, zero thematic breaks, compact tables, inline-code boundaries, and a portable zero-defect checklist. |
-| [`task-workflow-and-construction`](active/task-workflow-and-construction.rule.md) | Always | 6 | Defines the six-phase pipeline, dynamic skill discovery, risk-classed planning, scaffold-first construction, FIFO/LIFO ordering, subagent isolation, whole-scope sweep, and handover. |
+| [`task-workflow-and-construction`](active/task-workflow-and-construction.rule.md) | Always | 6 | Defines the six-phase pipeline, dynamic skill discovery, adaptive 4-condition plan and scaffold-first gate, minimal-slice demo/spike option, outside-repo disposable storage, FIFO/LIFO ordering, subagent isolation, output-as-truth sweep, and handover. |
 
 "Always" means `trigger: always_on`; other rows use `trigger: glob`. The table summarizes scope but does not replace the exact patterns in each rule.
 

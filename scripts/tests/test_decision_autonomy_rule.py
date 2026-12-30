@@ -172,7 +172,7 @@ def test_deoverlapped_peers_drop_duplicates_and_update_waiver() -> None:
         p1_row = re.search(r"^\|\s*1\s*\|[^\n]+", content, flags=re.MULTILINE)
         assert p1_row is not None, f"Missing Priority 1 row in {path} charter"
         row_low = p1_row.group(0).lower()
-        for guard in ["level 3 pauses", "incremental spec/plan gates", "single-topic prompts"]:
+        for guard in ["level 3 pauses", "adaptive/incremental spec/plan gates", "single-topic prompts"]:
             assert guard in row_low, f"Priority 1 row in {path} charter omits {guard!r}"
 
 
@@ -217,6 +217,149 @@ def test_opencode_and_index_declare_new_rule() -> None:
     assert len(instructions) == 6
 
     index_txt = RULES_INDEX.read_text(encoding="utf-8")
-    assert "version: 1.11.0" in index_txt
+    assert "version: 1.12.0" in index_txt
     assert "decision-autonomy-and-batching" in index_txt
+    assert "output-as-truth" in index_txt.lower()
+    assert "demo/spike" in index_txt.lower()
+    assert "4-condition" in index_txt.lower()
+    assert "closed execution plans" in index_txt.lower()
     assert re.search(r"\|\s*\[`active/`\]\(active/\)\s*\|[^|]*\|[^|]*\|\s*8\s*\|", index_txt)
+
+
+def test_output_first_adaptive_gate_in_decision_autonomy_rule() -> None:
+    text = RUNTIME_RULE.read_text(encoding="utf-8")
+    low = text.lower()
+    # D5: 4-condition trigger, scoped override (3 cases), verification preserved, skip notice + Level 1 silent
+    for phrase in [
+        "3 or more level 3 decisions",
+        "multi-session",
+        "hard-to-reverse",
+        "document itself is the deliverable",
+        "before target edits",
+        "on target write or implementation tasks",
+        "native",
+        "subagent",
+        "completely silent",
+        "doc-before-build",
+        "in-repo committed",
+        "user-yes-first",
+        "level 3 confirmation gates",
+        "this **never overrides**",
+        "adaptive/incremental spec or plan gates",
+        "test-first",
+        "post-edit verification",
+    ]:
+        assert phrase in low, f"Missing D5 phrase in {RULE_NAME}: {phrase!r}"
+    # D2, D3, D4, D7: isolated demo/spike lane, unconditional no-mutation, honesty guard, outside-repo storage, no back-sync, no auto-delete
+    for phrase in [
+        "isolated demo / spike",
+        "minimal slice",
+        "never mutate target files or external state in any demo or spike",
+        "dry-run",
+        "non-final",
+        "long-horizon",
+        "outside the repository",
+        "scratch",
+        "do not back-sync closed or diverged execution specs",
+        "in flight",
+        "never auto-delete",
+        "confirmed domain rules",
+    ]:
+        assert phrase in low, f"Missing D2/D3/D4/D7 phrase in {RULE_NAME}: {phrase!r}"
+    # No hardcoded repo spec paths leaked into standalone rule
+    assert "docs/superpowers" not in low
+
+
+def test_charter_output_as_truth_and_spike_carve_outs() -> None:
+    for label, path in [("runtime", RUNTIME_CHARTER), ("library", LIBRARY_CHARTER)]:
+        raw = path.read_bytes()
+        assert b"\r\n" not in raw, f"Expected LF-only in {label} charter"
+        low = raw.decode("utf-8").lower()
+        assert "isolated" in low and "spike" in low, f"Missing spike carve-out in {label} charter"
+        assert "throwaway" in low and "conjecture" in low, f"Missing R6 spike separation in {label} charter"
+        assert "output-as-truth" in low, f"Missing Output-as-Truth R7 heading in {label} charter"
+        assert "single source of truth for current implementation state" in low, f"Missing narrowed R7 SSoT phrasing in {label} charter"
+        assert "adaptive/incremental spec/plan gates" in low, f"Missing adaptive/incremental waiver phrasing in {label} charter"
+        assert "disposable scaffolding" in low, f"Missing disposable scaffolding clause in {label} charter"
+        assert "in flight" in low, f"Missing in-flight multi-session note in {label} charter"
+        assert "confirmed domain rules" in low, f"Missing confirmed-rule protection in {label} charter"
+        assert "bidirectional lifecycle synchronization" not in low
+        assert "docs/superpowers" not in low
+
+    lib_low = LIBRARY_CHARTER.read_text(encoding="utf-8").lower()
+    assert "decision-autonomy-and-batching" not in lib_low
+    assert "knowledge-grounding-and-citation" not in lib_low
+
+
+def test_knowledge_grounding_drift_protocol_carve_out() -> None:
+    for path in [
+        REPO_ROOT / ".agents" / "rules" / "knowledge-grounding-and-citation.rule.md",
+        REPO_ROOT / "instructions" / "rules" / "active" / "knowledge-grounding-and-citation.rule.md",
+    ]:
+        raw = path.read_bytes()
+        assert b"\r\n" not in raw, f"Expected LF-only in {path.relative_to(REPO_ROOT)}"
+        low = raw.decode("utf-8").lower()
+        assert "disposable execution" in low, f"Missing D7 carve-out in {path.relative_to(REPO_ROOT)}"
+        assert "in flight" in low or "active multi-session" in low
+        assert "deliverable specs" in low or "deliverable spec" in low
+        assert "docs/superpowers" not in low
+
+    lib_txt = (REPO_ROOT / "instructions" / "rules" / "active" / "knowledge-grounding-and-citation.rule.md").read_text(encoding="utf-8")
+    assert "core-collaboration-charter" not in lib_txt
+    assert "R7" not in lib_txt
+
+
+def test_library_task_workflow_adaptive_gate_and_clean_engineering_carve_out() -> None:
+    tw_path = REPO_ROOT / "instructions" / "rules" / "active" / "task-workflow-and-construction.rule.md"
+    tw_raw = tw_path.read_bytes()
+    assert b"\r\n" not in tw_raw
+    tw_low = tw_raw.decode("utf-8").lower()
+    assert "exceeds 3 independent decision groups" not in tw_low
+    for phrase in [
+        "3 or more unresolved confirmation-gated decisions",
+        "still confirming any 1–2 unresolved confirmation-gated decisions before target edits",
+        "multi-session",
+        "hard-to-reverse",
+        "document itself is the deliverable",
+        "outside the repository",
+        "native",
+        "subagent",
+        "keeping read-only, check, and typo fixes silent",
+        "minimal-slice",
+        "dry-run",
+        "non-final",
+        "long-horizon",
+        "unclear 0/4-condition creations",
+        "output-as-truth",
+        "excluding closed historical or disposable execution plans",
+        "step b scaffold or demo/spike (when created)",
+        "closed or diverged",
+        "in flight",
+        "confirmed domain rules",
+    ]:
+        assert phrase in tw_low, f"Missing phrase in task-workflow-and-construction.rule.md: {phrase!r}"
+    assert "whenever creating a new document, major section (h2/h3), or code module from zero" not in tw_low
+    assert "docs/superpowers" not in tw_low
+
+    ce_path = REPO_ROOT / "instructions" / "rules" / "active" / "clean-engineering-and-testing.rule.md"
+    ce_raw = ce_path.read_bytes()
+    assert b"\r\n" not in ce_raw
+    ce_low = ce_raw.decode("utf-8").lower()
+    assert "disposable execution" in ce_low
+    assert "deliverable specs" in ce_low or "deliverable spec" in ce_low
+    assert "in flight" in ce_low or "active multi-session" in ce_low
+    assert "docs/superpowers" not in ce_low
+
+
+def test_academy_charter_scratch_preview_note_and_crlf_preserved() -> None:
+    raw = ACADEMY_CHARTER.read_bytes()
+    assert b"\r\n" in raw, "Expected existing CRLF line endings preserved in academy charter"
+    low = raw.decode("utf-8").lower()
+    assert "throwaway previews" in low
+    assert "scratch" in low
+    assert "do not require first-write path confirmation" in low
+
+
+def test_decision_autonomy_test_file_single_trailing_newline() -> None:
+    raw = Path(__file__).read_bytes()
+    assert raw.endswith(b"\n") and not raw.endswith(b"\n\n"), "Expected single trailing newline at EOF"
