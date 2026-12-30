@@ -146,7 +146,7 @@ def test_deoverlapped_peers_drop_duplicates_and_update_waiver() -> None:
     assert "Raise at most 1 unrelated question" not in academy_chat
 
     runtime_charter = RUNTIME_CHARTER.read_text(encoding="utf-8")
-    assert "6 runtime rules" in runtime_charter
+    assert "7 runtime rules" in runtime_charter
     assert "3-question decision gate" not in runtime_charter.lower()
     assert "5-rule" not in runtime_charter.lower()
     assert "5 runtime rules" not in runtime_charter.lower()
@@ -214,7 +214,7 @@ def test_opencode_and_index_declare_new_rule() -> None:
     data = json.loads(strip_jsonc_comments(OPENCODE_CONFIG.read_text(encoding="utf-8")))
     instructions = data["instructions"]
     assert f".agents/rules/{RULE_NAME}" in instructions
-    assert len(instructions) == 6
+    assert len(instructions) == 7
 
     index_txt = RULES_INDEX.read_text(encoding="utf-8")
     assert "version: 1.12.0" in index_txt

@@ -27,7 +27,7 @@ OPENCODE_CONFIG = REPO_ROOT / "opencode.jsonc"
 AGENT_WORKSPACES_AGENTS = REPO_ROOT / ".agents" / "skills" / "agent-workspaces" / "SKILL.md"
 AGENT_WORKSPACES_OPENCODE = REPO_ROOT / ".opencode" / "skills" / "agent-workspaces" / "SKILL.md"
 
-EXPECTED_RUNTIME_RULE_COUNT = 6
+EXPECTED_RUNTIME_RULE_COUNT = 7
 GOVERNANCE_RULE_NAME = "instruction-library-governance.rule.md"
 
 STATIC_EXTERNAL_DENYLIST: frozenset[str] = frozenset(
