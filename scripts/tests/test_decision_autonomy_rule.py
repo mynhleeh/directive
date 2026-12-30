@@ -146,7 +146,7 @@ def test_deoverlapped_peers_drop_duplicates_and_update_waiver() -> None:
     assert "Raise at most 1 unrelated question" not in academy_chat
 
     runtime_charter = RUNTIME_CHARTER.read_text(encoding="utf-8")
-    assert "7 runtime rules" in runtime_charter
+    assert "8 runtime rules" in runtime_charter
     assert "3-question decision gate" not in runtime_charter.lower()
     assert "5-rule" not in runtime_charter.lower()
     assert "5 runtime rules" not in runtime_charter.lower()
@@ -207,23 +207,23 @@ def test_academy_domain_rules_preserved_and_readme_updated() -> None:
 
     readme = ACADEMY_README.read_text(encoding="utf-8")
     assert RULE_NAME in readme
-    assert "4 rule files" in readme
+    assert "5 rule files" in readme
 
 
 def test_opencode_and_index_declare_new_rule() -> None:
     data = json.loads(strip_jsonc_comments(OPENCODE_CONFIG.read_text(encoding="utf-8")))
     instructions = data["instructions"]
     assert f".agents/rules/{RULE_NAME}" in instructions
-    assert len(instructions) == 7
+    assert len(instructions) == 8
 
     index_txt = RULES_INDEX.read_text(encoding="utf-8")
-    assert "version: 1.12.0" in index_txt
+    assert "version: 1.13.0" in index_txt
     assert "decision-autonomy-and-batching" in index_txt
     assert "output-as-truth" in index_txt.lower()
     assert "demo/spike" in index_txt.lower()
     assert "4-condition" in index_txt.lower()
     assert "closed execution plans" in index_txt.lower()
-    assert re.search(r"\|\s*\[`active/`\]\(active/\)\s*\|[^|]*\|[^|]*\|\s*8\s*\|", index_txt)
+    assert re.search(r"\|\s*\[`active/`\]\(active/\)\s*\|[^|]*\|[^|]*\|\s*9\s*\|", index_txt)
 
 
 def test_output_first_adaptive_gate_in_decision_autonomy_rule() -> None:

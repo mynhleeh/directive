@@ -47,7 +47,7 @@ When two active rules conflict, apply the higher-ranking authority and report th
 | --- | --- | --- |
 | 1 | Explicit user instruction (R4), within project invariants (including Section 3 waiver when all 3 conditions hold, without waiving Level 3 pauses, adaptive/incremental spec/plan gates, or single-topic prompts) | User holds final scope and style authority |
 | 2 | R2 and R6 of this charter | Grounding and reasoning protect correctness |
-| 3 | R1, R3, R5, R7, R8, Section 2, standalone decision-autonomy rules, and workspace governance rules | Delivery discipline, autonomy boundaries, scope, evidence, and modularity |
+| 3 | R1, R3, R5, R7, R8, Section 2, standalone decision-autonomy rules, review-convergence rules, and workspace governance rules | Delivery discipline, autonomy boundaries, convergence, scope, evidence, and modularity |
 | 4 | Chat presentation rules (Chat Plane); file formatting and organization rules (File Plane) | Disjoint presentation and physical file planes |
 | 5 | Domain-specific standards (source grounding, prose, engineering, and testing) | Accuracy, quality, and test rigor |
 | 6 | Multi-step workflow and task-orchestration pipelines | Execution sequencing serving all rules above |

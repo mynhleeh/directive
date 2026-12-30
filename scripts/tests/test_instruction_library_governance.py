@@ -27,7 +27,7 @@ OPENCODE_CONFIG = REPO_ROOT / "opencode.jsonc"
 AGENT_WORKSPACES_AGENTS = REPO_ROOT / ".agents" / "skills" / "agent-workspaces" / "SKILL.md"
 AGENT_WORKSPACES_OPENCODE = REPO_ROOT / ".opencode" / "skills" / "agent-workspaces" / "SKILL.md"
 
-EXPECTED_RUNTIME_RULE_COUNT = 7
+EXPECTED_RUNTIME_RULE_COUNT = 8
 GOVERNANCE_RULE_NAME = "instruction-library-governance.rule.md"
 
 STATIC_EXTERNAL_DENYLIST: frozenset[str] = frozenset(
@@ -82,6 +82,10 @@ RULE_TITLE_ALIASES: Dict[str, List[str]] = {
     "decision-autonomy-and-batching": [
         "Decision Autonomy & Batching",
         "Decision Autonomy and Batching",
+    ],
+    "review-fix-convergence": [
+        "Review-Fix Convergence",
+        "Review-Fix Convergence Rule",
     ],
     "knowledge-grounding-and-citation": [
         "Knowledge Grounding & Source Attribution",

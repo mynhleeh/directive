@@ -1,7 +1,7 @@
 ---
 name: rules-index
 description: "Catalog of maintained and archived rules under instructions/rules/. Read to find a rule, its trigger, and its precedence."
-version: 1.12.0
+version: 1.13.0
 tags: [rules, index, tiers, lifecycle, governance, constraints, standards]
 metadata:
   author: "directive"
@@ -18,7 +18,7 @@ Every active rule in this library is strictly standalone, MECE, and generalized 
 
 | State | Use | Tier | Rules |
 | --- | --- | --- | --- |
-| [`active/`](active/) | Maintained rules for matching tasks and files | Tier 5 | 8 |
+| [`active/`](active/) | Maintained rules for matching tasks and files | Tier 5 | 9 |
 | [`archive/`](archive/) | Retired rules for historical reference | Tier 6 | 3 |
 
 A catalog entry does not prove that a rule was loaded or applies to the current task. Check its `trigger` and, for a `glob` rule, its `globs` in the full file. The priority values below describe conflicts between applicable rules; source-trust tiers describe provenance, not precedence.
@@ -34,6 +34,7 @@ A catalog entry does not prove that a rule was loaded or applies to the current 
 | [`file-folder-organization`](active/file-folder-organization.rule.md) | Matching workspace paths | 4 | Defines single-source delimiter rules (`-` vs. `_`), date/sequence tokens, ASCII charset, language tiers, 4-level depth, plural categories, and root hygiene. |
 | [`knowledge-grounding-and-citation`](active/knowledge-grounding-and-citation.rule.md) | Always | 5 | Defines the 4-tier workspace authority hierarchy (Tier 1–Tier 4; Artifact Drift Protocol applies to confirmed/deliverable specs, not closed execution plans), dynamic local-over-shared discovery, external verification, and 3-channel source attribution hygiene. |
 | [`markdown-formatting-and-layout`](active/markdown-formatting-and-layout.rule.md) | Matching Markdown files | 4 | Sets Markdown form selection, density caps, whitespace, zero thematic breaks, compact tables, inline-code boundaries, and a portable zero-defect checklist. |
+| [`review-fix-convergence`](active/review-fix-convergence.rule.md) | Always | 3 | Overrides delegated defer-minor and no-human-wait shortcuts with 4-bucket finding triage, 3-depth reviewer routing, bounded 3-round convergence (plus explicit unbounded override with safety brakes), and a compact Loop Receipt on Standard/Material deliverables. |
 | [`task-workflow-and-construction`](active/task-workflow-and-construction.rule.md) | Always | 6 | Defines the six-phase pipeline, dynamic skill discovery, adaptive 4-condition plan and scaffold-first gate, minimal-slice demo/spike option, outside-repo disposable storage, FIFO/LIFO ordering, subagent isolation, output-as-truth sweep, and handover. |
 
 "Always" means `trigger: always_on`; other rows use `trigger: glob`. The table summarizes scope but does not replace the exact patterns in each rule.
