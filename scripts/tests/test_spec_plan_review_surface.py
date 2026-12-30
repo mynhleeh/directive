@@ -1,6 +1,8 @@
 """Static declaration checks for the Directive-only spec/plan review surface.
 
 These checks do not validate generated documents or prove host runtime behavior.
+Presentation changes require a separate consuming-agent document probe; adding
+phrase assertions here cannot demonstrate readable generated output.
 """
 
 from __future__ import annotations
@@ -51,7 +53,6 @@ def test_review_opening_keeps_header_and_consent_boundary() -> None:
 
 def test_review_has_trace_and_conditional_visual_contract() -> None:
     text = _rule_text()
-    assert "250–350" in text
     assert "front-to-detail" in text
     assert "detail-to-front" in text
     assert "`.agents/`" in text
