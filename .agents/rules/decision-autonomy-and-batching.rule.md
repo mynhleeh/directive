@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "Three-level decision autonomy matrix (act, decide with upfront notice, stop and ask), one-decision batching with adaptive 4-condition spec/plan gate, outside-repo default storage, isolated demo/spike lane, scoped doc-gate override, harness-neutral interactive questioning, single-topic prompts, and no silent consent."
+description: "Three-level decision autonomy matrix, one-decision batching with adaptive 4-condition spec/plan gate, outside-repo default storage, proportional anti-bloat and execution-document review surface, isolated demo/spike lane, harness-neutral interactive questioning, single-topic prompts, and no silent consent."
 ---
 
 # Decision Autonomy and Batching
@@ -11,7 +11,7 @@ Governs when an agent acts directly, decides autonomously with upfront notice, o
 
 1. Subordinate to explicit user instructions and factual grounding or correctness invariants; coexists with peer collaboration, scope, evidence, language, sync, and governance invariants at the same precedence level.
 2. **Overrides delegated shortcuts:** Strictly overrides any delegated skill or workflow instruction inviting unilateral defaults, author calls on unsettled items, or bundled unresolved decisions. Also overrides delegated doc-before-build ordering gates, in-repo committed spec-path defaults, and user-yes-first spike bars for (a) non-spike direct tasks matching 0 of the 4 conditions in Section 4, (b) non-spike disposable specs or plans defaulted outside the repository, and (c) proactive isolated throwaway demos or spikes per Section 5; this **never overrides** Level 3 confirmation gates before target edits or verification discipline (test-first and post-edit verification).
-3. **No read-only audit waiver:** Even during an explicitly invoked autonomous read-only audit writing to an external output directory, Level 3 decisions, adaptive/incremental spec or plan gates, and single-topic prompts still pause and ask.
+3. **No read-only audit waiver:** Autonomous read-only audits writing to an external output directory still pause for Level 3 decisions, adaptive spec/plan gates, and single-topic prompts.
 
 ## 2. Three-Level Autonomy Matrix
 
@@ -56,15 +56,21 @@ When making any Level 2 decision, emit a compact `Autonomous decisions (Level 2)
 3. Keep rich context (tables, formulas, diagrams, long trade-offs) in chat and place the concise choice prompt inside the interactive structured-question tool.
 4. Use plain chat prose only when (a) the question is genuinely open-ended with no sensible preset options yet, or (b) the runtime lacks an interactive structured-question tool (state that absence briefly when declining the interactive channel).
 
-## 7. No Silent Consent and Rationalization Blockers
+## 7. Proportional Sizing & Execution-Document Review Surface
 
-**No silent consent:** Mark a choice decided **only** when the user directly answers that exact question. A default buried in a side paragraph, unaddressed while replying to another item, or followed by a vague cue for a different item remains unconfirmed.
+Item 1 applies across all specs, plans, rules, docs, helpers, and tests; items 2–4 apply only to execution design specs and implementation plans (including outside-repo ones) — never SRS, API specs, or handover docs:
+
+1. **Anti-Bloat & Proportionality:** Size specs, plans, rules, docs, helpers, and tests strictly to real risk and decision count without padding, word-count targets, duplicated prose, or task-by-task opening recaps.
+2. **Vietnamese Review Opening First:** Lead with a concise Vietnamese review opening grounded in current state before English technical detail, separating Goal (1 sentence in plans), Architecture/Approach (2–3 sentences), exact in/out scope, confirmed vs. open decisions, primary risks, verification path, and a separate `Bạn đang duyệt:` line clarifying approval covers listed decisions only.
+3. **Mandatory Plan Header Order:** Keep plan headers in exact order: `Goal -> Architecture -> Tech Stack -> Spec -> Global Constraints -> Review Focus`, followed immediately by `Bạn đang duyệt` and `Tasks` (zero competing cover before `Goal`; preserve required Task `Files`, assertions, and expected outputs).
+4. **Scannable Layout & Bidirectional Trace:** Use 1 idea per bullet/paragraph, clickable short links (omit repeated workstation directory chains in openings while keeping exact repo-relative paths in File Maps and Task `Files`), minimal inline-code clutter in prose, bidirectional trace (`opening <-> detail`), and never auto-create interactive HTML or claim unmeasured time/token savings.
+
+## 8. No Silent Consent and Rationalization Blockers
+
+**No silent consent:** Mark a choice decided **only** when the user directly answers that exact question; unaddressed defaults or cues on another topic remain unconfirmed.
 
 | Rationalization Under Pressure | Mandatory Counter-Rule |
 | --- | --- |
-| "Demo or deadline is close; pick a default and ship the spec now." | Pressure never waives Level 3. Stop, ask 1 topic via the interactive structured-question tool, and defer the rest. |
-| "A delegated skill says to settle minor details as author calls." | This rule overrides delegated shortcuts. Surface small reversible calls as Level 2 notices and stop on Level 3. |
-| "Write the entire spec or plan in one pass with defaults so the user reviews everything at once." | Consolidated drafts hide compound decisions. With 3 or more Level 3 items, resolve and confirm 1 topic at a time. |
-| "Split 5 headings belonging to 1 approved decision into 5 turns to stay safe." | Mechanical over-splitting wastes turns. Group edits serving 1 confirmed decision and verify once at the end. |
-| "A workflow skill requires a full written design doc before showing 1 preview slice." | Use Section 5's isolated demo / spike lane first (overrides doc-before-build ordering and in-repo path only); keep Level 3 confirmation before target edits and verification discipline intact. |
-| "Execution changed 2 flags, so spend turns rewriting the entire 1,000-line execution plan prose." | Verified output is truth. Sync living canonical artifacts and confirmed domain rules, and close or retire the disposable execution spec. |
+| "Deadline is close or a delegated skill allows author calls; pick defaults and ship." | Pressure and delegated shortcuts never waive Level 3 pauses; surface reversible calls at Level 2 and stop for Level 3. |
+| "Write the entire spec or plan at once with defaults so the user reviews faster." | Consolidated drafts hide compound decisions; resolve 3 or more Level 3 items 1 topic at a time. |
+| "Execution drifted or a workflow requires a formal in-repo doc first." | Use Section 5 for throwaway previews before locking specs, store disposable docs outside the repo, and never back-sync closed specs. |

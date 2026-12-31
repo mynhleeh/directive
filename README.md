@@ -93,7 +93,7 @@ Validate edited owned Markdown files (excluding generated catalogs and intention
 
 ### Repository Instruction Sources
 
-Selected canonical agent and rule sources for this repository reside in `.agents/`. The repository's instruction configuration identifies the rules supplied to its current runtime. Reading a source, loading an applicable rule, selecting a persona, and registering a native agent are separate operations.
+Selected canonical agent, rule, and runtime skill sources for this repository reside in `.agents/` (with project skills unified under `.agents/skills/`, and OpenCode project agent definitions in `.opencode/agents/`). The repository configuration ([opencode.jsonc](opencode.jsonc)) identifies the active rules supplied to its current runtime. Reading a source, loading an applicable rule, selecting a persona, and registering a native agent are separate operations.
 
 The root OpenCode configuration sets `directive-architect` as the default agent for new sessions; existing sessions can retain their selected agent. Check the applicable configuration and observed behavior before describing a resource as active.
 

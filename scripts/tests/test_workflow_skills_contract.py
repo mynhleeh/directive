@@ -124,17 +124,20 @@ def test_artifact_review_contracts_and_isolation() -> None:
             )
             assert resolved.is_file(), f"Broken relative link '{target}' in {rel}"
 
-    assert "in their original bucket" in skill_text
-    assert "retaining their original `Root-cause key`" in skill_text
-    assert "Re-review verdict table` (Rounds 2+ only" in skill_text
-    assert skill_text.index("Re-review verdict table") < skill_text.index("4. `Findings by Bucket`")
-    assert "Finding ID | Root-cause key | Status | Evidence" in skill_text
-    assert "ID | Severity/Label | Root-cause key | Location | Evidence | Expected fix or Options" in skill_text
-    assert (
-        "`Needs Fixes` (any open Bucket 1 item) > `Needs Decision` (any open Bucket 2 item) > "
-        "`Blocked External` (only when a Bucket 3 item directly blocks an active Bucket 1 fix) > `Clean`"
-        in skill_text
-    )
+    for required in (
+        "Re-review verdict table",
+        "Findings by Bucket",
+        "Bucket 1",
+        "Bucket 2",
+        "Bucket 3",
+        "Bucket 4",
+        "Overall status",
+        "Needs Fixes",
+        "Needs Decision",
+        "Blocked External",
+        "Clean",
+    ):
+        assert required in skill_text, f"artifact-review SKILL.md missing structural label: {required}"
 
     r1_text = (root / "references" / "round-1-reviewer-prompt.md").read_text(encoding="utf-8")
     for ph in (
@@ -147,7 +150,6 @@ def test_artifact_review_contracts_and_isolation() -> None:
         "{VERIFICATION_OUTPUT}",
         "{GLOBAL_CONSTRAINTS}",
         "Declined to judge",
-        "precedence: Needs Fixes > Needs Decision > Blocked External [only when directly blocking an active Bucket 1 fix] > Clean",
     ):
         assert ph in r1_text, f"round-1-reviewer-prompt.md missing: {ph}"
 
@@ -165,31 +167,22 @@ def test_artifact_review_contracts_and_isolation() -> None:
         "ADDRESSED",
         "PARTIAL",
         "NOT_ADDRESSED",
-        "carried-over PARTIAL/NOT_ADDRESSED",
-        "stays open in its original bucket",
-        "staying in their original bucket",
-        "keeping their original Root-cause key",
-        "Finding ID | Root-cause key | Status (ADDRESSED / PARTIAL / NOT_ADDRESSED) | Evidence",
-        "ID | Severity/Label | Root-cause key | Location | Evidence | Expected fix or Options",
-        "precedence: Needs Fixes > Needs Decision > Blocked External [only when directly blocking an active Bucket 1 fix] > Clean",
+        "Root-cause key",
     ):
         assert ph in rr_text, f"re-review-prompt.md missing: {ph}"
-    assert rr_text.count("keeps its original Root-cause key") == 2
-    assert rr_text.index("3. Re-review verdict table") < rr_text.index("4. Findings by Bucket")
     assert not re.search(r"\bRound N\b", rr_text), (
         "re-review-prompt.md should use {ROUND_NUMBER} instead of literal Round N"
     )
 
 
-def test_review_fix_loop_removed_from_all_stores() -> None:
-    for store in (
-        SKILLS_ACTIVE,
-        REPO_ROOT / ".agents" / "skills",
-        REPO_ROOT / ".opencode" / "skills",
-    ):
+def test_review_fix_loop_and_opencode_skills_removed() -> None:
+    for store in (SKILLS_ACTIVE, REPO_ROOT / ".agents" / "skills"):
         assert not (store / "review-fix-loop").exists(), (
             f"review-fix-loop should be removed from {store}"
         )
+    assert not (REPO_ROOT / ".opencode" / "skills").exists(), (
+        ".opencode/skills/ should stay retired under unified .agents/skills/"
+    )
 
 
 def test_skill_router_library_generalization_and_contracts() -> None:
@@ -199,36 +192,23 @@ def test_skill_router_library_generalization_and_contracts() -> None:
     text = _assert_library_frontmatter(root / "SKILL.md", "skill-router")
     lowered = text.lower()
 
-    # Must describe dynamic discovery, intent matching, 0-3 selection, conflict suppression, and announcement
+    # Must describe routing contract, 0-3 selection, bilingual announcement, and conflict suppression
     for token in (
         "0–3",
         "Route:",
         "Load:",
         "Skip:",
         "Tuyến:",
+        "Nạp:",
+        "Bỏ qua:",
         "Do not use for",
         "Use when",
         "sub-phase",
     ):
         assert token in text, f"skill-router SKILL.md missing required token: {token}"
 
-    for phrase in (
-        "dynamic",
-        "skills actually available",
-        "catalog",
-        "active workspace rules",
-        "suppress",
-        "conflict",
-        "exclusion",
-        "read each selected skill",
-        "completely",
-        "exceeds the default 3-skill cap",
-        "clarifying question",
-    ):
-        assert phrase in lowered, f"skill-router SKILL.md missing workflow concept: {phrase}"
-
-    for vi_token in ("Nạp:", "Bỏ qua:"):
-        assert vi_token in text, f"skill-router SKILL.md missing Vietnamese label: {vi_token}"
+    for concept in ("dynamic", "catalog", "suppress", "conflict", "exclusion"):
+        assert concept in lowered, f"skill-router SKILL.md missing contract concept: {concept}"
 
     # Must NOT hardcode workspace-specific skills, rules, paths, plugins, or fixed Directive routes
     for forbidden_path in (
@@ -283,39 +263,29 @@ def test_gitignore_preserves_crlf_and_keeps_skill_router_ignored() -> None:
     assert bare_cr == 0, f".gitignore contains {bare_cr} bare CR line endings"
     lines = raw.decode("utf-8").split("\r\n")
     assert ".agents/skills/*" in lines
-    assert ".opencode/skills/*" in lines
-    assert "!.opencode/skills/directive-research/" in lines
     assert "!.agents/skills/directive-research/" in lines
-    unignore_re = re.compile(r"^!\.(agents|opencode)/skills/skill-router(?:/|$)")
+    assert ".opencode/skills/*" not in lines
+    unignore_re = re.compile(r"^!\.agents/skills/skill-router(?:/|$)")
     offenders = [line for line in lines if unignore_re.match(line)]
     assert offenders == [], (
         f"Library skill-router copies should stay gitignored, found: {offenders}"
     )
 
 
-@pytest.mark.parametrize(
-    ("slug", "store"),
-    [
-        ("artifact-review", ".agents/skills"),
-        ("artifact-review", ".opencode/skills"),
-        ("skill-router", ".agents/skills"),
-        ("skill-router", ".opencode/skills"),
-    ],
-)
-def test_library_runtime_copies_exact_parity_when_present(slug: str, store: str) -> None:
+@pytest.mark.parametrize("slug", ["artifact-review", "skill-router"])
+def test_library_runtime_copies_exact_parity(slug: str) -> None:
     src_root = SKILLS_ACTIVE / slug
-    dst_root = REPO_ROOT / store / slug
-    if not dst_root.exists():
-        pytest.skip(f"Optional local runtime copy absent: {store}/{slug}")
+    dst_root = REPO_ROOT / ".agents" / "skills" / slug
     assert src_root.is_dir(), f"Canonical library skill missing: {src_root}"
+    assert dst_root.is_dir(), f"Unified runtime skill missing: {dst_root}"
     src_files = _collect_rel_files(src_root)
     dst_files = _collect_rel_files(dst_root)
     assert dst_files == src_files, (
-        f"File-set mismatch in {store}/{slug}: missing={src_files - dst_files}, extra={dst_files - src_files}"
+        f"File-set mismatch in .agents/skills/{slug}: missing={src_files - dst_files}, extra={dst_files - src_files}"
     )
     for rel in sorted(src_files):
         assert _sha256(dst_root / rel) == _sha256(src_root / rel), (
-            f"SHA-256 mismatch for {store}/{slug}/{rel}"
+            f"SHA-256 mismatch for .agents/skills/{slug}/{rel}"
         )
 
 

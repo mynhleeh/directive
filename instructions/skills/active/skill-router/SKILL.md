@@ -36,8 +36,8 @@ Dynamically analyzes all skills actually available in the active workspace, sele
 3. Select the minimal non-overlapping set:
    - Pick 1 primary craft or domain skill matching the core deliverable first.
    - Add at most 1–2 complementary skills only when each covers a distinct sub-phase need with no overlapping responsibility.
-   - Select 0 skills for trivial lookups or clear localized edits where specialized workflows add unnecessary overhead.
-4. Avoid bundling broad always-invoke meta-dispatchers or unrelated workflow suites alongside targeted domain skills.
+   - Select 0 skills for trivial lookups, clear localized edits, or simple subtractions where workflow wrappers add more bloat than value.
+4. Apply complexity braking: avoid bundling broad always-invoke meta-dispatchers, multi-agent harnesses, or formal planning pipelines alongside targeted work unless genuine ambiguity or multi-phase risk justifies their overhead, and prefer subtracting or simplifying before adding new components.
 5. When the user explicitly names skills in the prompt, include compatible requested skills for the active sub-phase even if that exceeds the default 3-skill cap (deferring future-phase skills until transition), and list redundant or rule-conflicting ones as skipped without lecturing.
 
 ### Step 4: Suppress Clauses Conflicting With Active Rules
@@ -48,7 +48,7 @@ Active workspace rules always take precedence over delegated skill instructions.
 - Unilateral decision overrides that tell the agent to decide unresolved conflicts without stopping to ask.
 - Directives permitting objective minor defects inside approved scope to be deferred, parked, or excluded from fixes.
 - Rigid single-pass review limits that forbid scoped re-verification after repairs.
-- Mandatory full-document-before-build gates or fixed repository paths on simple tasks or disposable drafts.
+- Mandatory full-document-before-build gates, heavyweight multi-stage wrappers, or fixed in-repository draft paths when a simpler direct edit or outside-repository draft suffices.
 
 Preserve each selected skill's compatible strengths (reproduction discipline, test-first habits, evidence-before-claims checks, structured checklists, domain rubrics, or clear explanation formats).
 

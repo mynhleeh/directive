@@ -11,6 +11,7 @@ Use when reviewing documentation, operational policies, governance rules, reusab
 ## 2. Clear Boundaries and Non-Overlap
 
 - Each rule, skill, config, or document owns a single cohesive responsibility without repeating invariant bodies across sibling files.
+- Anti-bloat and prune-before-add check: verify obsolete clauses, redundant stores, and unnecessary ceremony are subtracted rather than layered onto active configs or rules.
 - Scope, applicability, exclusions, and precedence boundaries are explicit enough that a reader knows when the resource applies and when it does not.
 - Where a repository separates standalone reusable definitions from runtime wiring, verify that reusable files contain no forbidden peer links, internal codes, or host-specific terms.
 

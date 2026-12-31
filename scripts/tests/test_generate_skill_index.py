@@ -388,8 +388,8 @@ class TestGeneratedFormat(unittest.TestCase):
             output = gsi.generate_index_content(skills_root / "active", external_dir, skills_root)
             external_section = output.split("## External Skills\n", 1)[1]
             self.assertNotIn("<details open", external_section)
-            self.assertEqual(external_section.count("<details>"), 12)
-            self.assertEqual(external_section.count("</details>"), 12)
+            self.assertEqual(external_section.count("<details>"), 9)
+            self.assertEqual(external_section.count("</details>"), 9)
             self.assertIn(
                 "### humanizer\n\n<details>\n<summary>Show 1 skill</summary>\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"

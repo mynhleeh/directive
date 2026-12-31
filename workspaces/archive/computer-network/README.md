@@ -1,14 +1,14 @@
 ---
-name: computer-network-workspace
-description: "Live-paired active workspace for Vietnamese deductive Computer Networks study using a 3-step slide-first workflow, 100% canonical English MCQ drills, and root-level study-state.json."
-tags: [workspace, computer-network, english-mcq, deductive-learning, vietnamese-tutor, live-paired, active]
+name: computer-network-workspace-archive
+description: "Archived snapshot of the Vietnamese deductive Computer Networks study workspace (previously Live-paired, Tier 6 historical reference)."
+tags: [workspace, archive, computer-network, english-mcq, deductive-learning, snapshot]
 ---
 
 # Computer Network Workspace
 
-Active Live-paired study workspace for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition (Chapters 00–06). It helps you learn networking deductively in Vietnamese and prepare for canonical English multiple-choice (MCQ) exams.
+Archived snapshot of the `.agents/` setup for PTIT Computer Networks, based on *Computer Networking: A Top-Down Approach*, 8th edition (Chapters 00–06) (`Tier 6` historical reference). It preserves how the mentor supported Vietnamese deductive learning and canonical English multiple-choice (MCQ) exams.
 
-This bundle mirrors the configuration of an external live course folder (no local machine paths are stored here). These files describe the declared setup; they do not prove that a host tool has loaded them.
+This archive preserves a snapshot of the formerly Live-paired course configuration (live course files retired to external archive storage; no local machine paths are stored here). These files describe the preserved setup; they do not represent an active runtime deployment.
 
 External link: [Google Drive folder](https://drive.google.com/drive/folders/1th45b6cA5z2B5IleINY_NOeY8ddm3x5M?usp=drive_link).
 
@@ -68,11 +68,8 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 | Documents & OCR | pdf, liteparse, docx, xlsx, pptx | Reading lecture slides, textbook files, spreadsheets, and practice files |
 | Grounding & Literature | paper-lookup, citation-management | Standards-adjacent papers and verified citations |
 
-## Keeping the Live Copy in Sync
+## Archive Notes
 
-1. Make approved edits in one copy only (this bundle or the live folder) so the two never drift apart.
-2. Mirror the 8 files inside `.agents/agents/` and `.agents/rules/` (listed above) to the live folder using LF line endings.
-3. Refresh owned shared skills in the live `.agents/skills/` folder verbatim from `instructions/skills/active/`, skipping `__pycache__`.
-4. Keep `.agents/skills/`, `visualizers/`, and root `study-state.json` out of this repository, leave existing live v1 files inside `visualizers/` (`index.html`, `shared/`, `chapters/`, `tests/`) untouched, and never overwrite the live root Obsidian `README.md`.
-5. Compare file lists and SHA-256 hashes after syncing (LF-normalized for mirrored files; raw for the untouched live README and `visualizers/`).
-6. Update [workspaces/INDEX.md](../../INDEX.md) only when this bundle's status, storage model, or description changes.
+1. This snapshot preserves the `.agents/agents/` and `.agents/rules/` configuration for reference only (`.agents/skills/`, `visualizers/`, and `study-state.json` stayed outside this repository).
+2. Keep archived files read-only historical reference; do not re-deploy without reviewing current repository rules.
+3. Update [workspaces/INDEX.md](../../INDEX.md) if this bundle's archive metadata changes.

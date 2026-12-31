@@ -2,7 +2,7 @@
 
 Enforces two-tier isolation (0 cross-references, generalization, no unintended
 hardcoded paths/URLs inside instructions/), internal skill link integrity,
-runtime opencode.jsonc wiring, and agent-workspaces mirror parity.
+and runtime opencode.jsonc wiring.
 """
 
 from __future__ import annotations
@@ -24,10 +24,7 @@ SKILLS_ACTIVE = INSTRUCTIONS_DIR / "skills" / "active"
 EXTERNAL_DIR = INSTRUCTIONS_DIR / "skills" / "external"
 RUNTIME_RULES_DIR = REPO_ROOT / ".agents" / "rules"
 OPENCODE_CONFIG = REPO_ROOT / "opencode.jsonc"
-AGENT_WORKSPACES_AGENTS = REPO_ROOT / ".agents" / "skills" / "agent-workspaces" / "SKILL.md"
-AGENT_WORKSPACES_OPENCODE = REPO_ROOT / ".opencode" / "skills" / "agent-workspaces" / "SKILL.md"
 
-EXPECTED_RUNTIME_RULE_COUNT = 8
 GOVERNANCE_RULE_NAME = "instruction-library-governance.rule.md"
 
 STATIC_EXTERNAL_DENYLIST: frozenset[str] = frozenset(
@@ -764,7 +761,6 @@ def test_library_frontmatter_required(path: Path) -> None:
 
 @pytest.mark.parametrize("path", ALL_SCAN_FILES, ids=_scan_ids(ALL_SCAN_FILES))
 def test_no_cross_references_in_library(path: Path) -> None:
-    assert len(STATIC_EXTERNAL_DENYLIST) == 39
     text = path.read_text(encoding="utf-8")
     hits = find_cross_references(path, text, OWNED_SLUGS, EXTERNAL_TOP, OWNED_RESOURCES)
     assert hits == [], f"{path.relative_to(REPO_ROOT)}:\n" + "\n".join(hits)
@@ -797,7 +793,7 @@ def test_runtime_opencode_rules_wiring() -> None:
     declared = set(data["instructions"])
     actual = {f".agents/rules/{p.name}" for p in RUNTIME_RULES_DIR.glob("*.rule.md")}
     assert declared == actual, f"Mismatch opencode.jsonc vs .agents/rules/: {declared ^ actual}"
-    assert len(data["instructions"]) == EXPECTED_RUNTIME_RULE_COUNT
+    assert len(data["instructions"]) == len(declared) > 0, "opencode.jsonc instructions must be non-empty and duplicate-free"
     for entry in data["instructions"]:
         assert (REPO_ROOT / entry).is_file(), f"Missing runtime rule: {entry}"
     gov_path = RUNTIME_RULES_DIR / GOVERNANCE_RULE_NAME
@@ -806,14 +802,8 @@ def test_runtime_opencode_rules_wiring() -> None:
     assert gov_fields.get("trigger") == "always_on"
 
 
-def test_agent_workspaces_mirror_parity() -> None:
-    a = AGENT_WORKSPACES_AGENTS.read_text(encoding="utf-8").replace("\r\n", "\n")
-    b = AGENT_WORKSPACES_OPENCODE.read_text(encoding="utf-8").replace("\r\n", "\n")
-    assert a == b, "agent-workspaces SKILL.md differs between .agents/ and .opencode/"
-
-
 def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> None:
-    assert len(STATIC_EXTERNAL_DENYLIST) == 39
+    assert "task-workflow-and-construction" in RULE_TITLE_ALIASES
 
     # JSONC comment stripping preserves URLs inside strings
     sample_jsonc = '// header\n{"$schema": "https://opencode.ai/config.json" /* ok */, "a": 1}\n'

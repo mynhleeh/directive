@@ -7,9 +7,6 @@
 [submodule "instructions/skills/external/superpowers"]
 	path = instructions/skills/external/superpowers
 	url = https://github.com/obra/superpowers.git
-[submodule "instructions/skills/external/AI-Research-SKILLs"]
-	path = instructions/skills/external/AI-Research-SKILLs
-	url = https://github.com/Orchestra-Research/AI-Research-SKILLs.git
 [submodule "instructions/skills/external/ui-ux-pro-max-skill"]
 	path = instructions/skills/external/ui-ux-pro-max-skill
 	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
@@ -19,9 +16,6 @@
 [submodule "instructions/skills/external/scientific-agent-skills"]
 	path = instructions/skills/external/scientific-agent-skills
 	url = https://github.com/K-Dense-AI/scientific-agent-skills.git
-[submodule "instructions/skills/external/Auto-Empirical-Research-Skills"]
-	path = instructions/skills/external/Auto-Empirical-Research-Skills
-	url = https://github.com/brycewang-stanford/Auto-Empirical-Research-Skills
 [submodule "instructions/skills/external/ppt-master"]
 	path = instructions/skills/external/ppt-master
 	url = https://github.com/hugohe3/ppt-master.git

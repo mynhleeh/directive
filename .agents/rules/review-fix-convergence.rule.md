@@ -11,8 +11,7 @@ Governs how agents review, fix, re-verify, and close work across code, docs, spe
 
 1. Coexists with peer collaboration, autonomy, grounding, and governance invariants at the same precedence level; subordinate to explicit user instructions (within project invariants) and factual correctness or grounding invariants.
 2. **Overrides delegated shortcuts:** Strictly overrides delegated review or execution skill clauses that excuse leaving defects unfixed or skipping human escalation — specifically patterns such as "note minor issues for later", "minor findings never enter the loop", "rulings, not stalls", "no second fix wave", and invoking minimal-edit discipline to freeze real defects inside the active unit.
-3. Applies whenever a delegated workflow attempts to declare acceptance or completion while objective unit defects remain open.
-4. Never overrides user confirmation pauses on unresolved choices, factual verification gates, write-scope boundaries (unapproved files follow Section 2), or minimal-change boundaries against editing unrelated pre-existing files.
+3. Applies whenever a delegated workflow attempts to declare acceptance or completion while objective unit defects remain open; never overrides user confirmation gates, factual verification, write-scope limits, or clean-code minimal-change boundaries.
 
 ## 2. Four-Bucket Finding Triage
 
@@ -64,8 +63,6 @@ The receipt summarizes handover state; it never replaces observed command or tes
 
 | Rationalization Under Pressure | Mandatory Counter-Rule |
 | --- | --- |
-| "The reviewer labeled it Minor, so note it as deferred and finish." | Violates Section 2. Objective defects inside approved scope are Bucket 1; fix and re-verify inside the loop. |
-| "Minimal-edit rules forbid touching that broken helper or line-ending drift inside my unit." | Minimal edits protect clean unrelated files, not defects inside the active unit. Fix Bucket 1 in-loop. |
-| "A direct dependent outside my file list is broken, so silently fix it or dump it as out-of-scope." | Violates Section 2 Bucket 2. Analyze output-quality impact, present best options, and ask the user. |
-| "Hit Round 3 or saw the same root cause reappear in Round 2, so issue a ruling and ship anyway." | Violates Section 4. Unilateral rulings dismissing Bucket 1 are forbidden; halt and escalate with evidence. |
-| "The user asked for an unbounded loop, so guess through a conflict or spin forever on an oscillation." | Violates Section 4.5. Keep all 3 safety brakes active even in unbounded mode. |
+| "The reviewer labeled it Minor or cites minimal-edit rules, so defer/freeze a real unit defect." | Violates Section 2: objective defects inside approved scope are Bucket 1 and must be fixed and re-verified in-loop. |
+| "A direct dependent outside approved scope is broken, so silently edit or drop it as out-of-scope." | Violates Bucket 2: analyze quality impact, present options, and ask the user before cross-boundary edits. |
+| "Hit Round 3, saw the same root cause twice, or ran unbounded mode, so guess past a conflict." | Violates Section 4: unilateral rulings are forbidden; keep Bucket 2/3 and 2-round identical-cause brakes active and escalate with evidence. |

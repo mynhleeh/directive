@@ -23,7 +23,3 @@ docs/superpowers/
 !.agents/skills/directive-research/
 
 .agents/worktrees/
-
-.opencode/skills/*
-!.opencode/skills/agent-workspaces/
-!.opencode/skills/directive-research/

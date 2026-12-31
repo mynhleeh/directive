@@ -30,22 +30,6 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "notes": "4 document skills source-available only",
         "rel_path": "external/anthropics/",
     },
-    "AI-Research-SKILLs": {
-        "focus": "ML engineering, training, evaluation, and LLM serving",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "23 numbered ML research topic folders",
-        "rel_path": "external/AI-Research-SKILLs/",
-    },
-    "Auto-Empirical-Research-Skills": {
-        "focus": "Econometric pipelines, causal inference, and replication",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "78 top-level suites with nested skills",
-        "rel_path": "external/Auto-Empirical-Research-Skills/",
-    },
     "humanizer": {
         "focus": "Prose revision removing stock AI writing tells",
         "tier": 3,
@@ -109,14 +93,6 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "license": "MIT",
         "notes": "Canonical skills reside under `claude-code/.claude/skills/`",
         "rel_path": "external/diagram-skills-package/",
-    },
-    "reuseforge-standalone-bundle-v1.0.0": {
-        "focus": "ReuseForge architecture, scouting, and gate routing family",
-        "tier": 4,
-        "origin": "Vendored Dir",
-        "license": "Unspecified (`MANIFEST.json`)",
-        "notes": "Standalone bundle (`reuseforge/1.0`) under `skills/`",
-        "rel_path": "external/reuseforge-standalone-bundle-v1.0.0/",
     },
     "active": {
         "focus": "Owned standalone skills grouped by domain topic",

@@ -12,7 +12,7 @@ Use when reviewing early-stage problem framing, design direction, or option comp
 
 - Goals, non-goals, and anti-goals (what would count as failure even if technically working) are clearly separated.
 - Proposed scope does not silently pull in unrelated refactors, tooling migrations, or external targets.
-- Existing reusable assets are checked before proposing brand-new components.
+- Existing reusable assets and redundant layers are checked for subtraction, merging, or reuse before proposing brand-new components.
 
 ## 3. Constraints and Evidence
 
@@ -23,7 +23,7 @@ Use when reviewing early-stage problem framing, design direction, or option comp
 
 - At least two genuinely viable approaches (or an explicit rationale when only one fits) are compared on concrete trade-offs, with no strawman filler.
 - Recommendation follows directly from stated constraints and goals rather than unexamined preference.
-- Maintenance burden, migration cost, and rollback risk are surfaced plainly.
+- Maintenance burden, migration cost, bloat impact, and rollback risk are surfaced plainly, considering subtraction or simplification as a first-class alternative.
 
 ## 5. Hidden Defaults and Premature Locking
 

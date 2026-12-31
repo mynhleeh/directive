@@ -5,13 +5,13 @@ description: "Two-tier MECE isolation, zero library cross-references, generaliza
 
 # Instruction Library Governance
 
-Governs every edit to `instructions/`, `.agents/`, `.opencode/`, and `workspaces/` at Priority 3 with core collaboration invariants.
+Governs every edit to `instructions/`, `.agents/`, `.opencode/agents/`, and `workspaces/` at Priority 3 with core collaboration invariants.
 
 ## 1. Two-Tier Isolation & One-Way Dependency
 
-- **Library tier (`instructions/`):** Every active `agent`, `rule`, and `skill` MUST be MECE, generalized across projects/domains/harnesses, with 0 cross-references to other resources (`active/`, `archive/`, `external/`) — including `description`, "Do NOT use for" clauses, delegation tables, examples, provenance, `R1`+ charter IDs, foreign authority tiers, and unrelated mode labels. Never add a peer link even if the target exists. Describe boundaries by work kind and defer by abstract role (e.g., active formatting rules). Intra-package `references/`, `scripts/`, `assets/` links and `INDEX.md` catalogs stay allowed.
-- **Runtime tier (`.agents/`, `.opencode/`, `workspaces/`):** Agents and rules may diverge from `instructions/` and link peers or repo scripts while staying MECE. Copied library skills obey **one-way dependency**: runtime files may reference them, never the reverse.
-- **Redirect rule:** When rejecting an `instructions/` cross-reference, state linking belongs in runtime stores (`.agents/`, `.opencode/`, `workspaces/`) and copied skills never point back (one-way dependency).
+- **Library tier (`instructions/`):** Every active `agent`, `rule`, and `skill` MUST be MECE, generalized across projects/domains/harnesses, and proportional (avoid verbose padding, duplicate clauses, or phrase-locked boilerplate), with 0 cross-references to other resources (`active/`, `archive/`, `external/`) — including `description`, "Do NOT use for" clauses, delegation tables, examples, provenance, `R1`+ charter IDs, foreign authority tiers, and unrelated mode labels. Never add a peer link even if the target exists. Describe boundaries by work kind and defer by abstract role (e.g., active formatting rules). Intra-package `references/`, `scripts/`, `assets/` links and `INDEX.md` catalogs stay allowed.
+- **Runtime tier (`.agents/`, `.opencode/agents/`, `workspaces/`):** Project skills unify under `.agents/skills/`, while `.opencode/agents/` holds OpenCode project agent definitions. Agents and rules may diverge from `instructions/` and link peers or repo scripts while staying MECE. Copied library skills obey **one-way dependency**: runtime files may reference them, never the reverse.
+- **Redirect rule:** When rejecting an `instructions/` cross-reference, state linking belongs in runtime stores (`.agents/`, `.opencode/agents/`, `workspaces/`) and copied skills never point back (one-way dependency).
 - **Role split:** Rules own invariant standards; skills own workflows, routing, output contracts, and skill-intrinsic invariants. Never copy bodies across them.
 
 ## 2. Generalization & Allowlist
@@ -24,4 +24,4 @@ Never skip checks for "only Markdown" edits. After editing governed files, run a
 
 1. `python -B scripts/check_markdown.py <edited-non-generated-md-files>`
 2. `python -B scripts/generate_skill_index.py --check` (run `--write` first if skill metadata changed)
-3. `python -m pytest -q` (governance plus all `pytest.ini` skill suites)
+3. `python -m pytest -q` (governance plus all `pytest.ini` skill suites; run via `uv run --no-project --with pytest python -m pytest -q` if default `python` lacks `pytest`)

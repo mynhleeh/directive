@@ -18,6 +18,8 @@ Use when reviewing execution design specs, implementation plans, task breakdowns
 - File maps and task file blocks name exact repository-relative paths, actions (create, modify, copy, delete, regenerate), and unchanged files explicitly guarded.
 - Consumed and produced interfaces (signatures, names, schemas, frontmatter keys, placeholders) match verbatim across neighboring tasks.
 - Scope avoids unrequested churn, speculative abstractions, or unrelated pre-existing dead-code sweeps.
+- **Prune-Before-Add:** Check whether redundant docs, skill copies, stale locks/worktrees, or overlapping rules can be subtracted or merged before introducing new artifacts.
+- **Anti-Bloat sizing:** Keep length and ceremony proportional to decision risk with 0 padded recaps, duplicate prose across spec/plan/rules, or phrase-locking test specs.
 
 ## 4. Decision Boundaries and Edge Cases
 
