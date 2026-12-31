@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate instructions/skills/INDEX.md from active and external skills.
+"""Generate instructions/skills/INDEX.md from owned and external skills.
 
 Enforces deterministic sorting, canonical source trust tiers, license attribution,
 description sanitization, and Markdown formatting compliance.
@@ -15,8 +15,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-ACTIVE_PATH = REPO_ROOT / "instructions" / "skills" / "active"
-ARCHIVE_PATH = REPO_ROOT / "instructions" / "skills" / "archive"
+OWNED_PATH = REPO_ROOT / "instructions" / "skills" / "owned"
 EXTERNAL_PATH = REPO_ROOT / "instructions" / "skills" / "external"
 SKILLS_DIR = REPO_ROOT / "instructions" / "skills"
 DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
@@ -94,21 +93,13 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
         "notes": "Canonical skills reside under `claude-code/.claude/skills/`",
         "rel_path": "external/diagram-skills-package/",
     },
-    "active": {
+    "owned": {
         "focus": "Owned standalone skills grouped by domain topic",
         "tier": 5,
         "origin": "In-house",
         "license": "MIT / Owned",
-        "notes": "Operational Role: Executable",
-        "rel_path": "active/",
-    },
-    "archive": {
-        "focus": "Retired owned skills retained for historical reference",
-        "tier": 6,
-        "origin": "In-house",
-        "license": "MIT / Owned",
-        "notes": "Not active defaults",
-        "rel_path": "archive/",
+        "notes": "Reusable source; verify runtime availability separately",
+        "rel_path": "owned/",
     },
 }
 
@@ -236,20 +227,15 @@ def clean_description(desc: Optional[str]) -> str:
     return desc.strip()
 
 
-def find_owned_skills(dir_path: Path, state: str) -> List[Tuple[str, str, Path]]:
+def find_owned_skills(dir_path: Path) -> List[Tuple[str, str, Path]]:
     """Discover flat owned skills containing SKILL.md directly under dir_path."""
     skills: List[Tuple[str, str, Path]] = []
     if not dir_path.is_dir():
         return skills
     for child in sorted(dir_path.iterdir()):
         if child.is_dir() and (child / "SKILL.md").exists():
-            skills.append((state, child.name, child))
+            skills.append(("owned", child.name, child))
     return skills
-
-
-def find_active_skills(dir_path: Path) -> List[Tuple[str, str, Path]]:
-    """Discover active skills containing SKILL.md directly under active/."""
-    return find_owned_skills(dir_path, "active")
 
 
 def find_submodule_skills(sub_dir: Path) -> List[Tuple[str, str, Path]]:
@@ -270,14 +256,9 @@ def find_submodule_skills(sub_dir: Path) -> List[Tuple[str, str, Path]]:
     return skills
 
 
-def find_all_skills(
-    active_dir: Path, external_dir: Path, archive_dir: Optional[Path] = None
-) -> List[Tuple[str, str, Path]]:
-    """Collect canonical active, archived, and external skills across configured directories."""
-    skills: List[Tuple[str, str, Path]] = []
-    skills.extend(find_owned_skills(active_dir, "active"))
-    if archive_dir is not None:
-        skills.extend(find_owned_skills(archive_dir, "archive"))
+def find_all_skills(owned_dir: Path, external_dir: Path) -> List[Tuple[str, str, Path]]:
+    """Collect canonical owned and external skills across configured directories."""
+    skills = find_owned_skills(owned_dir)
     if external_dir.is_dir():
         for sub in sorted(external_dir.iterdir()):
             if sub.is_dir():
@@ -285,19 +266,15 @@ def find_all_skills(
     return skills
 
 
-def compute_raw_counts(
-    active_dir: Path, external_dir: Path, archive_dir: Optional[Path] = None
-) -> Dict[str, int]:
+def compute_raw_counts(owned_dir: Path, external_dir: Path) -> Dict[str, int]:
     """Count raw SKILL.md occurrences per source directory on disk."""
     raw_counts: Dict[str, int] = {}
-    if active_dir.is_dir():
-        raw_counts["active"] = sum(1 for root, _, files in os.walk(active_dir) if "SKILL.md" in files)
-    if archive_dir is not None and archive_dir.is_dir():
-        raw_counts["archive"] = sum(1 for root, _, files in os.walk(archive_dir) if "SKILL.md" in files)
+    if owned_dir.is_dir():
+        raw_counts["owned"] = sum(1 for _, _, files in os.walk(owned_dir) if "SKILL.md" in files)
     if external_dir.is_dir():
         for sub in external_dir.iterdir():
             if sub.is_dir():
-                raw_counts[sub.name] = sum(1 for root, _, files in os.walk(sub) if "SKILL.md" in files)
+                raw_counts[sub.name] = sum(1 for _, _, files in os.walk(sub) if "SKILL.md" in files)
     return raw_counts
 
 
@@ -320,12 +297,12 @@ def _render_toggle_table(heading: str, header: str, delimiter: str, rows: List[s
 
 
 def _render_owned_skills(owned_by_domain: Dict[str, List[Dict[str, str]]]) -> List[str]:
-    """Render owned active and archived skills grouped by domain inside collapsed toggles."""
+    """Render owned skills grouped by domain inside collapsed toggles."""
     section = [
         "",
         "## Owned Skills",
         "",
-        "Owned skills grouped alphabetically by domain topic (`active` is Tier 5 executable; `archive` is Tier 6 historical reference, not active defaults). Workspace `README.md` files reference these domains rather than duplicating skill directories.",
+        "Owned skills are grouped alphabetically by domain topic. A listed source is not proof that a runtime loaded the skill.",
     ]
     row_number = 1
     for domain in sorted(owned_by_domain, key=str.lower):
@@ -333,11 +310,11 @@ def _render_owned_skills(owned_by_domain: Dict[str, List[Dict[str, str]]]) -> Li
         if not items:
             continue
         rows = [
-            f"| {row_number + offset} | [{item['display_name']}]({item['rel_path']}) | `{item['status']}` | {item['description']} |"
+            f"| {row_number + offset} | [{item['display_name']}]({item['rel_path']}) | {item['description']} |"
             for offset, item in enumerate(items)
         ]
         row_number += len(items)
-        section.extend(_render_toggle_table(domain, "| # | Skill | Status | Description |", "| --- | --- | --- | --- |", rows))
+        section.extend(_render_toggle_table(domain, "| # | Skill | Description |", "| --- | --- | --- |", rows))
     return section
 
 
@@ -347,7 +324,7 @@ def _render_external_skills(
     """Render external skill sources inside collapsed toggles below each H3 heading."""
     section = ["", "## External Skills"]
     for source in sorted_sources:
-        if source in ("active", "archive"):
+        if source == "owned":
             continue
         rows = [
             f"| {idx} | [{item['display_name']}]({item['rel_path']}) | {item['description']} |"
@@ -375,24 +352,18 @@ def _format_write_summary(output_path: Path, content: str) -> str:
     owned_lines = owned_block.splitlines()
     skill_count = sum(1 for line in content.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
     source_count = sum(1 for line in choose_block.splitlines() if re.match(r"^\|\s*\[", line))
-    active_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|\s*[^|]+\|\s*`active`\s*\|", line))
-    archive_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|\s*[^|]+\|\s*`archive`\s*\|", line))
+    owned_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|", line))
     domain_count = sum(1 for line in owned_lines if line.startswith("### "))
     ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
     return (
         f"SUCCESS: Generated {output_path} ({skill_count} canonical skills across {source_count} sources: "
-        f"{active_count} active, {archive_count} archived across {domain_count} domains, {ext_source_count} external sources)."
+        f"{owned_count} owned across {domain_count} domains, {ext_source_count} external sources)."
     )
 
 
-def generate_index_content(
-    active_dir: Path,
-    external_dir: Path,
-    skills_root: Path,
-    archive_dir: Optional[Path] = None,
-) -> str:
+def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Path) -> str:
     """Generate the full content of instructions/skills/INDEX.md."""
-    skills = find_all_skills(active_dir, external_dir, archive_dir=archive_dir)
+    skills = find_all_skills(owned_dir, external_dir)
     discovered_sources: Set[str] = set(s[0] for s in skills)
 
     unknown_sources = discovered_sources - set(SOURCE_METADATA.keys())
@@ -402,15 +373,13 @@ def generate_index_content(
             "Update SOURCE_METADATA with tier and provenance metadata before generating index."
         )
 
-    raw_counts = compute_raw_counts(active_dir, external_dir, archive_dir=archive_dir)
+    raw_counts = compute_raw_counts(owned_dir, external_dir)
 
-    # Show owned sources (active, archive) first, then external sources by tier and name.
+    # Show owned first, then external sources by tier and name.
     def _source_sort_key(source: str) -> Tuple[int, int, str]:
-        if source == "active":
+        if source == "owned":
             return (0, 0, source)
-        if source == "archive":
-            return (1, 0, source)
-        return (2, SOURCE_METADATA[source]["tier"], source.lower())
+        return (1, SOURCE_METADATA[source]["tier"], source.lower())
 
     sorted_sources = sorted(SOURCE_METADATA.keys(), key=_source_sort_key)
 
@@ -433,7 +402,7 @@ def generate_index_content(
             "description": cleaned_desc,
         }
 
-        if source in ("active", "archive"):
+        if source == "owned":
             domain = parse_domain(text)
             if not domain:
                 raise ValueError(
@@ -445,7 +414,6 @@ def generate_index_content(
                     f"Register it in DOMAIN_METADATA ({sorted(DOMAIN_METADATA.keys())})."
                 )
             entry["domain"] = domain
-            entry["status"] = source
             owned_by_domain[domain].append(entry)
 
         skills_by_source[source].append(entry)
@@ -458,17 +426,17 @@ def generate_index_content(
     lines: List[str] = [
         "---",
         "name: skills-index",
-        'description: "Catalog of skills under instructions/skills/ organized by lifecycle state, domain topic, and source. Read to find a skill by name, domain, and description."',
+        'description: "Catalog of owned and external skills under instructions/skills/, grouped by domain topic and source. Read to find a skill by name, domain, and description."',
         "version: 3.0.0",
-        "tags: [skills, index, tiers, lifecycle, domains, catalog, capabilities]",
+        "tags: [skills, index, tiers, domains, catalog, capabilities]",
         "metadata:",
         '  author: "directive"',
-        '  scope: "All active, archived, and external skills under instructions/skills/"',
+        '  scope: "All owned and external skills under instructions/skills/"',
         "---",
         "",
         "# Skill Index",
         "",
-        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers skills stored under `instructions/skills/`, keeping `active/` and `archive/` flat on disk while grouping owned skills by domain topic. The [repository README](../../README.md) defines source-trust tiers.",
+        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers `owned/` and `external/` under `instructions/skills/`; owned skills are grouped by domain topic. The [repository README](../../README.md) defines source-trust tiers.",
         "",
         "## Choose a Source",
         "",
@@ -506,7 +474,7 @@ def main() -> int:
         args.write = True
 
     output_path = args.output if args.output else DEFAULT_OUTPUT
-    content = generate_index_content(ACTIVE_PATH, EXTERNAL_PATH, SKILLS_DIR, archive_dir=ARCHIVE_PATH)
+    content = generate_index_content(OWNED_PATH, EXTERNAL_PATH, SKILLS_DIR)
 
     if args.check:
         if not output_path.exists():

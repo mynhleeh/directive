@@ -1,4 +1,4 @@
-"""Contract, isolation, EOL, gitignore, and parity tests for active workflow skills."""
+"""Contract, isolation, EOL, gitignore, and parity tests for owned workflow skills."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 from scripts.generate_skill_index import parse_domain, parse_frontmatter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILLS_ACTIVE = REPO_ROOT / "instructions" / "skills" / "active"
+SKILLS_OWNED = REPO_ROOT / "instructions" / "skills" / "owned"
 INDEX_PATH = REPO_ROOT / "instructions" / "skills" / "INDEX.md"
 GITIGNORE_PATH = REPO_ROOT / ".gitignore"
 
@@ -75,8 +75,8 @@ def _assert_library_frontmatter(skill_md: Path, expected_name: str) -> str:
 
 
 def test_artifact_review_structure_and_frontmatter() -> None:
-    root = SKILLS_ACTIVE / "artifact-review"
-    assert root.is_dir(), "Missing instructions/skills/active/artifact-review/"
+    root = SKILLS_OWNED / "artifact-review"
+    assert root.is_dir(), "Missing instructions/skills/owned/artifact-review/"
     assert _collect_rel_files(root) == set(ARTIFACT_REVIEW_FILES)
     for rel in ARTIFACT_REVIEW_FILES:
         _assert_lf_only(root / rel)
@@ -84,7 +84,7 @@ def test_artifact_review_structure_and_frontmatter() -> None:
 
 
 def test_artifact_review_contracts_and_isolation() -> None:
-    root = SKILLS_ACTIVE / "artifact-review"
+    root = SKILLS_OWNED / "artifact-review"
     skill_text = (root / "SKILL.md").read_text(encoding="utf-8")
     for token in (
         "Trivial",
@@ -176,7 +176,7 @@ def test_artifact_review_contracts_and_isolation() -> None:
 
 
 def test_review_fix_loop_and_opencode_skills_removed() -> None:
-    for store in (SKILLS_ACTIVE, REPO_ROOT / ".agents" / "skills"):
+    for store in (SKILLS_OWNED, REPO_ROOT / ".agents" / "skills"):
         assert not (store / "review-fix-loop").exists(), (
             f"review-fix-loop should be removed from {store}"
         )
@@ -186,8 +186,8 @@ def test_review_fix_loop_and_opencode_skills_removed() -> None:
 
 
 def test_skill_router_library_generalization_and_contracts() -> None:
-    root = SKILLS_ACTIVE / "skill-router"
-    assert root.is_dir(), "Missing instructions/skills/active/skill-router/"
+    root = SKILLS_OWNED / "skill-router"
+    assert root.is_dir(), "Missing instructions/skills/owned/skill-router/"
     assert _collect_rel_files(root) == {"SKILL.md"}, "skill-router must remain single-file"
     text = _assert_library_frontmatter(root / "SKILL.md", "skill-router")
     lowered = text.lower()
@@ -212,7 +212,7 @@ def test_skill_router_library_generalization_and_contracts() -> None:
 
     # Must NOT hardcode workspace-specific skills, rules, paths, plugins, or fixed Directive routes
     for forbidden_path in (
-        "instructions/skills/active/",
+        "instructions/skills/owned/",
         ".agents/rules/",
         ".opencode/skills/",
         "docs/superpowers/",
@@ -274,7 +274,7 @@ def test_gitignore_preserves_crlf_and_keeps_skill_router_ignored() -> None:
 
 @pytest.mark.parametrize("slug", ["artifact-review", "skill-router"])
 def test_library_runtime_copies_exact_parity(slug: str) -> None:
-    src_root = SKILLS_ACTIVE / slug
+    src_root = SKILLS_OWNED / slug
     dst_root = REPO_ROOT / ".agents" / "skills" / slug
     assert src_root.is_dir(), f"Canonical library skill missing: {src_root}"
     assert dst_root.is_dir(), f"Unified runtime skill missing: {dst_root}"
@@ -289,6 +289,37 @@ def test_library_runtime_copies_exact_parity(slug: str) -> None:
         )
 
 
+def test_coaching_excludes_formal_project_reviews_but_keeps_submitted_attempts() -> None:
+    text = (SKILLS_OWNED / "guided-coaching" / "SKILL.md").read_text(encoding="utf-8")
+    scope = text.split("## 1. Scope & Activation", 1)[1].split("## 2. Host-Adaptive Contract", 1)[0]
+    routes = text.split("## 3. Branch Routing", 1)[1].split("## 4. Zero Mental Math", 1)[0]
+    assert "submitted" in scope.lower() and "exercise" in routes.lower()
+    assert "formal project" in scope.lower() and "do not activate" in scope.lower()
+    assert "learner-submitted" in routes.lower() and "formal project audits are outside this skill" in routes.lower()
+
+
+def test_document_author_preserves_confirmed_ids_and_file_delivery() -> None:
+    root = SKILLS_OWNED / "technical-doc-author"
+    skill = (root / "SKILL.md").read_text(encoding="utf-8")
+    matrix = (root / "references" / "document-types-matrix.md").read_text(encoding="utf-8")
+    gates = (root / "references" / "writing-standards-and-gates.md").read_text(encoding="utf-8")
+    for text in (skill, matrix, gates):
+        assert "confirmed" in text.lower() and "existing" in text.lower()
+        assert "UC01" in text and "FR01" in text
+    output = skill.split("## 4. Output Contract", 1)[1].split("## 5.", 1)[0]
+    assert "chat" in output.lower() and "file" in output.lower()
+    assert "fenc" in output.lower()
+
+
+def test_academy_mentor_separates_project_review_from_study_coaching() -> None:
+    text = (REPO_ROOT / "workspaces" / "academy" / ".agents" / "agents" / "mentor" / "agent.md").read_text(encoding="utf-8")
+    routes = text.split("## 2. Three-Mode Skill Routing", 1)[1].split("## 3. Dynamic Rubric Alignment", 1)[0]
+    assert "artifact-review" in routes
+    assert "Type C" in routes and "guided-coaching" in routes
+    for mode in ("LEARN", "PRACTICE (Interactive)", "PRACTICE (Static / Prep)"):
+        assert f"| {mode} |" in routes
+
+
 def test_index_lists_artifact_review_and_skill_router_without_review_fix_loop() -> None:
     text = INDEX_PATH.read_text(encoding="utf-8")
     m = re.search(r"(?ms)^### workflow\n(.*?)(?=^#{2,3} |\Z)", text)
@@ -296,7 +327,7 @@ def test_index_lists_artifact_review_and_skill_router_without_review_fix_loop() 
     workflow_section = m.group(1)
     for slug in ("artifact-review", "skill-router"):
         assert re.search(
-            rf"^\|[^\n]*active/{slug}/SKILL\.md[^\n]*\|",
+            rf"^\|[^\n]*owned/{slug}/SKILL\.md[^\n]*\|",
             workflow_section,
             re.MULTILINE,
         ), f"Missing INDEX.md row for {slug} under ### workflow"

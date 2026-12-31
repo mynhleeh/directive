@@ -1,6 +1,6 @@
 ---
 name: directive
-description: "Repository overview of standalone instruction resources, workspace configurations, reference material, lifecycle states, source-trust tiers, and maintenance."
+description: "Repository overview of standalone instruction resources, workspace configurations, reference material, source-trust tiers, and maintenance."
 version: 2.5.0
 tags: [directive, overview, taxonomy, architecture, tiers, navigation]
 metadata:
@@ -22,7 +22,7 @@ Directive organizes standalone reusable AI instructions, workspace configuration
 | --- | --- | --- |
 | Agents | Reusable roles and responsibilities | [Agents Index](instructions/agents/INDEX.md) |
 | Rules | Workspace constraints, applicability, and precedence | [Rules Index](instructions/rules/INDEX.md) |
-| Skills | Task-specific workflows organized by domain and lifecycle state | [Skills Index](instructions/skills/INDEX.md) |
+| Skills | Task-specific workflows from owned and external sources | [Skills Index](instructions/skills/INDEX.md) |
 
 Agents, rules, and skills are standalone resources that can be selected or adapted for any project without cross-workspace coupling.
 
@@ -36,23 +36,15 @@ Use the indexes to locate a resource, then read its full definition. A catalog e
 
 [Knowledge Index](knowledge/INDEX.md) catalogs papers, guides, and articles used for learning or evidence. Its entries identify the stored documents, their sources, update dates, intended uses, and individual source-trust tiers. Verify a claim against the relevant source rather than treating its catalog entry as the claim's evidence.
 
-## Lifecycle States
+## Resource Layout
 
-Lifecycle directories describe maintenance status or provenance, not the strength of a source's evidence.
+Reusable agent definitions and rules live directly under `instructions/agents/` and `instructions/rules/`. Owned skills live under `instructions/skills/owned/`; third-party submodules and vendored skills remain under `instructions/skills/external/`. `workspaces/academy/` stores the Single-store Academy starter without an external live copy.
 
-| Directory | Meaning | Use |
-| --- | --- | --- |
-| `active/` | Owned resources maintained for current use | Select when the resource fits the task and workspace. |
-| `archive/` | Retired owned resources | Consult for historical context, not as active defaults. |
-| `external/` | Third-party submodules or vendored resources | Check provenance and license before reuse. |
-
-Categories without state subfolders may store current documents directly in the category directory. Their indexes describe the actual layout.
-
-Academy is a Single-store canonical configuration inside `workspaces/active/`, without an external live copy. Workspace-specific sources outside Directive keep their own native layout and authority. Neither a stored bundle nor a reference-list entry proves what a runtime loaded or executed.
+Workspace-specific sources outside Directive keep their own native layout and authority. A stored bundle or reference-list entry does not prove what a runtime loaded or executed.
 
 ## Source-Trust Tiers
 
-The six tiers classify sources by provenance and verification. They are independent of lifecycle state and workspace instruction precedence.
+The six tiers classify sources by provenance and verification, independently of workspace instruction precedence.
 
 | Tier | Classification | Criteria and use |
 | --- | --- | --- |
@@ -61,7 +53,7 @@ The six tiers classify sources by provenance and verification. They are independ
 | Tier 3 | Vetted open source and curated guides | Open-source projects with substantial verification or adoption, vetted practitioner guides, and corroborated designs. Engineering or methodological baselines; verify licensing before reuse. |
 | Tier 4 | Articles and niche community resources | Articles, case studies, referenced Q&A, and smaller third-party packages. Supporting context; corroborate against stronger sources before normative use. |
 | Tier 5 | Owned and AI-authored working material | Instructions, drafts, conceptual models, scripts, and active project artifacts. Not independent proof of external facts; ground factual claims in stronger sources. |
-| Tier 6 | Historical and unverified material | Retired artifacts, unverified captures, unranked personal posts, and LLM summaries. Historical or structural reference, not an active factual premise. |
+| Tier 6 | Historical and unverified material | Unverified captures, unranked personal posts, and LLM summaries. Historical or structural reference, not a factual premise without verification. |
 
 A category may have a default tier, but an individual resource's verified classification takes precedence. Record individual tiers and caveats in the owning `INDEX.md`, not in the resource's frontmatter.
 
@@ -71,9 +63,9 @@ Source trust assesses evidence. Operational authority determines which instructi
 
 ## Maintenance
 
-Update a category's index when adding, changing, or retiring a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here. A supplied workspace-reference list is a per-request locator: its `Use when`, `Source`, and `Status` columns help choose a source, but status and access must be checked there. `Source` may be an absolute local path, a relative link resolved against the original list file's directory, or a full URL; ask if the original directory is unknown. Do not copy or activate configuration based on the list alone.
+Update a category's index when adding, changing, or removing a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here. A supplied workspace-reference list is a per-request locator: its `Use when`, `Source`, and `Status` columns help choose a source, but status and access must be checked there. `Source` may be an absolute local path, a relative link resolved against the original list file's directory, or a full URL; ask if the original directory is unknown. Do not copy or activate configuration based on the list alone.
 
-Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a retired third-party dependency rather than moving it into the owned `archive/`. Keep shared skills as references in workspace bundle READMEs instead of duplicating their folders.
+Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep shared skills as references in workspace bundle READMEs instead of duplicating their folders.
 
 ### Generated Skills Index
 
