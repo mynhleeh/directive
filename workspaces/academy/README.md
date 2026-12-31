@@ -17,19 +17,31 @@ Use Academy in two ways:
 
 ## Included Files
 
+### Agent
+
 | Resource | Role |
 | --- | --- |
-| [Academy Mentor](.agents/agents/mentor/agent.md) | Routes requests across Learn, Practice, and Guide & Inspect for Types A, B, and C |
-| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Sets rules for read-only sources, Python math checks, storage limits, language hygiene, and first-write consent |
-| [Decision Autonomy & Batching](.agents/rules/decision-autonomy-and-batching.rule.md) | Enforces Level 1–3 autonomy, Level 2 upfront notices, 1-decision batching, incremental spec/plan gates, interactive question prompts, and no silent consent |
-| [Review-Fix Convergence](.agents/rules/review-fix-convergence.rule.md) | Enforces 4-bucket finding triage, 3-depth reviewer routing, bounded 3-round convergence (plus explicit unbounded override with safety brakes), and a Loop Receipt on Standard/Material deliverables |
-| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | Ranks course sources in 4 tiers and resolves slide-versus-textbook conflicts |
-| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Keeps replies plain, visual-first, and quiet, switching format when unclear |
-| [Learning](.agents/skills/learning/SKILL.md) | Explains concepts and repairs misconceptions across courses |
-| [Interactive Visualizer](.agents/skills/interactive-visualizer/SKILL.md) | Builds offline interactive concept maps, mechanism explorers, and algorithm steppers |
-| [Mastery Loop](.agents/skills/mastery-loop/SKILL.md) | Runs interactive drills, quizzes, and viva sessions |
-| [Guided Coaching](.agents/skills/guided-coaching/SKILL.md) | Coaches exercises and checks learner attempts |
-| [Exam Prep](.agents/skills/exam-prep/SKILL.md) | Prioritizes past-paper topics and builds static mocks, flashcards, and mistake logs |
+| [Academy Mentor](.agents/agents/mentor/agent.md) | Identifies Type A/B/C study contexts and routes Learn, Practice, and Guide & Inspect requests. |
+
+### Rules
+
+| Resource | Role |
+| --- | --- |
+| [Core Collaboration Charter](.agents/rules/core-collaboration-charter.rule.md) | Source safety, Python math checks, language, and storage consent. |
+| [Decision Autonomy & Batching](.agents/rules/decision-autonomy-and-batching.rule.md) | Decision levels, confirmation, and one-decision batching. |
+| [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | Course-source authority and conflicts. |
+| [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Clear, grounded study replies. |
+| [Review-Fix Convergence](.agents/rules/review-fix-convergence.rule.md) | Review findings, fixes, and verification. |
+
+### Skills
+
+| Resource | Role |
+| --- | --- |
+| [Learning](.agents/skills/learning/SKILL.md) | Concept explanations and misconception repair. |
+| [Interactive Visualizer](.agents/skills/interactive-visualizer/SKILL.md) | Offline interactive maps and steppers. |
+| [Mastery Loop](.agents/skills/mastery-loop/SKILL.md) | Interactive drills, quizzes, and viva. |
+| [Guided Coaching](.agents/skills/guided-coaching/SKILL.md) | Exercise coaching and learner-attempt checks. |
+| [Exam Prep](.agents/skills/exam-prep/SKILL.md) | Past-paper triage, written mocks, cards, and mistake logs. |
 
 ## Storage Rules
 
@@ -46,7 +58,7 @@ Optional reusable skills are listed in the [shared skills catalog](../../skills/
 | Domain | Skills | Used For |
 | --- | --- | --- |
 | Documentation (optional) | md2latex-ptit, technical-doc-author | Course reports, LaTeX/PDF conversion, and capstone specs |
-| Workflow (optional) | grounding-source-finder, conversation-export, artifact-review | External standard lookup, session handoff, and formal Type C project artifact review when the host exposes the review skill |
+| Workflow (optional) | grounding-source-finder, conversation-export, checkpoint-review | External standard lookup, session handoff, and formal Type C project artifact checkpoint when the host exposes the review skill |
 
 ### External Skill Families
 
