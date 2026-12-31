@@ -47,7 +47,7 @@ Source trust assesses evidence. Operational authority determines which instructi
 
 Update a category's index when adding, changing, or removing a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here. A supplied workspace-reference list is a per-request locator: its `Use when`, `Source`, and `Status` columns help choose a source, but status and access must be checked there. `Source` may be an absolute local path, a relative link resolved against the original list file's directory, or a full URL; ask if the original directory is unknown. Do not copy or activate configuration based on the list alone.
 
-Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep shared skills as references in workspace bundle READMEs instead of duplicating their folders.
+Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep shared skills as references in Directive-internal workspace bundle READMEs instead of duplicating their folders; do not point external target workspaces back to Directive unless explicitly requested (install only approved needed skills into the target's native store while preserving third-party license and attribution notices, or list bare skill names and roles only as host-provided prerequisites).
 
 ### Generated Skills Index
 

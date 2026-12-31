@@ -13,7 +13,7 @@ General study workspace and starter template inside Directive. This is a Single-
 Use Academy in two ways:
 
 - Run everyday study sessions across Type A (theory), Type B (math, algorithms, and sample repos), and Type C (active projects or capstones).
-- Copy it to start an independent workspace for one course, such as Operating Systems or Computer Networks, with no runtime link back to Academy.
+- Copy it to start an independent workspace for one course, such as Operating Systems or Computer Networks, with no link, path, symlink/junction, or runtime dependency back to Directive or Academy unless explicitly requested.
 
 ## Included Files
 
@@ -58,6 +58,6 @@ Shared skills are listed in the [shared skills catalog](../../skills/INDEX.md) r
 Follow these 4 steps to spin off a workspace for one subject:
 
 1. Copy `workspaces/academy/.agents/` into the independent course workspace; keep its configuration at that original location rather than creating a second copy in Directive.
-2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 5 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy.
+2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 5 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy. Remove or avoid any path, link, URL, symlink/junction, import, or name pointing back to Directive or Academy unless explicitly requested.
 3. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
-4. Write an entry document for that workspace listing its recommended skills. When you want Directive to consult it later, supply its location in a Markdown workspace-reference list with your request.
+4. For required skills, either copy only the approved needed subset into the target workspace's native skill store (preserving third-party license and attribution notices) or write an entry document listing them by bare name and role only as host-provided prerequisites; in either case, keep zero pointers back to Directive or Academy inside the target files (including copied skills) unless explicitly requested. When you want Directive to consult that workspace later, supply its location in a Markdown workspace-reference list with your request.
