@@ -1,22 +1,22 @@
 ---
 trigger: always_on
-description: "Two-tier MECE isolation, zero library cross-references, generalization, one-way runtime dependencies, and mandatory checks for instructions/, .agents/, .opencode/, and workspaces/."
+description: "Two-tier MECE isolation, zero library cross-references, generalization, one-way runtime dependencies, and mandatory checks for rules/, skills/, .agents/, .opencode/, and workspaces/."
 ---
 
 # Instruction Library Governance
 
-Governs every edit to `instructions/`, `.agents/`, `.opencode/agents/`, and `workspaces/` at Priority 3 with core collaboration invariants.
+Governs every edit to `rules/`, `skills/`, `.agents/`, `.opencode/agents/`, and `workspaces/` at Priority 3 with core collaboration invariants.
 
 ## 1. Two-Tier Isolation & One-Way Dependency
 
-- **Library tier (`instructions/`):** Every reusable `agent`, `rule`, and owned `skill` MUST be MECE, generalized across projects/domains/harnesses, and proportional (avoid verbose padding, duplicate clauses, or phrase-locked boilerplate), with 0 cross-references to other resources — including `description`, "Do NOT use for" clauses, delegation tables, examples, provenance, `R1`+ charter IDs, foreign authority tiers, and unrelated mode labels. Never add a peer link even if the target exists. Describe boundaries by work kind and defer by abstract role (e.g., applicable formatting rules). Intra-package `references/`, `scripts/`, `assets/` links and `INDEX.md` catalogs stay allowed. External sources under `instructions/skills/external/` remain third-party read-only resources, not targets of owned-content governance checks.
-- **Runtime tier (`.agents/`, `.opencode/agents/`, `workspaces/`):** Project skills unify under `.agents/skills/`, while `.opencode/agents/` holds OpenCode project agent definitions. Agents and rules may diverge from `instructions/` and link peers or repo scripts while staying MECE. Copied library skills obey **one-way dependency**: runtime files may reference them, never the reverse.
-- **Redirect rule:** When rejecting an `instructions/` cross-reference, state linking belongs in runtime stores (`.agents/`, `.opencode/agents/`, `workspaces/`) and copied skills never point back (one-way dependency).
+- **Library tier (`rules/`, `skills/owned/`):** Every reusable `rule` and owned `skill` MUST be MECE, generalized across projects/domains/harnesses, and proportional (avoid verbose padding, duplicate clauses, or phrase-locked boilerplate), with 0 cross-references to other resources — including `description`, "Do NOT use for" clauses, delegation tables, examples, provenance, `R1`+ charter IDs, foreign authority tiers, and unrelated mode labels. Never add a peer link even if the target exists. Describe boundaries by work kind and defer by abstract role (e.g., applicable formatting rules). Intra-package `references/`, `scripts/`, `assets/` links and `INDEX.md` catalogs stay allowed. External sources under `skills/external/` remain third-party read-only resources, not targets of owned-content governance checks.
+- **Runtime tier (`.agents/`, `.opencode/agents/`, `workspaces/`):** Project skills unify under `.agents/skills/`, while `.opencode/agents/` holds OpenCode project agent definitions. Agents and rules may diverge from `rules/` and link peers or repo scripts while staying MECE. Copied library skills obey **one-way dependency**: runtime files may reference them, never the reverse.
+- **Redirect rule:** When rejecting a library cross-reference in `rules/` or `skills/owned/`, state linking belongs in runtime stores (`.agents/`, `.opencode/agents/`, `workspaces/`) and copied skills never point back (one-way dependency).
 - **Role split:** Rules own invariant standards; skills own workflows, routing, output contracts, and skill-intrinsic invariants. Never copy bodies across them.
 
 ## 2. Generalization & Allowlist
 
-Strip unintended URLs, hardcoded library/workstation/mount/harness paths, bare folder lists, vendor/IDE names, project commands, and harness tool names (`read_file`, `run_command`, `invoke_subagent`, etc.) from `instructions/`. Keep only exceptions codified in `scripts/tests/test_instruction_library_governance.py`.
+Strip unintended URLs, hardcoded library/workstation/mount/harness paths, bare folder lists, vendor/IDE names, project commands, and harness tool names (`read_file`, `run_command`, `invoke_subagent`, etc.) from `rules/` and `skills/owned/`. Keep only exceptions codified in `scripts/tests/test_instruction_library_governance.py`.
 
 ## 3. Mandatory Verification
 

@@ -1,16 +1,16 @@
 ---
 name: skills-index
-description: "Catalog of owned and external skills under instructions/skills/, grouped by domain topic and source. Read to find a skill by name, domain, and description."
-version: 3.0.0
+description: "Catalog of owned and external skills under skills/, grouped by domain topic and source. Read to find a skill by name, domain, and description."
+version: 3.1.0
 tags: [skills, index, tiers, domains, catalog, capabilities]
 metadata:
   author: "directive"
-  scope: "All owned and external skills under instructions/skills/"
+  scope: "All owned and external skills under skills/"
 ---
 
 # Skill Index
 
-Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers `owned/` and `external/` under `instructions/skills/`; owned skills are grouped by domain topic. The [repository README](../../README.md) defines source-trust tiers.
+Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers `owned/` and `external/` under `skills/`; owned skills are grouped by domain topic. The [repository README](../README.md) defines source-trust tiers.
 
 ## Choose a Source
 

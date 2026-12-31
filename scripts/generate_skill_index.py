@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate instructions/skills/INDEX.md from owned and external skills.
+"""Generate skills/INDEX.md from owned and external skills.
 
 Enforces deterministic sorting, canonical source trust tiers, license attribution,
 description sanitization, and Markdown formatting compliance.
@@ -15,9 +15,9 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-OWNED_PATH = REPO_ROOT / "instructions" / "skills" / "owned"
-EXTERNAL_PATH = REPO_ROOT / "instructions" / "skills" / "external"
-SKILLS_DIR = REPO_ROOT / "instructions" / "skills"
+OWNED_PATH = REPO_ROOT / "skills" / "owned"
+EXTERNAL_PATH = REPO_ROOT / "skills" / "external"
+SKILLS_DIR = REPO_ROOT / "skills"
 DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
 
 SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
@@ -362,7 +362,7 @@ def _format_write_summary(output_path: Path, content: str) -> str:
 
 
 def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Path) -> str:
-    """Generate the full content of instructions/skills/INDEX.md."""
+    """Generate the full content of skills/INDEX.md."""
     skills = find_all_skills(owned_dir, external_dir)
     discovered_sources: Set[str] = set(s[0] for s in skills)
 
@@ -426,17 +426,17 @@ def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Pat
     lines: List[str] = [
         "---",
         "name: skills-index",
-        'description: "Catalog of owned and external skills under instructions/skills/, grouped by domain topic and source. Read to find a skill by name, domain, and description."',
-        "version: 3.0.0",
+        'description: "Catalog of owned and external skills under skills/, grouped by domain topic and source. Read to find a skill by name, domain, and description."',
+        "version: 3.1.0",
         "tags: [skills, index, tiers, domains, catalog, capabilities]",
         "metadata:",
         '  author: "directive"',
-        '  scope: "All owned and external skills under instructions/skills/"',
+        '  scope: "All owned and external skills under skills/"',
         "---",
         "",
         "# Skill Index",
         "",
-        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers `owned/` and `external/` under `instructions/skills/`; owned skills are grouped by domain topic. The [repository README](../../README.md) defines source-trust tiers.",
+        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers `owned/` and `external/` under `skills/`; owned skills are grouped by domain topic. The [repository README](../README.md) defines source-trust tiers.",
         "",
         "## Choose a Source",
         "",
@@ -464,7 +464,7 @@ def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Pat
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate instructions/skills/INDEX.md")
+    parser = argparse.ArgumentParser(description="Generate skills/INDEX.md")
     parser.add_argument("--write", action="store_true", help="Write generated index to target output file.")
     parser.add_argument("--check", action="store_true", help="Check if target output file matches generated content.")
     parser.add_argument("--output", type=Path, default=None, help="Target output file path.")

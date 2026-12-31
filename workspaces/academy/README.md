@@ -30,11 +30,11 @@ Use Academy in two ways:
 
 - Keep personal study files (PDFs, slides, notes, flashcards, mistake logs, and exam drafts) **outside** the git-tracked Directive repository.
 - Do not copy shared skill folders into `.agents/skills/` here.
-- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside Directive too; see [tracker-schema.md](../../instructions/skills/owned/mastery-loop/references/tracker-schema.md) for its schema and CLI.
+- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside Directive too; see [tracker-schema.md](../../skills/owned/mastery-loop/references/tracker-schema.md) for its schema and CLI.
 
 ## Recommended Shared Skills
 
-Shared skills are listed in the [shared skills catalog](../../instructions/skills/INDEX.md) rather than copied into this bundle. The catalog is a locator, not proof that a host loaded a skill.
+Shared skills are listed in the [shared skills catalog](../../skills/INDEX.md) rather than copied into this bundle. The catalog is a locator, not proof that a host loaded a skill.
 
 ### Owned Skill Topics
 

@@ -7,9 +7,9 @@
       "prompt": "Convert our Vietnamese PTIT project report into a boxed PTIT PDF using LuaLaTeX without editing the Markdown headings manually. Fix tight bullet lists, render the wide 5-column table cleanly with breakable snake_case identifiers, merge the adjacent Vietnamese figure caption, and prove zero missing characters or LaTeX errors.",
       "expected_output": "Compiled PDF with PTIT boxed Vietnamese cover, clean auto-numbered chapters and Phu luc A appendix, unbroken Vietnamese code comments inside Python/SQL blocks, adapted 5-col table, and verified JSON audit passing with 0 errors and 0 missing characters.",
       "files": [
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/sample-vi.md",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/diagram.pdf",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/logo.png"
+        "skills/owned/md2latex-ptit/tests/fixtures/sample-vi.md",
+        "skills/owned/md2latex-ptit/tests/fixtures/diagram.pdf",
+        "skills/owned/md2latex-ptit/tests/fixtures/logo.png"
       ],
       "assertions": [
         "Report PDF compiles via LuaLaTeX with non-zero file size (>5KB)",
@@ -24,9 +24,9 @@
       "prompt": "Assemble our multi-file English report chapters directory with refs.bib citations and compile with XeLaTeX into an English PDF using citeproc, boxed cover preset metadata, and a compact TOC.",
       "expected_output": "Assembled Markdown without leaked chapter YAML headers, PDF built with XeLaTeX, resolved bibliography entries from refs.bib, compact TOC, and zero undefined references/citations.",
       "files": [
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/chapters/00-preface.md",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/chapters/01-intro.md",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/refs.bib"
+        "skills/owned/md2latex-ptit/tests/fixtures/chapters/00-preface.md",
+        "skills/owned/md2latex-ptit/tests/fixtures/chapters/01-intro.md",
+        "skills/owned/md2latex-ptit/tests/fixtures/refs.bib"
       ],
       "assertions": [
         "Chapters assemble in deterministic numeric order without secondary YAML leaks",
@@ -40,10 +40,10 @@
       "prompt": "Compile our Vietnamese report containing UTF-8 Vietnamese comments inside fenced Python/SQL blocks using pdfLaTeX fallback mode safely, and separately verify that a Markdown document containing unrendered Mermaid fences and missing image paths is blocked before LaTeX runs.",
       "expected_output": "pdfLaTeX succeeds using --code-verbatim (fvextra) with zero listings UTF-8 crash, while the broken Markdown report fails cleanly at preflight stage before invoking Pandoc or creating a PDF.",
       "files": [
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/sample-vi.md",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/sample-broken.md",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/diagram.pdf",
-        "instructions/skills/owned/md2latex-ptit/tests/fixtures/logo.png"
+        "skills/owned/md2latex-ptit/tests/fixtures/sample-vi.md",
+        "skills/owned/md2latex-ptit/tests/fixtures/sample-broken.md",
+        "skills/owned/md2latex-ptit/tests/fixtures/diagram.pdf",
+        "skills/owned/md2latex-ptit/tests/fixtures/logo.png"
       ],
       "assertions": [
         "pdfLaTeX build succeeds with code-verbatim/fvextra fallback enabled and passed=true log audit",

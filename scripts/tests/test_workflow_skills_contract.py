@@ -10,8 +10,8 @@ import pytest
 from scripts.generate_skill_index import parse_domain, parse_frontmatter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILLS_OWNED = REPO_ROOT / "instructions" / "skills" / "owned"
-INDEX_PATH = REPO_ROOT / "instructions" / "skills" / "INDEX.md"
+SKILLS_OWNED = REPO_ROOT / "skills" / "owned"
+INDEX_PATH = REPO_ROOT / "skills" / "INDEX.md"
 GITIGNORE_PATH = REPO_ROOT / ".gitignore"
 
 ARTIFACT_REVIEW_FILES = [
@@ -76,7 +76,7 @@ def _assert_library_frontmatter(skill_md: Path, expected_name: str) -> str:
 
 def test_artifact_review_structure_and_frontmatter() -> None:
     root = SKILLS_OWNED / "artifact-review"
-    assert root.is_dir(), "Missing instructions/skills/owned/artifact-review/"
+    assert root.is_dir(), "Missing skills/owned/artifact-review/"
     assert _collect_rel_files(root) == set(ARTIFACT_REVIEW_FILES)
     for rel in ARTIFACT_REVIEW_FILES:
         _assert_lf_only(root / rel)
@@ -187,7 +187,7 @@ def test_review_fix_loop_and_opencode_skills_removed() -> None:
 
 def test_skill_router_library_generalization_and_contracts() -> None:
     root = SKILLS_OWNED / "skill-router"
-    assert root.is_dir(), "Missing instructions/skills/owned/skill-router/"
+    assert root.is_dir(), "Missing skills/owned/skill-router/"
     assert _collect_rel_files(root) == {"SKILL.md"}, "skill-router must remain single-file"
     text = _assert_library_frontmatter(root / "SKILL.md", "skill-router")
     lowered = text.lower()
@@ -212,6 +212,7 @@ def test_skill_router_library_generalization_and_contracts() -> None:
 
     # Must NOT hardcode workspace-specific skills, rules, paths, plugins, or fixed Directive routes
     for forbidden_path in (
+        "skills/owned/",
         "instructions/skills/owned/",
         ".agents/rules/",
         ".opencode/skills/",

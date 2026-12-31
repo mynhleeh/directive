@@ -1,21 +1,21 @@
 [submodule "skills/andrej-karpathy"]
-	path = instructions/skills/external/andrej-karpathy
+	path = skills/external/andrej-karpathy
 	url = https://github.com/multica-ai/andrej-karpathy-skills.git
 [submodule "skills/anthropics"]
-	path = instructions/skills/external/anthropics
+	path = skills/external/anthropics
 	url = https://github.com/anthropics/skills.git
 [submodule "instructions/skills/external/superpowers"]
-	path = instructions/skills/external/superpowers
+	path = skills/external/superpowers
 	url = https://github.com/obra/superpowers.git
 [submodule "instructions/skills/external/ui-ux-pro-max-skill"]
-	path = instructions/skills/external/ui-ux-pro-max-skill
+	path = skills/external/ui-ux-pro-max-skill
 	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
 [submodule "instructions/skills/external/humanizer"]
-	path = instructions/skills/external/humanizer
+	path = skills/external/humanizer
 	url = https://github.com/blader/humanizer.git
 [submodule "instructions/skills/external/scientific-agent-skills"]
-	path = instructions/skills/external/scientific-agent-skills
+	path = skills/external/scientific-agent-skills
 	url = https://github.com/K-Dense-AI/scientific-agent-skills.git
 [submodule "instructions/skills/external/ppt-master"]
-	path = instructions/skills/external/ppt-master
+	path = skills/external/ppt-master
 	url = https://github.com/hugohe3/ppt-master.git

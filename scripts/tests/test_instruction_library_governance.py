@@ -1,7 +1,7 @@
 """Permanent governance checks for the Directive instruction library and runtime wiring.
 
 Enforces two-tier isolation (0 cross-references, generalization, no unintended
-hardcoded paths/URLs inside instructions/), internal skill link integrity,
+hardcoded paths/URLs inside rules/ and skills/owned/), internal skill link integrity,
 and runtime opencode.jsonc wiring.
 """
 
@@ -18,10 +18,9 @@ from scripts.check_markdown import scan_inline_spans
 from scripts.generate_skill_index import parse_domain, parse_frontmatter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-INSTRUCTIONS_DIR = REPO_ROOT / "instructions"
-RULES_DIR = INSTRUCTIONS_DIR / "rules"
-SKILLS_OWNED = INSTRUCTIONS_DIR / "skills" / "owned"
-EXTERNAL_DIR = INSTRUCTIONS_DIR / "skills" / "external"
+RULES_DIR = REPO_ROOT / "rules"
+SKILLS_OWNED = REPO_ROOT / "skills" / "owned"
+EXTERNAL_DIR = REPO_ROOT / "skills" / "external"
 RUNTIME_RULES_DIR = REPO_ROOT / ".agents" / "rules"
 OPENCODE_CONFIG = REPO_ROOT / "opencode.jsonc"
 
@@ -141,7 +140,9 @@ HARNESS_DIR_RE = re.compile(r"(?<![A-Za-z0-9_.-])\.(?:agents|claude|codex|cursor
 HARNESS_FILE_RE = re.compile(r"\b(?:AGENTS|CLAUDE|GEMINI)\.md\b")
 TASK_MD_RE = re.compile(r"(?<![A-Za-z0-9_.-])task\.md\b")
 DOCS_SUB_RE = re.compile(r"(?<![<A-Za-z0-9_.-])docs/(?:exports|reference|chapters)\b")
-INSTRUCTIONS_PATH_RE = re.compile(r"(?<![<A-Za-z0-9_.-])instructions/(?:agents|rules|skills)/")
+LIBRARY_PATH_RE = re.compile(
+    r"(?<![/<A-Za-z0-9_.-])(?:instructions/(?:agents|rules|skills)/|rules/|skills/(?:owned|external)/|skills/INDEX\.md|guides/INDEX\.md)"
+)
 BARE_PATH_RE = re.compile(
     r"(?:(?<=^)|(?<=[\s`(,]))(policies|standards|academic|knowledge|reference|figures|build)/"
     r"(?!scratch\b)(?=[\s`.,;:)\]<]|$|[A-Za-z0-9_*.-])"
@@ -284,10 +285,8 @@ def parse_yaml_frontmatter_fields(text: str) -> Dict[str, object]:
 def collect_scan_files(root: Path = REPO_ROOT) -> List[Path]:
     """Collect reusable owned library Markdown files excluding test fixtures."""
     files: List[Path] = []
-    library = root / "instructions"
-    files.extend(sorted((library / "agents").glob("*/agent.md")))
-    files.extend(sorted((library / "rules").glob("*.rule.md")))
-    for path in sorted((library / "skills" / "owned").rglob("*.md")):
+    files.extend(sorted((root / "rules").glob("*.rule.md")))
+    for path in sorted((root / "skills" / "owned").rglob("*.md")):
         if "fixtures" not in path.parts:
             files.append(path)
     return files
@@ -305,26 +304,22 @@ def _read_h1(path: Path) -> Optional[str]:
 
 def collect_owned_resources(root: Path = REPO_ROOT) -> Dict[str, Set[str]]:
     """Return mapping slug -> set of titles/aliases for owned resources."""
-    inst = root / "instructions"
     resources: Dict[str, Set[str]] = {}
-    for agent in sorted((inst / "agents").glob("*/agent.md")):
-        title = _read_h1(agent)
-        resources.setdefault(agent.parent.name, set()).update({title} if title else set())
-    for rule in sorted((inst / "rules").glob("*.rule.md")):
+    for rule in sorted((root / "rules").glob("*.rule.md")):
         slug = rule.name[: -len(".rule.md")]
         titles = set(RULE_TITLE_ALIASES.get(slug, []))
         title = _read_h1(rule)
         if title:
             titles.add(title)
         resources.setdefault(slug, set()).update(titles)
-    for skill in sorted((inst / "skills" / "owned").glob("*/SKILL.md")):
+    for skill in sorted((root / "skills" / "owned").glob("*/SKILL.md")):
         title = _read_h1(skill)
         resources.setdefault(skill.parent.name, set()).update({title} if title else set())
     return resources
 
 
 def collect_external_top(root: Path = REPO_ROOT) -> Set[str]:
-    ext = root / "instructions" / "skills" / "external"
+    ext = root / "skills" / "external"
     if not ext.is_dir():
         return set()
     return {d.name for d in ext.iterdir() if d.is_dir()}
@@ -334,13 +329,12 @@ def _own_slug_for_path(path: Path) -> str:
     parts = path.parts
     if path.name.endswith(".rule.md"):
         return path.name[: -len(".rule.md")]
-    if path.name in ("SKILL.md", "agent.md"):
+    if path.name == "SKILL.md":
         return path.parent.name
-    for marker in ("owned", "agents"):
-        if marker in parts:
-            idx = parts.index(marker)
-            if idx + 1 < len(parts):
-                return parts[idx + 1]
+    if "owned" in parts:
+        idx = parts.index("owned")
+        if idx + 1 < len(parts):
+            return parts[idx + 1]
     return path.stem
 
 
@@ -598,7 +592,7 @@ def find_hardcoded_urls_or_paths(path: Path, text: str) -> List[str]:
             hits.append(f"L{lineno}: hardcoded 'task.md'")
         for m in DOCS_SUB_RE.finditer(line):
             hits.append(f"L{lineno}: hardcoded path '{m.group(0)}'")
-        for m in INSTRUCTIONS_PATH_RE.finditer(line):
+        for m in LIBRARY_PATH_RE.finditer(line):
             hits.append(f"L{lineno}: hardcoded library path '{m.group(0)}'")
         if not is_ffo:
             for m in BARE_PATH_RE.finditer(line):
@@ -643,7 +637,7 @@ def _clean_rel_candidate(raw: str) -> Optional[str]:
 def find_broken_internal_links(path: Path, text: str, skill_root: Optional[Path] = None) -> List[str]:
     """Verify relative links and references/scripts/assets paths inside a skill resolve in-package."""
     if skill_root is None:
-        if path.name in ("SKILL.md", "agent.md"):
+        if path.name == "SKILL.md":
             skill_root = path.parent
         elif path.parent.name == "references":
             skill_root = path.parent.parent
@@ -710,7 +704,7 @@ def _scan_ids(paths: List[Path]) -> List[str]:
 
 ALL_SCAN_FILES = collect_scan_files()
 SKILL_DOC_FILES = [
-    p for p in ALL_SCAN_FILES if p.name in ("SKILL.md", "agent.md") or p.parent.name == "references"
+    p for p in ALL_SCAN_FILES if p.name == "SKILL.md" or p.parent.name == "references"
 ]
 OWNED_RESOURCES = collect_owned_resources()
 OWNED_SLUGS = set(OWNED_RESOURCES.keys())
@@ -728,9 +722,6 @@ def test_library_frontmatter_required(path: Path) -> None:
         assert fields.get("description"), f"{path}: missing description"
         if fields.get("trigger") == "glob":
             assert fields.get("globs"), f"{path}: glob trigger missing globs"
-    elif path.name == "agent.md":
-        assert fields.get("name"), f"{path}: missing name"
-        assert fields.get("description"), f"{path}: missing description"
     elif path.name == "SKILL.md":
         assert fields.get("name"), f"{path}: missing name"
         assert fields.get("domain"), f"{path}: missing domain"
@@ -769,14 +760,11 @@ def test_internal_skill_links_exist(path: Path) -> None:
 
 
 def test_owned_resource_discovery_covers_expected_families() -> None:
-    library = REPO_ROOT / "instructions"
-    agents = sorted((library / "agents").glob("*/agent.md"))
-    rules = sorted((library / "rules").glob("*.rule.md"))
-    skills = sorted((library / "skills" / "owned").glob("*/SKILL.md"))
-    assert len(agents) == 1, f"Expected one reusable agent; found {len(agents)}"
+    rules = sorted((REPO_ROOT / "rules").glob("*.rule.md"))
+    skills = sorted((REPO_ROOT / "skills" / "owned").glob("*/SKILL.md"))
     assert len(rules) == 8, f"Expected eight reusable rules; found {len(rules)}"
     assert len(skills) == 14, f"Expected fourteen owned skills; found {len(skills)}"
-    assert len(collect_scan_files()) >= 23, "A missing source tree must not produce vacuous passes"
+    assert len(collect_scan_files()) >= 22, "A missing source tree must not produce vacuous passes"
 
 
 def test_runtime_opencode_rules_wiring() -> None:
@@ -802,12 +790,10 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     parsed = json.loads(strip_jsonc_comments(sample_jsonc))
     assert parsed["$schema"] == "https://opencode.ai/config.json"
 
-    assert "cv-architect" in OWNED_SLUGS
     assert "guided-coaching" in OWNED_SLUGS
     assert "core-collaboration-charter" in OWNED_SLUGS
-    assert any(p.name == "agent.md" and "cv-architect" in p.parts for p in collect_scan_files())
 
-    dummy = Path("instructions/skills/owned/demo/SKILL.md")
+    dummy = Path("skills/owned/demo/SKILL.md")
     owned = {"demo", "learning", "mastery-loop", "review-fix-convergence", "core-collaboration-charter"}
     ext = {"superpowers", "humanizer"}
 
@@ -838,9 +824,9 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_cross_references(dummy, safe_doc, owned, ext, RULE_TITLE_ALIASES) == []
     assert find_hardcoded_urls_or_paths(dummy, safe_doc) == []
     assert find_leaked_terms(dummy, safe_doc) == []
-    self_learning = Path("instructions/skills/owned/learning/SKILL.md")
+    self_learning = Path("skills/owned/learning/SKILL.md")
     assert find_cross_references(self_learning, "---\ntags: [learning]\n---\nBody", owned, ext, RULE_TITLE_ALIASES) == []
-    mastery_md = Path("instructions/skills/owned/mastery-loop/SKILL.md")
+    mastery_md = Path("skills/owned/mastery-loop/SKILL.md")
     assert find_leaked_terms(mastery_md, "Host interactive tool (for example, `ask_question`).") == []
     assert _strip_inline_code("a ``b`c`` d") == "a  d"
 
@@ -874,9 +860,14 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_hardcoded_urls_or_paths(dummy, "Open file:///.. now.")
     assert find_hardcoded_urls_or_paths(dummy, "Read C:/Users/demo/report.md.")
     assert find_hardcoded_urls_or_paths(dummy, "Read C:\\Users\\demo\\x.md.")
+    assert find_hardcoded_urls_or_paths(dummy, "See skills/INDEX.md for catalog.")
+    assert find_hardcoded_urls_or_paths(dummy, "See guides/INDEX.md for catalog.")
+    assert find_hardcoded_urls_or_paths(dummy, "See skills/owned/demo/SKILL.md for details.")
+    assert find_hardcoded_urls_or_paths(dummy, "Read rules/foo.rule.md.")
     assert find_hardcoded_urls_or_paths(dummy, "See instructions/skills/INDEX.md for catalog.")
     assert find_hardcoded_urls_or_paths(dummy, "Read instructions/rules/foo.rule.md.")
     assert find_hardcoded_urls_or_paths(dummy, "Check instructions/agents/demo/agent.md.")
+    assert find_hardcoded_urls_or_paths(dummy, "Review docs/rules/skills/configs.") == []
     assert find_leaked_terms(dummy, "Call `read_file` and use BigDecimal in Cursor.")
     assert find_leaked_terms(dummy, "Configure `Cursor` rules here.")
     for tool_name in (
@@ -894,7 +885,7 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_leaked_terms(dummy, "---\ntools:\n  - schedule\n---\nBody")
     assert find_leaked_terms(dummy, "Call `schedule` to register a timer.")
 
-    # Internal link check including glob, escape, sibling prefix-collision escape, and agent.md
+    # Internal link check including glob, escape, and sibling prefix-collision escape
     sk = tmp_path / "demo"
     (sk / "references").mkdir(parents=True)
     (sk / "references" / "a.md").write_text("# A\n", encoding="utf-8")
@@ -909,11 +900,3 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_broken_internal_links(sk_md, "Read [out](../outside.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sib](../demo-out/x.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sibg](../demo-out/*.md).", sk)
-    ag_dir = tmp_path / "my-agent"
-    (ag_dir / "references").mkdir(parents=True)
-    (ag_dir / "references" / "guide.md").write_text("# G\n", encoding="utf-8")
-    ag_md = ag_dir / "agent.md"
-    assert find_broken_internal_links(ag_md, "See [guide](references/guide.md).") == []
-    assert find_broken_internal_links(ag_md, "See [missing](references/missing.md).")
-    assert find_broken_internal_links(ag_md, "See [out](../outside.md).")
-    assert any(p.name == "agent.md" and "cv-architect" in p.parts for p in SKILL_DOC_FILES)

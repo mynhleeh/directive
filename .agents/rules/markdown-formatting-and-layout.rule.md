@@ -11,7 +11,7 @@ Governs presentation form, structural density, physical Markdown hygiene, and de
 ## 1. Scope, Precedence & Formatting Invariance
 
 1. Applies to every `.md`, `.qmd`, and `.markdown` file created or edited in this repository, including rules and skills.
-2. **Untouched Legacy & Generated Files:** Never rewrite untouched files solely for formatting. Do not hand-edit `instructions/skills/INDEX.md`; regenerate and verify it via `scripts/generate_skill_index.py`. Every other modified file MUST pass Section 5 before completion.
+2. **Untouched Legacy & Generated Files:** Never rewrite untouched files solely for formatting. Do not hand-edit `skills/INDEX.md`; regenerate and verify it via `scripts/generate_skill_index.py`. Every other modified file MUST pass Section 5 before completion.
 3. **Formatting-Only Edit Invariance:** During formatting-only cleanup, frontmatter and fenced code block bodies stay unchanged, and non-fence prose retains identical meaning and wording. Allowed edits are restricted to:
    - Whitespace normalization, deleting body thematic breaks, and converting setext headings to ATX `#` headings.
    - Removing redundant inline backticks, simplifying double-wrapped quoted strings, and paired wrapper substitution (a single-backtick span `X` becomes plain X, quoted "X" or 'X', italic *X*, or bold **X** with `X` unchanged).
@@ -83,4 +83,4 @@ Run and require exit 0 (0 defects) on every created or edited non-generated Mark
    - `--report-spans` — print backtick span classifications during audits.
    - `--check-invariant` — verify formatting-only edit invariance (frontmatter, fenced bodies, and prose wording unchanged).
    - `--check-parity` — verify heading/list/table structural parity against a baseline.
-3. For generated `instructions/skills/INDEX.md` (when skill metadata changes): run `python -B scripts/generate_skill_index.py --write` followed by `python -B scripts/generate_skill_index.py --check`.
+3. For generated `skills/INDEX.md` (when skill metadata changes): run `python -B scripts/generate_skill_index.py --write` followed by `python -B scripts/generate_skill_index.py --check`.
