@@ -1,0 +1,73 @@
+---
+name: skill-router
+domain: workflow
+version: 1.0.0
+tags: [workflow, routing, skill-selection, discovery]
+description: "Use when selecting the minimal matching skills for a user prompt from the skills actually available in the active workspace. Scans live skill listings, catalogs, and directories dynamically, ranks candidates by intent, sub-phase, and exclusions, resolves conflicts against active workspace rules, announces Route/Load/Skip in one line, and loads 0–3 core skills per sub-phase. Do not use to replace active workspace rules or execute work before reading selected skills."
+---
+
+# Skill Router
+
+Dynamically analyzes all skills actually available in the active workspace, selects the smallest compatible set matching the user's goal and current sub-phase, suppresses conflicting upstream directives against active workspace rules, and loads selected skills only after announcing the choice.
+
+## 1. Workflow
+
+### Step 1: Discover the Live Skill Pool
+
+1. Inspect every skill source visible in the current environment: the active skill listing, workspace skill catalogs or indexes (when present), and local skill directories.
+2. Read names, domains, tags, and trigger descriptions only during discovery. Avoid loading full bodies of unrelated skills.
+3. Never rely on remembered, assumed, or hardcoded skill lists. When a catalog lists a skill whose local runtime copy is absent or excluded from context budget, verify whether its declared source file is readable; report the gap plainly rather than assuming it is active.
+4. When a workspace exposes no matching skill definitions, note that briefly and proceed under active workspace rules alone.
+
+### Step 2: Analyze Prompt Intent and Sub-Phase
+
+1. Identify four dimensions of the request:
+   - Primary goal and work kind (for example: explanation or study, single-fact lookup, localized edit, design or planning, debugging, implementation, documentation or configuration, read-only review, history slicing, or specialized domain work).
+   - Current active sub-phase (explore or diagnose, author or build, verify or review, or package).
+   - Mutation scope (strictly read-only versus modifying files or external state).
+   - Risk and cost difference across plausible interpretations.
+2. If the prompt is genuinely ambiguous between two intents with materially different cost, risk, or write scope (for example, explaining a policy versus editing it, or a quick check versus a multi-file refactor), pause and ask one concise clarifying question before loading edit workflows. Use the environment's structured questioning capability when available, or plain prose otherwise.
+3. For multi-phase work, route only the current active sub-phase. Re-run Steps 1–5 cleanly at each phase transition instead of pre-loading skills for future phases.
+
+### Step 3: Filter, Rank, and Select 0–3 Core Skills
+
+1. Match each candidate's positive trigger clauses (such as `Use when`, domain, and task keywords) against the analyzed intent and sub-phase.
+2. Enforce negative boundaries (such as `Do not use for` and explicit exclusions). Drop any candidate whose exclusions match the prompt (for example, keep read-only critiques out of edit-and-repair workflows, and keep conceptual study out of software build pipelines).
+3. Select the minimal non-overlapping set:
+   - Pick 1 primary craft or domain skill matching the core deliverable first.
+   - Add at most 1–2 complementary skills only when each covers a distinct sub-phase need with no overlapping responsibility.
+   - Select 0 skills for trivial lookups or clear localized edits where specialized workflows add unnecessary overhead.
+4. Avoid bundling broad always-invoke meta-dispatchers or unrelated workflow suites alongside targeted domain skills.
+5. When the user explicitly names skills in the prompt, include compatible requested skills for the active sub-phase even if that exceeds the default 3-skill cap (deferring future-phase skills until transition), and list redundant or rule-conflicting ones as skipped without lecturing.
+
+### Step 4: Suppress Clauses Conflicting With Active Rules
+
+Active workspace rules always take precedence over delegated skill instructions. Do not copy rule bodies here; while applying any selected skill, actively suppress clauses that conflict with active workspace rules or user intent:
+
+- Over-broad invocation mandates demanding a skill on negligible probability rather than genuine trigger fit.
+- Unilateral decision overrides that tell the agent to decide unresolved conflicts without stopping to ask.
+- Directives permitting objective minor defects inside approved scope to be deferred, parked, or excluded from fixes.
+- Rigid single-pass review limits that forbid scoped re-verification after repairs.
+- Mandatory full-document-before-build gates or fixed repository paths on simple tasks or disposable drafts.
+
+Preserve each selected skill's compatible strengths (reproduction discipline, test-first habits, evidence-before-claims checks, structured checklists, domain rubrics, or clear explanation formats).
+
+### Step 5: Announce and Read Selected Skills in Full
+
+1. Emit one compact announcement line before reading selected skills so the user can redirect immediately:
+   - English: `Route: <intent / sub-phase> · Load: <selected skills (default 0–3) or none> · Skip: <notable excluded skills or suppressed clauses>`
+   - Vietnamese: `Tuyến: <mục tiêu / pha> · Nạp: <skill đã chọn (mặc định 0–3) hoặc không> · Bỏ qua: <skill loại trừ hoặc điều khoản xung đột>`
+   - Adapt labels naturally to the user's primary language. Keep the line concise rather than dumping every rejected catalog entry.
+2. Read each selected skill file completely (plus only the reference files needed for the active step) before executing its instructions. If a cataloged skill lacks a local runtime copy but is readable from its declared canonical library location, read it there and mention the missing local copy in one short line.
+3. Never claim a skill is active or applied based only on its catalog description or filename.
+
+## 2. Common Failure Modes
+
+| Failure Mode | Correction |
+| --- | --- |
+| Pre-loading 4–6 skills for multiple future phases | Load 0–3 skills for the active sub-phase only and re-route at each transition |
+| Choosing skills by familiar name instead of live descriptions | Scan live triggers, domains, and `Do not use for` exclusions on every routing pass |
+| Loading heavy build or planning workflows for study or trivial edits | Allow 0 skills or 1 domain skill when process overhead outweighs value |
+| Obeying a selected skill clause that contradicts active workspace rules | Suppress the conflicting clause and defer to active workspace rules |
+| Treating a catalog entry or budget-excluded item as already loaded | Verify file readability, read the selected file in full, or report the gap plainly |
+| Asking multiple bundled questions on ambiguous prompts | Pause with one concise clarifying question covering only the blocking ambiguity |

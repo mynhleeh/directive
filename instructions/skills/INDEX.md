@@ -16,7 +16,7 @@ Find a skill by its purpose, then read its full `SKILL.md` before using it. This
 
 | Source | Used for | Tier | Origin | Skills | Notes |
 | --- | --- | --- | --- | --- | --- |
-| [`active`](active/) | Owned standalone skills grouped by domain topic | `Tier 5` | In-house | 12 | Operational Role: Executable |
+| [`active`](active/) | Owned standalone skills grouped by domain topic | `Tier 5` | In-house | 14 | Operational Role: Executable |
 | [`archive`](archive/) | Retired owned skills retained for historical reference | `Tier 6` | In-house | 4 | Not active defaults |
 | [`anthropics`](external/anthropics/) | Official Claude skills, skill creation, and document formats | `Tier 2` | Git Submodule | 20 | 4 document skills source-available only |
 | [`AI-Research-SKILLs`](external/AI-Research-SKILLs/) | ML engineering, training, evaluation, and LLM serving | `Tier 3` | Git Submodule | 98 | 23 numbered ML research topic folders |
@@ -90,14 +90,16 @@ Owned skills grouped alphabetically by domain topic (`active` is Tier 5 executab
 ### workflow
 
 <details>
-<summary>Show 4 skills</summary>
+<summary>Show 6 skills</summary>
 
 | # | Skill | Status | Description |
 | --- | --- | --- | --- |
 | 13 | [academic-research-synthesizer](archive/academic-research-synthesizer/SKILL.md) | `archive` | Synthesizes academic literature, builds structured empirical evidence matrices, critiques methodology rigor, and verifies scholarly claims. Trigger when the user wants to conduct a literature review, synthesize academic papers, extract empirical evidence, analyze research methodologies, or write scholarly state-of-the-art sections. Do NOT trigger for casual web summaries, informal blog posts, or pure flashcard creation. |
-| 14 | [conversation-export](active/conversation-export/SKILL.md) | `active` | Use when exporting, compressing, saving, or packaging a conversation, session, or thread for reuse in a new session, model, or environment. Triggers on 'export conversation', 'compress session', 'save context', 'hand off', 'tóm tắt để dùng lại', 'xuất cuộc trò chuyện', or 'nén hội thoại'. Do not use for simple one-question answers or one-shot summaries with no reuse intent. |
-| 15 | [grounding-source-finder](active/grounding-source-finder/SKILL.md) | `active` | Use when a design choice, business rule, policy, formula, or methodological decision lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Triggers on 'find a source', 'need a reference', 'cơ sở lý thuyết', or 'tìm chuẩn cho quyết định'. Do not use for academic paper lookups, DOIs, preprints, systematic literature reviews, or reading existing local workspace files. |
-| 16 | [skill-forge](archive/skill-forge/SKILL.md) | `archive` | AI artifact architecture engine for System/User Prompts (COSTAR-X), cross-platform Function/Tool JSON Schemas with Round-Trip checks, Rules file multi-format sync, canonical skill contracts, DISTILL provenance, and workspace artifact placement. Trigger whenever prompt, schema, rules, canonical skill-contract, distillation, or placement work is requested. Do NOT trigger for full MCP server SDKs (use mcp-builder), standalone skill TDD/benchmarking/trigger optimization (use writing-skills or skill-creator), or ordinary coding/debugging (use tech-mentor). |
+| 14 | [artifact-review](active/artifact-review/SKILL.md) | `active` | Use when performing a structured, read-only review of a brainstorm, execution spec, plan, documentation, rule, skill, or code diff. Supports Round 1 full reviews and scoped re-reviews with fresh-context isolation and strict 4-bucket triage. Do not use for academic manuscript peer review, unattended multi-hour repository audits, or editing target files directly. |
+| 15 | [conversation-export](active/conversation-export/SKILL.md) | `active` | Use when exporting, compressing, saving, or packaging a conversation, session, or thread for reuse in a new session, model, or environment. Triggers on 'export conversation', 'compress session', 'save context', 'hand off', 'tóm tắt để dùng lại', 'xuất cuộc trò chuyện', or 'nén hội thoại'. Do not use for simple one-question answers or one-shot summaries with no reuse intent. |
+| 16 | [grounding-source-finder](active/grounding-source-finder/SKILL.md) | `active` | Use when a design choice, business rule, policy, formula, or methodological decision lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Triggers on 'find a source', 'need a reference', 'cơ sở lý thuyết', or 'tìm chuẩn cho quyết định'. Do not use for academic paper lookups, DOIs, preprints, systematic literature reviews, or reading existing local workspace files. |
+| 17 | [skill-forge](archive/skill-forge/SKILL.md) | `archive` | AI artifact architecture engine for System/User Prompts (COSTAR-X), cross-platform Function/Tool JSON Schemas with Round-Trip checks, Rules file multi-format sync, canonical skill contracts, DISTILL provenance, and workspace artifact placement. Trigger whenever prompt, schema, rules, canonical skill-contract, distillation, or placement work is requested. Do NOT trigger for full MCP server SDKs (use mcp-builder), standalone skill TDD/benchmarking/trigger optimization (use writing-skills or skill-creator), or ordinary coding/debugging (use tech-mentor). |
+| 18 | [skill-router](active/skill-router/SKILL.md) | `active` | Use when selecting the minimal matching skills for a user prompt from the skills actually available in the active workspace. Scans live skill listings, catalogs, and directories dynamically, ranks candidates by intent, sub-phase, and exclusions, resolves conflicts against active workspace rules, announces Route/Load/Skip in one line, and loads 0 - 3 core skills per sub-phase. Do not use to replace active workspace rules or execute work before reading selected skills. |
 
 </details>
 
