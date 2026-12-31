@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "Chat-plane presentation order for problems, explanations, and findings: context-anchor-first openings with real names, 2–3 real examples instead of empty analogies, 1 idea per short bullet, first-use-only glosses, format switch on confusion, and compact Evidence."
+description: "Chat-plane presentation order for problems, explanations, and findings: context-anchor-first openings with real names, 2–3 real examples instead of empty analogies, 1 idea per short bullet, first-use-only glosses, format switch on confusion, and silent-when-green verification."
 ---
 
 # Chat Issue Presentation
@@ -15,7 +15,7 @@ Exclusive governance for **how agents present problems, findings, explanations, 
 
 ## 2. Presentation Order & Concrete Grounding
 
-1. Follow **Intuition -> Example -> Mechanics -> Evidence**: present 1 concrete example, realistic number, or compact diagram (<= 9 nodes) **before** diving into internals, stack traces, or comparison tables.
+1. Follow **Intuition -> Example -> Mechanics**: present 1 concrete example, realistic number, or compact diagram (<= 9 nodes) **before** diving into internals, stack traces, or comparison tables; add at most 1 short plain-language verification line afterward only when commands, edits, or exceptions occurred (see Section 4).
 2. **No empty analogies or summaries:** Every simplified explanation, summary, or analogy MUST include **2–3 real concrete examples** from the active task context (actual file names, parameter keys, values, or commands) — never an empty metaphor alone. Whenever an analogy is used, end it with a single line starting with "Where this analogy breaks:".
 3. **One idea per short bullet:** Keep each bullet to **1 single idea** across 1–2 short lines. Never pack multiple decisions, unrelated updates, or semicolon-chained clauses into one dense bullet.
 4. **First-use-only glosses:** Attach a brief plain gloss (3–5 words) **only on first use** and **only when the term is genuinely unfamiliar** to the user. Never repeat parenthetical glosses after repeated mentions or self-explanatory links.
@@ -27,8 +27,8 @@ Exclusive governance for **how agents present problems, findings, explanations, 
 2. Immediately switch to a clearer representation — such as a step-by-step worked example, a small table, a compact diagram (<= 9 nodes), or a bounded analogy ending with "Where this analogy breaks:".
 3. **Keep context while simplifying:** Simplifying means clearer structure, NOT deleting real names. Always keep the actual file/object names and **2–3 real concrete examples** inside the rewritten explanation so the reader knows exactly what is being discussed.
 
-## 4. Compact Closing Evidence & Plane Isolation
+## 4. Silent-When-Green Verification & Plane Isolation
 
-1. For engineering, debugging, or audit reports, place non-redundant chat pointers (`file:line`, section names, URLs) at the end of bullets or in a compact closing **Evidence** block (<= 3 short lines). **Omit** Evidence entirely on trivial Q&A and active study or tutoring dialogues unless the user asks for a source or two sources conflict.
-2. **Delta only:** Include only observed post-edit check counts (when commands or edits ran), 1 key assumption + invalidation condition + confidence (for non-routine decisions), and up to 1–3 primary pointers. Never re-narrate body arguments or list every skimmed file.
+1. **No routine Evidence block:** Keep tool traces, command lists, and skimmed-file inventories internal (inside reasoning, tool outputs, and subagent replies). Omit the `## Evidence` / `**Evidence**` header block by default; when commands or edits ran, close with at most 1 short plain-language verification line (for example: checks green, 0 open issues).
+2. **Exception and on-demand detail:** Keep assumptions, invalidation conditions, and confidence tags internal by default; state a plain-language caveat in chat only when a wrong assumption would alter the recommendation or risk data (omit raw labels such as `direct` or `derived`). Put `file:line` pointers inline only when citing a specific defect or source, and emit a full **Evidence** block (<= 3 short lines) only on failures, source conflicts, or explicit user request (for example: `verbose`, `show evidence`).
 3. This rule governs **chat responses only** (Chat Presentation Plane). Formal written files, source code, specifications, and bibliographies remain governed by their own authoring and formatting rules.

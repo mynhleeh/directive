@@ -1,14 +1,14 @@
 ---
 name: skill-router
 domain: workflow
-version: 1.0.0
+version: 1.1.0
 tags: [workflow, routing, skill-selection, discovery]
-description: "Use when selecting the minimal matching skills for a user prompt from the skills actually available in the active workspace. Scans live skill listings, catalogs, and directories dynamically, ranks candidates by intent, sub-phase, and exclusions, resolves conflicts against active workspace rules, announces Route/Load/Skip in one line, and loads 0–3 core skills per sub-phase. Do not use to replace active workspace rules or execute work before reading selected skills."
+description: "Use when selecting the minimal matching skills for a user prompt from the skills actually available in the active workspace. Scans live skill listings, catalogs, and directories dynamically, ranks candidates by intent, sub-phase, and exclusions, resolves conflicts against active workspace rules, loads 0–3 core skills per sub-phase, and announces routing only on gaps, conflicts, or explicit request. Do not use to replace active workspace rules or execute work before reading selected skills."
 ---
 
 # Skill Router
 
-Dynamically analyzes all skills actually available in the active workspace, selects the smallest compatible set matching the user's goal and current sub-phase, suppresses conflicting upstream directives against active workspace rules, and loads selected skills only after announcing the choice.
+Dynamically analyzes all skills actually available in the active workspace, selects the smallest compatible set matching the user's goal and current sub-phase, suppresses conflicting upstream directives against active workspace rules, loads selected skills, and surfaces a routing line only when there is a gap, conflict, or explicit request.
 
 ## 1. Workflow
 
@@ -17,7 +17,7 @@ Dynamically analyzes all skills actually available in the active workspace, sele
 1. Inspect every skill source visible in the current environment: the active skill listing, workspace skill catalogs or indexes (when present), and local skill directories.
 2. Read names, domains, tags, and trigger descriptions only during discovery. Avoid loading full bodies of unrelated skills.
 3. Never rely on remembered, assumed, or hardcoded skill lists. When a catalog lists a skill whose local runtime copy is absent or excluded from context budget, verify whether its declared source file is readable; report the gap plainly rather than assuming it is active.
-4. When a workspace exposes no matching skill definitions, note that briefly and proceed under active workspace rules alone.
+4. When a workspace exposes no matching skill definitions, proceed under active workspace rules alone (noting the gap briefly only when it matters, per Step 5).
 
 ### Step 2: Analyze Prompt Intent and Sub-Phase
 
@@ -52,13 +52,13 @@ Active workspace rules always take precedence over delegated skill instructions.
 
 Preserve each selected skill's compatible strengths (reproduction discipline, test-first habits, evidence-before-claims checks, structured checklists, domain rubrics, or clear explanation formats).
 
-### Step 5: Announce and Read Selected Skills in Full
+### Step 5: Read Selected Skills in Full (Announce Only on Exception or Request)
 
-1. Emit one compact announcement line before reading selected skills so the user can redirect immediately:
+1. Do not emit a routine routing header when skill selection is straightforward (routine Step 4 suppression of conflicting clauses inside a loaded skill also stays silent unless requested). Emit one compact line **only** when (a) a needed or explicitly requested skill is missing, unreadable, or dropped because of a rule conflict or phase mismatch, (b) no local skills apply and that gap matters, or (c) the user explicitly asks to see the route or requests verbose output (for example: `verbose`, `show route`, or asking why a skill was selected):
    - English: `Route: <intent / sub-phase> · Load: <selected skills (default 0–3) or none> · Skip: <notable excluded skills or suppressed clauses>`
    - Vietnamese: `Tuyến: <mục tiêu / pha> · Nạp: <skill đã chọn (mặc định 0–3) hoặc không> · Bỏ qua: <skill loại trừ hoặc điều khoản xung đột>`
    - Adapt labels naturally to the user's primary language. Keep the line concise rather than dumping every rejected catalog entry.
-2. Read each selected skill file completely (plus only the reference files needed for the active step) before executing its instructions. If a cataloged skill lacks a local runtime copy but is readable from its declared canonical library location, read it there and mention the missing local copy in one short line.
+2. Read each selected skill file completely (plus only the reference files needed for the active step) before executing its instructions. If a cataloged skill lacks a local runtime copy but is readable from its declared canonical library location, read it there and note the missing local copy in one short line.
 3. Never claim a skill is active or applied based only on its catalog description or filename.
 
 ## 2. Common Failure Modes

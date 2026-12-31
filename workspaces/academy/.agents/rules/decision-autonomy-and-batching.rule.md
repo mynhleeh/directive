@@ -1,11 +1,11 @@
 ---
 trigger: always_on
-description: "Three-level decision autonomy matrix (act, decide with upfront notice, stop and ask), one-decision batching with adaptive 4-condition spec/plan gate, outside-repo default storage, isolated demo/spike lane, scoped doc-gate override, harness-neutral interactive questioning, single-topic prompts, and no silent consent."
+description: "Three-level decision autonomy matrix (act, decide with plain notice if notable, stop and ask), one-decision batching with adaptive 4-condition spec/plan gate, outside-repo default storage, isolated demo/spike lane, scoped doc-gate override, harness-neutral interactive questioning, single-topic prompts, and no silent consent."
 ---
 
 # Decision Autonomy and Batching
 
-Governs when an agent acts directly, decides autonomously with upfront notice, or stops to ask, and how work is batched across implementation, specs, and plans.
+Governs when an agent acts directly, decides small local choices autonomously (noting behavior-affecting ones plainly), or stops to ask, and how work is batched across implementation, specs, and plans.
 
 ## 1. Precedence and Scope
 
@@ -20,18 +20,14 @@ When uncertain between Level 2 and Level 3, escalate to Level 3.
 | Level | When It Applies | Required Action |
 | --- | --- | --- |
 | **Level 1 — Act Directly** | Read-only inspection and search; running checks, tests, or verifiers; syntax, typo, or formatting fixes preserving behavior; executing steps covered by 1 confirmed user decision | Execute immediately; no wait and no notice block required |
-| **Level 2 — Decide with Upfront Notice** | Small, easily reversible, local choices that do **not** alter architecture, APIs, schemas, tools or dependencies, shared naming conventions, spec or plan behavior, external resources or quota, or combine independent issues (for example: extracting a private helper or choosing internal loop ordering inside 1 approved unit) | Execute without stalling, and emit the compact upfront notice block defined in Section 3 |
+| **Level 2 — Decide with Plain Notice (If Notable)** | Small, easily reversible, local choices that do **not** alter architecture, APIs, schemas, tools or dependencies, shared naming conventions, spec or plan behavior, external resources or quota, or combine independent issues (for example: extracting a private helper or choosing internal loop ordering inside 1 approved unit) | Execute without stalling; surface 1 plain note only when the choice meaningfully affects behavior or output (Section 3) |
 | **Level 3 — Stop and Ask First** | Architecture, data or schema contracts, tools, dependencies, external resources or quota, shared naming or formatting conventions, scope, deliverables, verification rigor, defaults inside a spec or plan, 2 or more conflicting sources or directions where choosing wrong forces rework, missing authoritative sources, or bundling 2 or more independent or unsettled issues | Pause and ask 1 topic per turn (Section 6); execute using the 4-step sequence below only after explicit confirmation |
 
 Execute **Level 3** units through: `Scope & Coordinates -> Contract & Impact -> Confirmation Checkpoint -> Surgical Execution & Verification` **before target edits or external mutations** (this loop does not block an isolated throwaway demo or spike under Section 5). Do **not** apply this checkpoint loop to Level 1 or Level 2 units.
 
-## 3. Level 2 Upfront Notice Format
+## 3. Level 2 Notice (Behavior-Affecting Only)
 
-When making any Level 2 decision, emit a compact `Autonomous decisions (Level 2)` block (localized naturally in the user's primary language, such as `Tự quyết (Mức 2)`) at the start of the response or immediately **before** the edit step, without waiting for approval:
-
-- One short line per item using 3 fields separated by `·`: `[What changed or chosen] · [Short reason] · [How to override]`.
-- Keep this block strictly separate from confirmed user decisions so autonomous choices never look user-approved.
-- Omit the block completely when 0 Level 2 decisions occurred.
+Do not emit an `Autonomous decisions (Level 2)` / `Tự quyết (Mức 2)` boilerplate block or raw `Level 2` labels by default. When making a local reversible choice that meaningfully changes behavior, output, or user expectations, mention it in 1 concise plain sentence before or alongside the edit (keeping it distinct from confirmed user decisions, with a short override hint). Omit trivial internal choices and omit any notice when 0 notable choices occurred. Emit the structured `Autonomous decisions (Level 2)` list only if the user explicitly asks for verbose detail (for example: `verbose`).
 
 ## 4. One-Decision Batching and Adaptive Spec/Plan Gate
 
@@ -39,7 +35,7 @@ When making any Level 2 decision, emit a compact `Autonomous decisions (Level 2)
 2. **Forbidden batching:** Never combine 2 or more independent or unsettled decisions into 1 edit batch or 1 consolidated draft spec or plan filled with unconfirmed defaults.
 3. **Incremental spec and plan drafting:** When a spec or plan contains **3 or more** Level 3 decisions, resolve them **1 topic at a time** (recording confirmed choices incrementally into the document as each closes when useful, instead of writing all unsettled branches in one pass). Never mark an unconfirmed default inside a spec or plan as decided.
 4. **Explicit user override:** Bundle multiple independent issues only when the user explicitly requests bundling them in that prompt.
-5. **Adaptive spec/plan trigger and skip notice:** Require a compact spec or plan before target edits **only** when at least 1 of 4 conditions holds: (a) **3 or more Level 3 decisions**, (b) **multi-session** task, (c) external or **hard-to-reverse** action, or (d) the **document itself is the deliverable** (for example, an SRS). Otherwise execute directly (or via Section 5 first); on target write or implementation tasks bypassing a planning or doc-gate workflow (Level 2, Level 3 with 1–2 decisions, or when a planning skill was invoked and skipped), emit **1 short line** giving the skip reason and execution mode (`native` or `subagent`). Keep Level 1 actions **completely silent** with no skip notice.
+5. **Adaptive spec/plan trigger:** Require a compact spec or plan before target edits **only** when at least 1 of 4 conditions holds: (a) **3 or more Level 3 decisions**, (b) **multi-session** task, (c) external or **hard-to-reverse** action, or (d) the **document itself is the deliverable** (for example, an SRS). Otherwise execute directly (or via Section 5 first) with **no routine skip notice or execution-mode label**. Explain why no plan was written in 1 short plain sentence only when the user explicitly invoked a planning workflow that was skipped, or asks why no plan was created.
 6. **Default storage and disposal:** Store disposable specs, plans, and demo/spike files (including non-spike single-session plans) **outside the repository** (session artifact or `scratch` storage) by default. Write inside the workspace only for multi-session continuity, explicit user request, or deliverable documents. Do not back-sync closed or diverged execution specs (update only active step/state while a multi-session task is **in flight**; keep **confirmed domain rules**, declared parameters, and deliverable specs synced and drift-checked). **Never auto-delete** existing files without explicit user command.
 
 ## 5. Isolated Demo / Spike Lane
@@ -63,7 +59,7 @@ When making any Level 2 decision, emit a compact `Autonomous decisions (Level 2)
 | Rationalization Under Pressure | Mandatory Counter-Rule |
 | --- | --- |
 | "Demo or deadline is close; pick a default and ship the spec now." | Pressure never waives Level 3. Stop, ask 1 topic via the interactive structured-question tool, and defer the rest. |
-| "A delegated skill says to settle minor details as author calls." | This rule overrides delegated shortcuts. Surface small reversible calls as Level 2 notices and stop on Level 3. |
+| "A delegated skill says to settle minor details as author calls." | This rule overrides delegated shortcuts. Surface notable reversible calls plainly per Section 3 and stop on Level 3. |
 | "Write the entire spec or plan in one pass with defaults so the user reviews everything at once." | Consolidated drafts hide compound decisions. With 3 or more Level 3 items, resolve and confirm 1 topic at a time. |
 | "Split 5 headings belonging to 1 approved decision into 5 turns to stay safe." | Mechanical over-splitting wastes turns. Group edits serving 1 confirmed decision and verify once at the end. |
 | "A workflow skill requires a full written design doc before showing 1 preview slice." | Use Section 5's isolated demo / spike lane first (overrides doc-before-build ordering and in-repo path only); keep Level 3 confirmation before target edits and verification discipline intact. |

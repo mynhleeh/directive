@@ -16,7 +16,7 @@ Library rules stay standalone and generalized, with no references to peer agents
 
 | Rule | Applies when | Priority | Tier | Purpose |
 | --- | --- | --- | --- | --- |
-| [`chat-issue-presentation`](chat-issue-presentation.rule.md) | Always | 4 | 5 | Context-first chat findings, examples, and compact evidence. |
+| [`chat-issue-presentation`](chat-issue-presentation.rule.md) | Always | 4 | 5 | Context-first chat findings, examples, and silent-when-green verification. |
 | [`clean-engineering-and-testing`](clean-engineering-and-testing.rule.md) | Matching code and test files | 5 | 5 | Clean implementation, edge-case testing, and dual verification. |
 | [`core-collaboration-charter`](core-collaboration-charter.rule.md) | Always | 2 | 5 | Collaboration, scope, evidence, and resource boundaries. |
 | [`decision-autonomy-and-batching`](decision-autonomy-and-batching.rule.md) | Always | 3 | 5 | Level 1–3 decisions, planning gates, batching, and approval prompts. |

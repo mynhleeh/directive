@@ -64,12 +64,14 @@ def _parse_version(text: str) -> str | None:
     return None
 
 
-def _assert_library_frontmatter(skill_md: Path, expected_name: str) -> str:
+def _assert_library_frontmatter(
+    skill_md: Path, expected_name: str, expected_version: str = "1.0.0"
+) -> str:
     text = _assert_lf_only(skill_md).decode("utf-8")
     name, desc = parse_frontmatter(text)
     assert name == expected_name
     assert parse_domain(text) == "workflow"
-    assert _parse_version(text) == "1.0.0"
+    assert _parse_version(text) == expected_version
     desc = desc or ""
     assert desc.startswith("Use when"), f"{expected_name} description must start with 'Use when'"
     assert len(desc) <= 1024, f"{expected_name} description exceeds 1024 chars ({len(desc)})"
@@ -221,10 +223,10 @@ def test_skill_router_library_generalization_and_contracts() -> None:
     root = SKILLS_OWNED / "skill-router"
     assert root.is_dir(), "Missing skills/owned/skill-router/"
     assert _collect_rel_files(root) == {"SKILL.md"}, "skill-router must remain single-file"
-    text = _assert_library_frontmatter(root / "SKILL.md", "skill-router")
+    text = _assert_library_frontmatter(root / "SKILL.md", "skill-router", expected_version="1.1.0")
     lowered = text.lower()
 
-    # Must describe routing contract, 0-3 selection, bilingual announcement, and conflict suppression
+    # Must describe routing contract, 0-3 selection, exception/on-demand bilingual announcement, and conflict suppression
     for token in (
         "0–3",
         "Route:",
@@ -236,8 +238,12 @@ def test_skill_router_library_generalization_and_contracts() -> None:
         "Do not use for",
         "Use when",
         "sub-phase",
+        "verbose",
     ):
         assert token in text, f"skill-router SKILL.md missing required token: {token}"
+
+    assert "only on gaps, conflicts, or explicit request" in lowered
+    assert "do not emit a routine routing header" in lowered
 
     for concept in ("dynamic", "catalog", "suppress", "conflict", "exclusion"):
         assert concept in lowered, f"skill-router SKILL.md missing contract concept: {concept}"

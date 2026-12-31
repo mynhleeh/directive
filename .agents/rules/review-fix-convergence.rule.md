@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "Mandatory Review-Fix Convergence Loop overriding delegated defer-minor and no-human-wait shortcuts: 4-bucket finding triage, 3-depth reviewer routing, bounded 3-round convergence (plus explicit unbounded override with safety brakes), and a compact Loop Receipt on Standard and Material deliverables."
+description: "Mandatory Review-Fix Convergence Loop overriding delegated defer-minor and no-human-wait shortcuts: 4-bucket finding triage, 3-depth reviewer routing, bounded 3-round convergence (plus explicit unbounded override with safety brakes), and a plain-language closing status line (full Loop Receipt only on issues or request)."
 ---
 
 # Review-Fix Convergence
@@ -32,11 +32,11 @@ Classify each task before closing verification (when uncertain between two depth
 
 | Depth | When It Applies | Required Reviewer Mode |
 | --- | --- | --- |
-| **Trivial** | Pure Q&A, read-only lookups, quiet study, quiz, or tutoring explanations, isolated throwaway demos or spikes (zero target mutations), or a **1-spot typo** or formatting fix preserving behavior and meaning (including inside rule or config files) | Inline check and deterministic tool check at point of change; no convergence loop or `Loop Receipt` required |
-| **Standard** | 1–2 file edits with no new or modified logic, rules, specs, plans, or shared contracts (or 2-spot meaning-preserving typo fixes) | Inline 4-bucket self-review plus domain checks; re-verify after any Bucket 1 fix; emit `Loop Receipt` |
-| **Material** | Any production, script, or test logic change, specs, plans, or design docs, behavior-changing rules, agents, skills, or configs, edits spanning 3+ files, or changes to shared contracts, interfaces, or indexes | **Independent fresh-context subagent reviewer** given only requirements or spec, exact diff or file scope, and observed verification output (zero prior session history); must NOT be the authoring subagent; emit `Loop Receipt` |
+| **Trivial** | Pure Q&A, read-only lookups, quiet study, quiz, or tutoring explanations, isolated throwaway demos or spikes (zero target mutations), or a **1-spot typo** or formatting fix preserving behavior and meaning (including inside rule or config files) | Inline check and deterministic tool check at point of change; no convergence loop or closing review line required |
+| **Standard** | 1–2 file edits with no new or modified logic, rules, specs, plans, or shared contracts (or 2-spot meaning-preserving typo fixes) | Inline 4-bucket self-review plus domain checks; re-verify after any Bucket 1 fix; plain closing status |
+| **Material** | Any production, script, or test logic change, specs, plans, or design docs, behavior-changing rules, agents, skills, or configs, edits spanning 3+ files, or changes to shared contracts, interfaces, or indexes | **Independent fresh-context subagent reviewer** given only requirements or spec, exact diff or file scope, and observed verification output (zero prior session history); must NOT be the authoring subagent; plain closing status |
 
-If a **Material** task runs without an independent subagent tool, fall back to inline 4-bucket self-review and explicitly label the receipt `inline self-review (no independent reviewer available)` — never present inline review as independent.
+If a **Material** task runs without an independent subagent tool, fall back to inline 4-bucket self-review and state plainly that no independent reviewer was available (never present inline review as independent).
 
 ## 4. Convergence Loop, Unbounded Override, and Safety Brakes
 
@@ -46,9 +46,11 @@ If a **Material** task runs without an independent subagent tool, fall back to i
 4. **Default Cap (3 Rounds) and Recurrence Brake:** Stop after Round 3 if Bucket 1 items remain open. Stop immediately **after Round 2** (or any **2 consecutive** review rounds) when the same unresolved defect and location reappear unfixed, matched by underlying **root cause** and location rather than exact reviewer wording. Escalate to the user with evidence; unilateral rulings dismissing real Bucket 1 defects are forbidden.
 5. **Explicit User Unbounded Override:** When the user explicitly directs an unbounded convergence loop (for example, running until zero defects, contradictions, or conflicts remain), lift the 3-round cap and continue scoped fix-and-verify rounds. Retain 3 safety brakes: (a) halt on Bucket 2 (`needs_decision`), (b) stop retrying a Bucket 3 (`blocked_external`) item while fixing all remaining **unblocked** Bucket 1 items (halting the entire loop only if that Bucket 3 item **directly blocks** an active Bucket 1 fix), and (c) halt on **2 consecutive** identical unresolved **root cause** defects with zero progress.
 
-## 5. Compact Loop Receipt
+## 5. Closing Review Status (Full Receipt On Demand)
 
-Emit only on **Standard** and **Material** deliverables (omitted on **Trivial** work, including pure Q&A and quiet study chat or quiz turns). Merge cleanly with the closing evidence summary instead of duplicating test counts or pointers:
+Keep 4-bucket triage and round tracking internal during execution. On **Standard** and **Material** deliverables that close cleanly (0 open Bucket 1 items, 0 blocking Bucket 2 items, 0 Bucket 3 items, and no cap or brake hit), emit at most 1 short plain-language sentence merged into the closing status line — without `Loop Receipt:`, bucket labels, depth tags, or round fractions (for example: `Reviewed independently over 2 rounds, 0 open issues.` or `Self-reviewed, 0 open issues.`); Bucket 4 rationales stay internal unless the receipt is emitted or requested. Omit on **Trivial** work, including pure Q&A and quiet study chat or quiz turns.
+
+Emit the full structured `Loop Receipt` only when (a) a Bucket 1 defect stays open, a Bucket 2 decision is needed, or any Bucket 3 item is logged, (b) a round cap or recurrence brake halts the loop, or (c) the user explicitly asks for review detail (for example: `verbose`, `show receipt`):
 
 ```text
 Loop Receipt: <depth> | <reviewer mode> | rounds: <used>/<cap or unbounded> | Bucket 1 open: <N>
@@ -57,7 +59,7 @@ Escalated (Bucket 2): <0 or list>
 Non-blocking logged: <0 or blocked_external / out_of_scope_suggestion with 1-line evidence or rationale>
 ```
 
-The receipt summarizes handover state; it never replaces observed command or test output.
+The status line or receipt summarizes handover state; it never replaces observed command or test output.
 
 ## 6. Rationalization Blockers
 
