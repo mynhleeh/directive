@@ -800,6 +800,16 @@ def test_runtime_opencode_rules_wiring() -> None:
     assert gov_fields.get("trigger") == "always_on"
 
 
+@pytest.mark.parametrize("rule_root", [RULES_DIR, RUNTIME_RULES_DIR])
+def test_decision_prompt_delivery_policy_in_both_stores(rule_root: Path) -> None:
+    """Require documented same-turn delivery and chat fallback in both rule stores."""
+    text = (rule_root / "decision-autonomy-and-batching.rule.md").read_text(encoding="utf-8")
+    section = text.split("## 6. Interactive Question Channel and Single-Topic Rule", 1)[1].split("\n## 7.", 1)[0]
+    assert "same turn" in section and "before ending the turn" in section
+    assert "tool call fails" in section and "question and options in chat" in section
+    assert "state that the attempted tool call failed" in section
+
+
 def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> None:
     assert "core-collaboration-charter" in RULE_TITLE_ALIASES
 

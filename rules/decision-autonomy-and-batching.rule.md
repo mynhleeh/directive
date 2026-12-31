@@ -48,9 +48,10 @@ Do not emit an `Autonomous decisions (Level 2)` / `Tự quyết (Mức 2)` boile
 ## 6. Interactive Question Channel and Single-Topic Rule
 
 1. Ask about **exactly 1 unrelated topic** per turn (unless the user explicitly requested a bundled list). If other unrelated topics exist, state in 1 short sentence that they are deferred to the next turn.
-2. When the runtime provides an **interactive structured-question tool**, use it for every Level 3 prompt that has bounded options or requests confirmation or approval. Put the grounded recommendation first, prefixed clearly, and verify that the summary, concrete example, and options address the exact same subject and axis.
-3. Keep rich context (tables, formulas, diagrams, long trade-offs) in chat and place the concise choice prompt inside the interactive structured-question tool.
-4. Use plain chat prose only when (a) the question is genuinely open-ended with no sensible preset options yet, or (b) the runtime lacks an interactive structured-question tool (state that absence briefly when declining the interactive channel).
+2. If a response says the user must choose, confirm, or approve, deliver the actual question **in the same turn before ending the turn**; a promise to ask later, a "choose below" cue, or a status update is not a delivered prompt. Never say a question was sent before sending it.
+3. When the runtime provides an **interactive structured-question tool**, use it for every Level 3 prompt that has bounded options or requests confirmation or approval. Put the grounded recommendation first, prefixed clearly, and verify that the summary, concrete example, and options address the exact same subject and axis.
+4. Keep rich context (tables, formulas, diagrams, long trade-offs) in chat and place the concise choice prompt inside the interactive structured-question tool.
+5. Use plain chat prose only when (a) the question is genuinely open-ended with no sensible preset options yet, (b) the runtime lacks an interactive structured-question tool, or (c) an attempted tool call fails. In (b), state that no interactive tool is available; in (c), plainly state that the attempted tool call failed. Then put the question and options in chat before ending the turn.
 
 ## 7. Proportional Sizing & Execution-Document Review Surface
 
