@@ -81,7 +81,7 @@ class TestOwnedSourceContract(unittest.TestCase):
             owned = root / "owned" / "study-guide"
             owned.mkdir(parents=True)
             (owned / "SKILL.md").write_text(
-                "---\nname: study-guide\ndomain: academy\ndescription: Use when studying.\n---\n",
+                "---\nname: study-guide\ndomain: workflow\ndescription: Use when studying.\n---\n",
                 encoding="utf-8",
             )
             discovered = gsi.find_all_skills(root / "owned", root / "external")
@@ -146,6 +146,20 @@ class TestUnregisteredSourceGuard(unittest.TestCase):
             self.assertIn("unknown-topic", str(ctx_bad.exception))
 
 
+class TestAcademyOwnership(unittest.TestCase):
+    def test_academy_domain_is_not_a_reusable_owned_source(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            skill = root / "owned" / "course-drill"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(
+                "---\nname: course-drill\ndomain: academy\ndescription: Use when drilling.\n---\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "academy"):
+                gsi.generate_index_content(root / "owned", root / "external", root)
+
+
 class TestCheckDriftDetection(unittest.TestCase):
     def test_check_passes_when_matching(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -192,7 +206,7 @@ class TestCheckDriftDetection(unittest.TestCase):
                 "| --- | --- | --- | --- | --- | --- |\n"
                 "| [`owned`](owned/) | x | `Tier 5` | In-house | 2 | n |\n"
                 "| [`superpowers`](external/superpowers/) | x | `Tier 3` | Git | 1 | n |\n\n"
-                "## Owned Skills\n\n### academy\n\n"
+                "## Owned Skills\n\n### documentation\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
                 "| 1 | [a](owned/a/SKILL.md) | d |\n\n"
                 "### engineering\n\n| # | Skill | Description |\n| --- | --- | --- |\n"
@@ -311,7 +325,7 @@ class TestGeneratedFormat(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             fixtures = (
-                ("learning", "academy"),
+                ("format-guide", "documentation"),
                 ("doc-author", "documentation"),
                 ("commit-slicer", "engineering"),
             )
@@ -325,9 +339,9 @@ class TestGeneratedFormat(unittest.TestCase):
             output = gsi.generate_index_content(root / "owned", root / "external", root)
             owned_section = output.split("## Owned Skills\n", 1)[1].split("## External Skills\n", 1)[0]
             headings = [line for line in owned_section.splitlines() if line.startswith("### ")]
-            self.assertEqual(headings, ["### academy", "### documentation", "### engineering"])
+            self.assertEqual(headings, ["### documentation", "### engineering"])
             self.assertIn("| # | Skill | Description |", owned_section)
-            self.assertIn("| 1 | [learning](owned/learning/SKILL.md) | Example |", owned_section)
+            self.assertIn("| 2 | [format-guide](owned/format-guide/SKILL.md) | Example |", owned_section)
             self.assertIn("| 3 | [commit-slicer](owned/commit-slicer/SKILL.md) | Example |", owned_section)
 
     def test_owned_skills_empty_renders_no_domain_toggles(self):

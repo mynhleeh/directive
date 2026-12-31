@@ -614,7 +614,7 @@ def find_leaked_terms(path: Path, text: str) -> List[str]:
                 continue
             if rgx.search(target):
                 hits.append(f"L{lineno}: leaked term '{label}'")
-        if own_slug != "mastery-loop" and ASK_QUESTION_RE.search(line):
+        if ASK_QUESTION_RE.search(line):
             hits.append(f"L{lineno}: leaked term 'ask_question'")
         if (is_fm and SCHEDULE_YAML_RE.match(line)) or "`schedule`" in line:
             hits.append(f"L{lineno}: leaked term 'schedule'")
@@ -763,8 +763,26 @@ def test_owned_resource_discovery_covers_expected_families() -> None:
     rules = sorted((REPO_ROOT / "rules").glob("*.rule.md"))
     skills = sorted((REPO_ROOT / "skills" / "owned").glob("*/SKILL.md"))
     assert len(rules) == 8, f"Expected eight reusable rules; found {len(rules)}"
-    assert len(skills) == 14, f"Expected fourteen owned skills; found {len(skills)}"
-    assert len(collect_scan_files()) >= 22, "A missing source tree must not produce vacuous passes"
+    assert len(skills) == 9, f"Expected nine reusable owned skills; found {len(skills)}"
+    assert len(collect_scan_files()) >= 18, "A missing source tree must not produce vacuous passes"
+
+
+def test_academy_skills_are_local_to_course_starter() -> None:
+    academy_skills = REPO_ROOT / "workspaces" / "academy" / ".agents" / "skills"
+    expected = {"exam-prep", "guided-coaching", "interactive-visualizer", "learning", "mastery-loop"}
+    discovered = {path.parent.name for path in academy_skills.glob("*/SKILL.md")}
+    assert discovered == expected
+    for name in expected:
+        assert not (SKILLS_OWNED / name).exists(), f"Duplicate Academy skill: {name}"
+    visualizer = academy_skills / "interactive-visualizer"
+    assert (visualizer / "references" / "visualizer-architecture.md").is_file()
+    assert (visualizer / "scripts" / "validate_visualizer.py").is_file()
+    assert (visualizer / "scripts" / "test_validate_visualizer.py").is_file()
+    assert (academy_skills / "learning" / "references" / "cognitive-models.md").is_file()
+    tracker = academy_skills / "mastery-loop"
+    assert (tracker / "scripts" / "mastery_tracker.py").is_file()
+    assert (tracker / "tests" / "test_mastery_tracker.py").is_file()
+    assert (tracker / "references" / "tracker-schema.md").is_file()
 
 
 def test_runtime_opencode_rules_wiring() -> None:
@@ -790,7 +808,7 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     parsed = json.loads(strip_jsonc_comments(sample_jsonc))
     assert parsed["$schema"] == "https://opencode.ai/config.json"
 
-    assert "guided-coaching" in OWNED_SLUGS
+    assert "guided-coaching" not in OWNED_SLUGS
     assert "core-collaboration-charter" in OWNED_SLUGS
 
     dummy = Path("skills/owned/demo/SKILL.md")
@@ -824,10 +842,9 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_cross_references(dummy, safe_doc, owned, ext, RULE_TITLE_ALIASES) == []
     assert find_hardcoded_urls_or_paths(dummy, safe_doc) == []
     assert find_leaked_terms(dummy, safe_doc) == []
-    self_learning = Path("skills/owned/learning/SKILL.md")
-    assert find_cross_references(self_learning, "---\ntags: [learning]\n---\nBody", owned, ext, RULE_TITLE_ALIASES) == []
-    mastery_md = Path("skills/owned/mastery-loop/SKILL.md")
-    assert find_leaked_terms(mastery_md, "Host interactive tool (for example, `ask_question`).") == []
+    self_demo = Path("skills/owned/demo/SKILL.md")
+    assert find_cross_references(self_demo, "---\ntags: [demo]\n---\nBody", owned, ext, RULE_TITLE_ALIASES) == []
+    assert find_leaked_terms(self_demo, "Host interactive tool (for example, `ask_question`).")
     assert _strip_inline_code("a ``b`c`` d") == "a  d"
 
     # Rejected leaks

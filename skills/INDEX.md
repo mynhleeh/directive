@@ -16,7 +16,7 @@ Find a skill by its purpose, then read its full `SKILL.md` before using it. This
 
 | Source | Used for | Tier | Origin | Skills | Notes |
 | --- | --- | --- | --- | --- | --- |
-| [`owned`](owned/) | Owned standalone skills grouped by domain topic | `Tier 5` | In-house | 14 | Reusable source; verify runtime availability separately |
+| [`owned`](owned/) | Owned standalone skills grouped by domain topic | `Tier 5` | In-house | 9 | Reusable source; verify runtime availability separately |
 | [`anthropics`](external/anthropics/) | Official Claude skills, skill creation, and document formats | `Tier 2` | Git Submodule | 20 | 4 document skills source-available only |
 | [`humanizer`](external/humanizer/) | Prose revision removing stock AI writing tells | `Tier 3` | Git Submodule | 1 | Standalone skill |
 | [`ppt-master`](external/ppt-master/) | Native editable PPTX generation, templates, and SVG-to-DrawingML workflows | `Tier 3` | Git Submodule | 1 | Standalone skill under `skills/ppt-master/`; optional `PyMuPDF` is AGPL-3.0 |
@@ -31,20 +31,6 @@ Find a skill by its purpose, then read its full `SKILL.md` before using it. This
 
 Owned skills are grouped alphabetically by domain topic. A listed source is not proof that a runtime loaded the skill.
 
-### academy
-
-<details>
-<summary>Show 4 skills</summary>
-
-| # | Skill | Description |
-| --- | --- | --- |
-| 1 | [exam-prep](owned/exam-prep/SKILL.md) | Use when prioritizing study topics from past exams and a syllabus, drafting a static written essay or calculation mock paper, or creating spaced-recall flashcards and a mistake log. Triggers on 'phân tầng ôn tập', 'đề thi cũ', 'tạo đề thi tự luận', 'written mock exam', 'flashcard', 'thẻ nhớ', 'sổ lỗi sai', or 'spaced repetition'. Do not use for interactive drill loops, oral viva, conceptual teaching, or step-by-step exercise coaching. |
-| 2 | [guided-coaching](owned/guided-coaching/SKILL.md) | Use when coaching an exercise with hints or a complete solution, checking a submitted attempt, or giving one-turn feedback on learner-submitted educational artifacts. Triggers on 'gợi ý', 'từng bước', 'giải chi tiết', 'kiểm tra bài làm', 'hint', 'walk me through', or 'solve'. Do not use for formal project artifact reviews, conceptual teaching, continuous quiz loops, past-paper triage, mock exams, or flashcards. |
-| 3 | [learning](owned/learning/SKILL.md) | Use when explaining, teaching, contrasting, or structuring a concept, mechanism, theory chapter, or algorithm pattern, when a prior explanation failed to land, or when a misconception recurs. Triggers on 'explain', 'teach me', 'understand', 'giải thích', 'giảng', 'hiểu bản chất', 'khó nhớ', or 'tự viết lại code'. Do not use for interactive quiz loops, step-by-step exercise solving or artifact reviews, or written mock exams and flashcards. |
-| 4 | [mastery-loop](owned/mastery-loop/SKILL.md) | Use when running interactive quizzes, unit or part drills, adaptive mastery loops, exam simulations, single-turn checks, or oral viva and defense sessions across courses or projects. Triggers on interactive drill, review, quiz, mock exam, or viva requests (such as 'quiz C4 P1-K2', 'tạo quiz liên tục từ dễ đến khó', or 'vấn đáp'). Do not use for passive code or prose authoring, static file export without interactive questioning, or plain multi-paragraph essay grading. |
-
-</details>
-
 ### documentation
 
 <details>
@@ -52,8 +38,8 @@ Owned skills are grouped alphabetically by domain topic. A listed source is not 
 
 | # | Skill | Description |
 | --- | --- | --- |
-| 5 | [md2latex-ptit](owned/md2latex-ptit/SKILL.md) | Use when converting single-file or multi-file Markdown reports in English or Vietnamese to LaTeX or PDF, configuring LuaLaTeX, XeLaTeX, or pdfLaTeX templates and PTIT covers, or troubleshooting Pandoc lists, wide tables, identifiers, pre-rendered diagrams, citations, and TeX logs. Do not use for office document conversion (DOCX/XLSX/PPTX), LaTeX posters, journal venue templates, or presentation slides. |
-| 6 | [technical-doc-author](owned/technical-doc-author/SKILL.md) | Use when authoring, restructuring, or auditing software engineering specs and operational documents across 8 archetypes (SRS/PRD, SDD, ADR, RFC, benchmark report, postmortem/RCA, API spec, runbook/SOP). Triggers on 'SRS', 'PRD', 'SDD', 'design doc', 'ADR', 'RFC', 'postmortem', 'RCA', 'API spec', 'runbook', or 'SOP'. Do not use for standalone prose polishing, generic drafting without archetype governance, standalone diagram rendering, feature scaffolding, or application coding. |
+| 1 | [md2latex-ptit](owned/md2latex-ptit/SKILL.md) | Use when converting single-file or multi-file Markdown reports in English or Vietnamese to LaTeX or PDF, configuring LuaLaTeX, XeLaTeX, or pdfLaTeX templates and PTIT covers, or troubleshooting Pandoc lists, wide tables, identifiers, pre-rendered diagrams, citations, and TeX logs. Do not use for office document conversion (DOCX/XLSX/PPTX), LaTeX posters, journal venue templates, or presentation slides. |
+| 2 | [technical-doc-author](owned/technical-doc-author/SKILL.md) | Use when authoring, restructuring, or auditing software engineering specs and operational documents across 8 archetypes (SRS/PRD, SDD, ADR, RFC, benchmark report, postmortem/RCA, API spec, runbook/SOP). Triggers on 'SRS', 'PRD', 'SDD', 'design doc', 'ADR', 'RFC', 'postmortem', 'RCA', 'API spec', 'runbook', or 'SOP'. Do not use for standalone prose polishing, generic drafting without archetype governance, standalone diagram rendering, feature scaffolding, or application coding. |
 
 </details>
 
@@ -64,20 +50,9 @@ Owned skills are grouped alphabetically by domain topic. A listed source is not 
 
 | # | Skill | Description |
 | --- | --- | --- |
-| 7 | [commit-slicer](owned/commit-slicer/SKILL.md) | Use when splitting mixed Git working trees, branches, or diff ranges into minimal single-intent commits, organizing uncommitted changes before committing, or drafting Conventional Commits for multi-concern diffs. Do not use for a single isolated 1-unit change with no unrelated edits, or for running git commit automatically without explicit user confirmation. |
-| 8 | [deep-system-optimizer](owned/deep-system-optimizer/SKILL.md) | Use when converting idle quota or unattended runs into an exhaustive, crash-safe, read-only audit and system optimization package for a codebase, workspace, or knowledge vault. Triggers on 'đốt token', 'burn quota', 'unattended optimization', 'resumable audit', or 'deep audit'. Do not use for live interactive coding, single-file bugfixes, interactive tutoring or quizzing, or workspace configuration syncing alone. |
-| 9 | [tech-mentor](owned/tech-mentor/SKILL.md) | Use when understanding, tracing, or safely operating on a concrete software artifact: function/API dissection, codebase and execution-flow walkthroughs, or CLI/tooling and diagnostic coaching. Triggers on 'how does this function work', 'trace flow', 'explain this project', 'what does this flag mean', 'giải thích hàm này', 'trace luồng', 'cờ lệnh này làm gì', or 'lỗi này do đâu'. Do not use for abstract theory, quizzes, mock exams, full design specs, or debugging without teaching intent. |
-
-</details>
-
-### visualization
-
-<details>
-<summary>Show 1 skill</summary>
-
-| # | Skill | Description |
-| --- | --- | --- |
-| 10 | [interactive-visualizer](owned/interactive-visualizer/SKILL.md) | Use when a user needs an offline interactive HTML/SVG/Canvas visualizer, concept explorer, step-by-step simulator, or pan/zoom system map for architecture, algorithms, protocols, research, or coursework. Triggers on 'trực quan hóa', 'mô phỏng tương tác', 'sơ đồ tương tác', 'interactive visualizer', 'interactive map', 'pan/zoom graph', or 'algorithm stepper'. Do not use for static diagrams, charts, slide decks, raster AI art, text outlines, or product web UIs. |
+| 3 | [commit-slicer](owned/commit-slicer/SKILL.md) | Use when splitting mixed Git working trees, branches, or diff ranges into minimal single-intent commits, organizing uncommitted changes before committing, or drafting Conventional Commits for multi-concern diffs. Do not use for a single isolated 1-unit change with no unrelated edits, or for running git commit automatically without explicit user confirmation. |
+| 4 | [deep-system-optimizer](owned/deep-system-optimizer/SKILL.md) | Use when converting idle quota or unattended runs into an exhaustive, crash-safe, read-only audit and system optimization package for a codebase, workspace, or knowledge vault. Triggers on 'đốt token', 'burn quota', 'unattended optimization', 'resumable audit', or 'deep audit'. Do not use for live interactive coding, single-file bugfixes, interactive tutoring or quizzing, or workspace configuration syncing alone. |
+| 5 | [tech-mentor](owned/tech-mentor/SKILL.md) | Use when understanding, tracing, or safely operating on a concrete software artifact: function/API dissection, codebase and execution-flow walkthroughs, or CLI/tooling and diagnostic coaching. Triggers on 'how does this function work', 'trace flow', 'explain this project', 'what does this flag mean', 'giải thích hàm này', 'trace luồng', 'cờ lệnh này làm gì', or 'lỗi này do đâu'. Do not use for abstract theory, quizzes, mock exams, full design specs, or debugging without teaching intent. |
 
 </details>
 
@@ -88,10 +63,10 @@ Owned skills are grouped alphabetically by domain topic. A listed source is not 
 
 | # | Skill | Description |
 | --- | --- | --- |
-| 11 | [artifact-review](owned/artifact-review/SKILL.md) | Use when performing a structured, read-only review of a brainstorm, execution spec, plan, documentation, rule, skill, or code diff. Supports Round 1 full reviews and scoped re-reviews with fresh-context isolation and strict 4-bucket triage. Do not use for academic manuscript peer review, unattended multi-hour repository audits, or editing target files directly. |
-| 12 | [conversation-export](owned/conversation-export/SKILL.md) | Use when discovering, reading, auditing, exporting, or compressing local conversation transcripts into full-fidelity Markdown/JSON or a reusable handoff package. Triggers on 'read conversation', 'export conversation', 'audit conversations', 'compress session', 'save context', 'hand off', 'đọc hội thoại', 'xuất cuộc trò chuyện', 'tóm tắt để dùng lại', or 'nén hội thoại'. Do not use for simple one-question answers with no history or reuse intent. |
-| 13 | [grounding-source-finder](owned/grounding-source-finder/SKILL.md) | Use when a design choice, business rule, policy, formula, or methodological decision lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Triggers on 'find a source', 'need a reference', 'cơ sở lý thuyết', or 'tìm chuẩn cho quyết định'. Do not use for academic paper lookups, DOIs, preprints, systematic literature reviews, or reading existing local workspace files. |
-| 14 | [skill-router](owned/skill-router/SKILL.md) | Use when selecting the minimal matching skills for a user prompt from the skills actually available in the active workspace. Scans live skill listings, catalogs, and directories dynamically, ranks candidates by intent, sub-phase, and exclusions, resolves conflicts against active workspace rules, announces Route/Load/Skip in one line, and loads 0 - 3 core skills per sub-phase. Do not use to replace active workspace rules or execute work before reading selected skills. |
+| 6 | [artifact-review](owned/artifact-review/SKILL.md) | Use when performing a structured, read-only review of a brainstorm, execution spec, plan, documentation, rule, skill, or code diff. Supports Round 1 full reviews and scoped re-reviews with fresh-context isolation and strict 4-bucket triage. Do not use for academic manuscript peer review, unattended multi-hour repository audits, or editing target files directly. |
+| 7 | [conversation-export](owned/conversation-export/SKILL.md) | Use when discovering, reading, auditing, exporting, or compressing local conversation transcripts into full-fidelity Markdown/JSON or a reusable handoff package. Triggers on 'read conversation', 'export conversation', 'audit conversations', 'compress session', 'save context', 'hand off', 'đọc hội thoại', 'xuất cuộc trò chuyện', 'tóm tắt để dùng lại', or 'nén hội thoại'. Do not use for simple one-question answers with no history or reuse intent. |
+| 8 | [grounding-source-finder](owned/grounding-source-finder/SKILL.md) | Use when a design choice, business rule, policy, formula, or methodological decision lacks coverage in local files and needs external standards, canonical books, or vetted specifications before proceeding. Triggers on 'find a source', 'need a reference', 'cơ sở lý thuyết', or 'tìm chuẩn cho quyết định'. Do not use for academic paper lookups, DOIs, preprints, systematic literature reviews, or reading existing local workspace files. |
+| 9 | [skill-router](owned/skill-router/SKILL.md) | Use when selecting the minimal matching skills for a user prompt from the skills actually available in the active workspace. Scans live skill listings, catalogs, and directories dynamically, ranks candidates by intent, sub-phase, and exclusions, resolves conflicts against active workspace rules, announces Route/Load/Skip in one line, and loads 0 - 3 core skills per sub-phase. Do not use to replace active workspace rules or execute work before reading selected skills. |
 
 </details>
 

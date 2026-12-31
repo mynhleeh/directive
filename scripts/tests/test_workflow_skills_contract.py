@@ -291,7 +291,9 @@ def test_library_runtime_copies_exact_parity(slug: str) -> None:
 
 
 def test_coaching_excludes_formal_project_reviews_but_keeps_submitted_attempts() -> None:
-    text = (SKILLS_OWNED / "guided-coaching" / "SKILL.md").read_text(encoding="utf-8")
+    text = (
+        REPO_ROOT / "workspaces" / "academy" / ".agents" / "skills" / "guided-coaching" / "SKILL.md"
+    ).read_text(encoding="utf-8")
     scope = text.split("## 1. Scope & Activation", 1)[1].split("## 2. Host-Adaptive Contract", 1)[0]
     routes = text.split("## 3. Branch Routing", 1)[1].split("## 4. Zero Mental Math", 1)[0]
     assert "submitted" in scope.lower() and "exercise" in routes.lower()

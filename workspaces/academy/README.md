@@ -25,23 +25,26 @@ Use Academy in two ways:
 | [Review-Fix Convergence](.agents/rules/review-fix-convergence.rule.md) | Enforces 4-bucket finding triage, 3-depth reviewer routing, bounded 3-round convergence (plus explicit unbounded override with safety brakes), and a Loop Receipt on Standard/Material deliverables |
 | [Knowledge Grounding & Source Attribution](.agents/rules/knowledge-grounding-and-citation.rule.md) | Ranks course sources in 4 tiers and resolves slide-versus-textbook conflicts |
 | [Chat Issue Presentation](.agents/rules/chat-issue-presentation.rule.md) | Keeps replies plain, visual-first, and quiet, switching format when unclear |
+| [Learning](.agents/skills/learning/SKILL.md) | Explains concepts and repairs misconceptions across courses |
+| [Interactive Visualizer](.agents/skills/interactive-visualizer/SKILL.md) | Builds offline interactive concept maps, mechanism explorers, and algorithm steppers |
+| [Mastery Loop](.agents/skills/mastery-loop/SKILL.md) | Runs interactive drills, quizzes, and viva sessions |
+| [Guided Coaching](.agents/skills/guided-coaching/SKILL.md) | Coaches exercises and checks learner attempts |
+| [Exam Prep](.agents/skills/exam-prep/SKILL.md) | Prioritizes past-paper topics and builds static mocks, flashcards, and mistake logs |
 
 ## Storage Rules
 
 - Keep personal study files (PDFs, slides, notes, flashcards, mistake logs, and exam drafts) **outside** the git-tracked Directive repository.
-- Do not copy shared skill folders into `.agents/skills/` here.
-- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside Directive too; see [tracker-schema.md](../../skills/owned/mastery-loop/references/tracker-schema.md) for its schema and CLI.
+- The five Academy skills live in `.agents/skills/` and are part of this cross-course starter. Do not duplicate reusable shared skill folders here.
+- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside Directive too; see [tracker-schema.md](.agents/skills/mastery-loop/references/tracker-schema.md) for its schema and CLI.
 
 ## Recommended Shared Skills
 
-Shared skills are listed in the [shared skills catalog](../../skills/INDEX.md) rather than copied into this bundle. The catalog is a locator, not proof that a host loaded a skill.
+Optional reusable skills are listed in the [shared skills catalog](../../skills/INDEX.md) rather than copied into this bundle. The five Academy-specific skills above belong to this workspace; the shared catalog is a locator, not proof that a host loaded any skill.
 
 ### Owned Skill Topics
 
 | Domain | Skills | Used For |
 | --- | --- | --- |
-| Academy | learning, mastery-loop, guided-coaching, exam-prep | Teaching, interactive quizzes or viva, step-by-step coaching, quick reviews, triage, written mocks, and flashcards |
-| Visualization | interactive-visualizer | Offline interactive HTML, SVG, or Canvas diagrams, steppers, and zoomable map views |
 | Documentation (optional) | md2latex-ptit, technical-doc-author | Course reports, LaTeX/PDF conversion, and capstone specs |
 | Workflow (optional) | grounding-source-finder, conversation-export, artifact-review | External standard lookup, session handoff, and formal Type C project artifact review when the host exposes the review skill |
 
@@ -57,7 +60,7 @@ Shared skills are listed in the [shared skills catalog](../../skills/INDEX.md) r
 
 Follow these 4 steps to spin off a workspace for one subject:
 
-1. Copy `workspaces/academy/.agents/` into the independent course workspace; keep its configuration at that original location rather than creating a second copy in Directive.
-2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 5 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy. Remove or avoid any path, link, URL, symlink/junction, import, or name pointing back to Directive or Academy unless explicitly requested.
-3. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
-4. For required skills, either copy only the approved needed subset into the target workspace's native skill store (preserving third-party license and attribution notices) or write an entry document listing them by bare name and role only as host-provided prerequisites; in either case, keep zero pointers back to Directive or Academy inside the target files (including copied skills) unless explicitly requested. When you want Directive to consult that workspace later, supply its location in a Markdown workspace-reference list with your request.
+1. Copy `workspaces/academy/.agents/` into the independent course workspace. This includes the five Academy skills; keep the resulting course configuration at its original location rather than creating a second copy in Directive.
+2. Adapt the mentor, the 5 rules, and the Academy skills to the course's verified syllabus, grading rubric, notation, language, and exam style. Keep general behavior where the course does not specify an override; do not invent course-specific parameters.
+3. Remove Academy skills the course will not use and remove their routes from the course mentor. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
+4. For optional shared skills, copy only the approved needed subset into the course's native skill store (preserving third-party license and attribution notices), or list them by bare name and role as host-provided prerequisites. Keep the course workspace independent: no path, link, URL, symlink/junction, import, or name pointing back to Directive or Academy unless explicitly requested. To have Directive consult that course workspace later, supply its location in a Markdown workspace-reference list with the request.

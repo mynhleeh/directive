@@ -104,7 +104,6 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
 }
 
 DOMAIN_METADATA: Dict[str, str] = {
-    "academy": "Studying, concept explanation, interactive drills, coaching, and exam prep.",
     "engineering": "Coding, git workflows, code comprehension, auditing, and system optimization.",
     "documentation": "Technical specs, report authoring, and document format conversion.",
     "visualization": "Interactive diagrams, steppers, and unified system or concept maps.",
