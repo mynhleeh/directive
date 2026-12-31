@@ -16,23 +16,23 @@ Read this reference when the delivery environment is ambiguous or when choosing 
 
 ### CLI / Terminal
 
-Run the bundled helper script (`python -B <SKILL_DIR>/scripts/export-conversation.py --stdin --out <output-dir> --environment CLI`), or pipe Artifact 2 directly to `<output-dir>/conversation-export-YYYY-MM-DD.md` and print Artifact 1 to stdout.
+Run the bundled CLI directly with `--root <transcript-dir>` for full-fidelity `list`/`search`/`read`/`export`/`audit`, or use `handoff` (`python -B <SKILL_DIR>/scripts/export-conversation.py handoff --stdin --out <output-dir> --environment CLI`) to write Artifact 2 to `<output-dir>/conversation-export-YYYY-MM-DD.md` and print Artifact 1 to stdout.
 
 ### Agent Chat (Web / Desktop)
 
-No filesystem access is guaranteed. Emit both artifacts as labeled fenced blocks (`text` for Artifact 1, `markdown` for Artifact 2) inside the response.
+No filesystem access is guaranteed. Emit requested output as labeled fenced blocks (`text` for Artifact 1, `markdown` for Artifact 2, or `json` for normalized full-fidelity output).
 
 ### IDE / Editor
 
-Write Artifact 2 to `<output-dir>/conversation-export-YYYY-MM-DD.md` using the editor's file-creation tool (creating `<output-dir>` only if confirmed or already present). If file writes are unavailable, emit both fenced blocks.
+Write exported files to `<output-dir>/` using the editor's file-creation tool (creating `<output-dir>` only if confirmed or already present). If file writes are unavailable, emit fenced blocks.
 
 ### Notebook
 
-Render Artifact 1 in a Markdown cell and write Artifact 2 to `<output-dir>/conversation-export-YYYY-MM-DD.md` (with `encoding="utf-8", newline="\n"`).
+Render Artifact 1 in a Markdown cell and write Artifact 2 or full-fidelity exports with `encoding="utf-8", newline="\n"`.
 
 ### API / Programmatic
 
-Return both artifacts inside a JSON payload:
+Use `--format json` on `list`, `search`, `read`, `export`, and `audit` for structured integration, or wrap `handoff` artifacts in:
 
 ```json
 {
@@ -42,11 +42,12 @@ Return both artifacts inside a JSON payload:
     "session_title": "...",
     "date": "YYYY-MM-DD",
     "compression_ratio_pct": 22,
-    "turn_count": 14
+    "turn_count": 14,
+    "redactions": 0
   }
 }
 ```
 
 ### No-Write-Access Fallback
 
-Emit both artifacts as labeled fenced blocks and append a short saving note telling the user to paste Artifact 1 into the next session and save Artifact 2 as `conversation-export-YYYY-MM-DD.md`.
+Emit both handoff artifacts as labeled fenced blocks and append a short saving note telling the user to paste Artifact 1 into the next session and save Artifact 2 as `conversation-export-YYYY-MM-DD.md`.

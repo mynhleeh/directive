@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 from pathlib import Path
 import sys
 
@@ -261,3 +262,153 @@ def test_tilde_fenced_code_block_with_blank_lines_extracted_and_lint_clean() -> 
         report = mod.build_markdown_report(data, turns, "Tilde Test", "2026-12-16", 30)
         assert "| artifact-1 | code | Code block (python) |" in report
         assert lint_bytes(report.encode("utf-8")) == []
+
+
+def test_v2_subcommands_root_filtering_redaction_and_audit(tmp_path: Path, capsys) -> None:
+    mod = _load_module()
+    root = tmp_path / "logs"
+    root.mkdir()
+    (root / "thread-a.jsonl").write_text(
+        "\n".join(
+            [
+                json.dumps({"step_index": 0, "role": "user", "content": "Goal: check token=sk-proj-abcdefghijklmnopqrstuvwxyz123456"}),
+                json.dumps({"step_index": 1, "role": "assistant", "content": "Agreed: keep stdlib only."}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (root / "thread-b.jsonl").write_text('{"step_index": 0, "content": "broken', encoding="utf-8")
+
+    assert mod.main(["list", "--root", str(root), "--format", "json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert len(rows) == 2
+
+    assert mod.main(["search", "stdlib", "--root", str(root), "--format", "json"]) == 0
+    hits = json.loads(capsys.readouterr().out)
+    assert len(hits) == 1 and hits[0]["conversation_id"] == "thread-a"
+
+    assert mod.main(["read", "thread-a", "--root", str(root), "--user-only", "--format", "json"]) == 0
+    rec = json.loads(capsys.readouterr().out)
+    assert rec["step_count"] == 1
+    assert rec["redactions"] == 1
+    assert "abcdefghijklmnopqrstuvwxyz123456" not in json.dumps(rec)
+
+    assert mod.main(["read", "thread-a", "--root", str(root), "--no-redact", "--format", "json"]) == 0
+    raw_rec = json.loads(capsys.readouterr().out)
+    assert raw_rec["redactions"] == 0
+    assert "abcdefghijklmnopqrstuvwxyz123456" in json.dumps(raw_rec)
+
+    out_dir = tmp_path / "exports"
+    assert mod.main(["export", "thread-a", "--root", str(root), "--out", str(out_dir), "--format", "md"]) == 0
+    meta = json.loads(capsys.readouterr().out)
+    md_bytes = Path(meta["output"]).read_bytes()
+    assert b"\r\n" not in md_bytes
+    assert b"abcdefghijklmnopqrstuvwxyz123456" not in md_bytes
+    assert b"[REDACTED]" in md_bytes
+
+    ho_dir = tmp_path / "handoff"
+    assert mod.main(["handoff", "--conversation-id", "thread-a", "--root", str(root), "--out", str(ho_dir)]) == 0
+    ho_out = capsys.readouterr().out
+    assert "[CONTEXT HANDOFF]" in ho_out
+    assert "abcdefghijklmnopqrstuvwxyz123456" not in ho_out
+
+    assert mod.main(["audit", "--root", str(root), "--format", "json"]) == 0
+    audit = json.loads(capsys.readouterr().out)
+    assert audit["total_files"] == 2
+    assert audit["content_complete"] == 1
+    assert audit["real_gaps"] == 1
+    assert audit["malformed_lines"] == 1
+
+
+def test_b1_library_regressions_multiparagraph_warnings_roles_and_legacy_error(
+    tmp_path: Path, capsys
+) -> None:
+    mod = _load_module()
+    root = tmp_path / "logs"
+    root.mkdir()
+    (root / "mixed.jsonl").write_text(
+        "\n".join(
+            [
+                json.dumps({"step_index": 0, "source": "USER_EXPLICIT", "type": "USER_INPUT", "content": "Goal: first.\n\nSecond paragraph."}),
+                json.dumps({"step_index": 1, "source": "MODEL", "type": "GENERIC", "content": "RAW_TOOL_DUMP"}),
+                json.dumps({"step_index": 2, "source": "SYSTEM", "type": "SYSTEM_MESSAGE", "content": "SYS_DUMP"}),
+                json.dumps({"step_index": 3, "source": "MODEL", "type": "PLANNER_RESPONSE", "content": "Agreed: done.\n\nUser: quoted line."}),
+            ]
+        )
+        + "\n{broken_tail",
+        encoding="utf-8",
+    )
+
+    ho_dir = tmp_path / "ho"
+    assert mod.main(["handoff", "--conversation-id", "mixed", "--root", str(root), "--out", str(ho_dir)]) == 0
+    cap = capsys.readouterr()
+    assert "malformed JSONL line" in cap.err
+    assert "Turns processed: 2" in cap.out
+    assert "RAW_TOOL_DUMP" not in cap.out and "SYS_DUMP" not in cap.out
+    ho_md = next(ho_dir.glob("conversation-export-*.md")).read_text(encoding="utf-8")
+    assert "## Notes" in ho_md and "malformed JSONL line" in ho_md
+
+    # Mutually exclusive audit_generic (1 file with valid steps + bad line -> real_gaps=1, content_complete=0)
+    assert mod.main(["audit", "--root", str(root), "--format", "json"]) == 0
+    audit = json.loads(capsys.readouterr().out)
+    assert audit["total_files"] == 1 and audit["content_complete"] == 0 and audit["real_gaps"] == 1
+
+    # Missing legacy --file exits cleanly with code 1
+    assert mod.main(["--file", str(tmp_path / "nope.txt"), "--out", str(tmp_path)]) == 1
+    assert "Error:" in capsys.readouterr().err
+
+
+def test_r2_shared_helper_regressions_in_repo(tmp_path: Path, capsys) -> None:
+    mod = _load_module()
+    scripts_dir = str(SCRIPT_PATH.parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    from adapters.plaintext import _normalize_role, read_generic, read_jsonl_file
+    from redact import redact_text
+
+    # B1-06: standalone token= and idempotent re-redaction
+    r_tok, n_tok = redact_text("token=mysecrettoken999")
+    assert n_tok == 1 and "mysecrettoken999" not in r_tok and "[REDACTED]" in r_tok
+    r_again, n_again = redact_text(r_tok)
+    assert r_again == r_tok and n_again == 0
+
+    # B1-07: word-boundary role matching
+    assert _normalize_role("main", "") == "system"
+    assert _normalize_role("email", "") == "system"
+    assert _normalize_role("detail", "") == "system"
+    assert _normalize_role("ai", "") == "assistant"
+
+    # B1-08: JSON null stays empty string
+    null_path = tmp_path / "nulls.jsonl"
+    null_path.write_text(
+        json.dumps({"step_index": 0, "role": "assistant", "content": None, "thinking": None}) + "\n",
+        encoding="utf-8",
+    )
+    nsteps, _ = read_jsonl_file(null_path)
+    assert nsteps[0].content == "" and nsteps[0].thinking == ""
+
+    # B1-09: path traversal rejected before reading
+    outside = tmp_path / "outside.jsonl"
+    outside.write_text(json.dumps({"step_index": 0, "role": "user", "content": "nope"}) + "\n", encoding="utf-8")
+    root = tmp_path / "logs"
+    root.mkdir()
+    with pytest.raises(FileNotFoundError):
+        read_generic(root, "../outside.jsonl")
+
+    # B1-05: export --format json --max-chars meta truncated matches written file
+    (root / "big.jsonl").write_text(
+        "\n".join(
+            [
+                json.dumps({"step_index": 0, "role": "user", "content": "first message " * 10}),
+                json.dumps({"step_index": 1, "role": "assistant", "content": "second message " * 10}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "ex"
+    assert mod.main(["export", "big", "--root", str(root), "--out", str(out_dir), "--format", "json", "--max-chars", "80"]) == 0
+    meta = json.loads(capsys.readouterr().out)
+    payload = json.loads(Path(meta["output"]).read_text(encoding="utf-8"))
+    assert meta["truncated"] == payload["truncated"] is True

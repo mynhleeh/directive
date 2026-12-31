@@ -1,6 +1,6 @@
 # Compression Format — Extended Reference
 
-Read this reference when you need strict section line budgets, step-by-step compression details, extended examples, or optional audit sections.
+Read this reference when running `handoff` mode and needing strict section line budgets, step-by-step compression details, extended examples, or optional audit sections.
 
 ## 1. Context Prompt Line Budgets
 
@@ -18,7 +18,7 @@ If a capped section exceeds its budget: combine related bullets first; if still 
 ## 2. Compression Algorithm
 
 ```text
-Input: Raw conversation turns (classified in Phase 1)
+Input: Raw conversation turns (or pulled transcript converted to User:/Agent: blocks)
 Output: Compressed Context Prompt <= 30% of raw token count (approx: words * 1.33)
 
 Step 1: Drop FILLER turns entirely.
@@ -95,7 +95,7 @@ Append inside Artifact 2 when compliance or audit traceability is requested:
 | Case | Rule |
 | --- | --- |
 | Non-English conversation | Preserve the original language in both artifacts; do not translate |
-| Sensitive data (passwords, PII, keys) | Replace with `[REDACTED]` in both artifacts; note in `## Summary` |
+| Sensitive data (passwords, PII, keys) | Redacted automatically to `[REDACTED]` by default; note redaction count in `## Summary` |
 | Multiple users | Tag bullets `[User A]` / `[User B]` under `## DECISIONS` |
 | Images | List `image-{N}.png — [description]` under `## ARTIFACTS` |
 | Empty decisions or open items | Write `None.` explicitly; do not omit the section |
