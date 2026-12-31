@@ -57,7 +57,7 @@ Shared skills stay in the [shared skills catalog](../../../instructions/skills/I
 
 Follow these 4 steps to spin off a workspace for one subject:
 
-1. Copy `workspaces/active/academy/.agents/` into your course folder. Create a matching Live-paired mirror under `workspaces/active/<course>/` if you want it tracked here.
+1. Copy `workspaces/active/academy/.agents/` into the independent course workspace; keep its configuration at that original location rather than creating a second copy in Directive.
 2. Edit the mentor file (rename it if helpful, such as cn-mentor) and the 5 rule files in `.agents/rules/` to match the course language, exam style, notation, and guided-versus-direct policy.
 3. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
-4. Write a README listing its recommended skills, and register the workspace in [workspaces/INDEX.md](../../INDEX.md) if mirrored under `workspaces/active/`.
+4. Write an entry document for that workspace listing its recommended skills. When you want Directive to consult it later, supply its location in a Markdown workspace-reference list with your request.

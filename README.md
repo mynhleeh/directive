@@ -30,7 +30,7 @@ Use the indexes to locate a resource, then read its full definition. A catalog e
 
 ### Workspaces
 
-[Workspaces Index](workspaces/INDEX.md) catalogs workspace configurations assembled for a domain or project. A workspace bundle includes a `README.md`, a root `.agents/` tree, and any other configuration trees used by that workspace. Preserve each tree's native structure rather than requiring the same layout for every runtime. Active workspaces use either a Live-paired storage model (mirrored with an external live folder on disk) or a Single-store storage model (maintained as a single canonical directory inside `workspaces/active/`).
+[Workspaces Index](workspaces/INDEX.md) catalogs configurations actually kept in Directive. The cross-course Academy starter is the retained Single-store bundle; domain- and project-specific configurations stay at their original workspaces instead of being mirrored here. When a user supplies a Markdown workspace-reference list with a request, select a relevant source and read its native entry documents and agent configuration there. The list is optional, not a repository registry or an instruction source. Without it, inspect the target workspace and Directive's shared library, then verify external references when needed.
 
 ### Knowledge
 
@@ -48,7 +48,7 @@ Lifecycle directories describe maintenance status or provenance, not the strengt
 
 Categories without state subfolders may store current documents directly in the category directory. Their indexes describe the actual layout.
 
-An active workspace bundle is either a Live-paired stored counterpart of its matching live configuration (keep one stored copy paired with each active configuration tree and compare the pair after approved changes) or a Single-store standalone canonical configuration inside `workspaces/active/` with no external live folder. Archived bundles preserve completed setups. Neither a stored bundle nor a catalog entry proves what a runtime loaded or executed.
+Academy is a Single-store canonical configuration inside `workspaces/active/`, without an external live copy. Workspace-specific sources outside Directive keep their own native layout and authority. Neither a stored bundle nor a reference-list entry proves what a runtime loaded or executed.
 
 ## Source-Trust Tiers
 
@@ -71,7 +71,7 @@ Source trust assesses evidence. Operational authority determines which instructi
 
 ## Maintenance
 
-Update a category's index when adding, changing, or retiring a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here.
+Update a category's index when adding, changing, or retiring a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here. A supplied workspace-reference list is a per-request locator: its `Use when`, `Source`, and `Status` columns help choose a source, but status and access must be checked there. `Source` may be an absolute local path, a relative link resolved against the original list file's directory, or a full URL; ask if the original directory is unknown. Do not copy or activate configuration based on the list alone.
 
 Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a retired third-party dependency rather than moving it into the owned `archive/`. Keep shared skills as references in workspace bundle READMEs instead of duplicating their folders.
 
