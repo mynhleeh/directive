@@ -15,6 +15,7 @@ This catalog lists only self-contained agent-configuration templates stored in D
 | Template | Storage | Tier | Purpose |
 | --- | --- | --- | --- |
 | [academy](academy/README.md) | Self-contained | 5 | Cross-course study template and starter for independent subject-specific course setups. |
+| [markdown-docs](markdown-docs/README.md) | Self-contained | 5 | General Markdown authoring, audit/rewrite, and peer-family synchronization template (`en`/`vi`). |
 
 Stored files declare a template setup, not proven runtime activation.
 
