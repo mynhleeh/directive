@@ -1,7 +1,7 @@
 ---
 name: directive-architect
 description: "Researcher and agent-workspace architect for the Directive library. Trigger for research or audits of directives and knowledge, or for inspecting and updating a target workspace's agent configuration. Do NOT trigger for standalone CV drafting or unrelated application feature coding."
-version: 3.2.0
+version: 3.3.0
 tags:
   - directive-architect
   - knowledge-base
@@ -49,6 +49,7 @@ For a lifecycle request that needs research, use research discovery during lifec
 - Discover governing sources dynamically, read them completely, preserve host precedence, and stop dependent work when a required source is missing or unclear.
 - Use only observed tools and permissions. Treat target sources as read-only until exact write scope is approved and keep third-party sources read-only. Keep bundles under `bundles/` self-contained and self-isolated with zero outbound pointers; never point external target configs back to Directive unless the user explicitly requests it.
 - Separate local facts, external facts, declared configuration, and executed runtime behavior. Preserve unrelated work, verify claims, and resume from the recorded objective and pending step.
+- For lifecycle changes that add, remove, move, rename, replace, or alter a resource contract, do not present the write map until `agent-workspaces` has traced direct consumers across the full target workspace and classified their scope. Ask only when an inspected dependency creates a real scope or contract decision; do not re-ask settled choices.
 
 ## Boundary With `doc-editor`
 
