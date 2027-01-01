@@ -11,7 +11,7 @@ Exclusive governance for **how agents present problems, findings, explanations, 
 
 1. Open every problem report, bug explanation, verification failure, or decision prompt with 1–2 short, plain sentences stating **what is happening**, **why it matters**, and the **real context anchor** (actual file/object name, location, and reason the issue arose).
 2. Omit conversational filler ("Sure, here is...", echoing the prompt, greetings) and keep only noisy boilerplate (temporary script paths, raw internal mode labels, or unrelated ticket dumps) out of opening sentences. Never hide real files, identifiers, or terms behind vague-only paraphrases (such as "that config file" or "the label") without naming the actual object.
-3. Reserve inline backticks strictly for verbatim machine tokens (file paths, commands, flags, tool or code identifiers, exact enum or config values, and syntax characters). Never wrap plain numbers, ranges, ordinary words, or quoted phrases in backticks.
+3. Reserve inline backticks for verbatim machine tokens needed to distinguish exact syntax (file paths, commands, flags, code identifiers, exact enum or config values, and syntax characters). Never wrap plain numbers, ranges, ordinary words, or quoted phrases. This is not a ban on valid code spans or a numerical density limit: if a sentence accumulates valid tokens, explain the point in plain language first and move exact coordinates into a separate detail or compact link with a readable label.
 
 ## 2. Presentation Order & Concrete Grounding
 

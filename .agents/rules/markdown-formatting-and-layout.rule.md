@@ -70,17 +70,18 @@ Governs presentation form, structural density, physical Markdown hygiene, and de
 4. **Code Fences:** Use 3 backticks (never `~~~`) with an explicit language tag (`text` if generic) and 1 blank line before and after.
 5. **Clean Characters:** Write raw `&`, `<`, `>`, and ASCII arrows `->` in prose and tables; prohibit HTML entities (`&amp;`, `&lt;`, `&gt;`, numeric entities) and Unicode arrows outside code spans/fences. Prohibit non-breaking spaces (`U+00A0`), zero-width spaces (`U+200B`), and UTF-8 BOM.
 6. **Inline Code (Backticks):** Reserve single backticks strictly for verbatim machine tokens or syntax:
-   - **Always wrap:** File names, extensions, globs, directory paths, CLI commands and flags, code identifiers (variables, functions, classes, keys, types), exact code/schema/frontmatter enum values, placeholders, regexes, templates, operators, escape literals, and Markdown-breaking characters (`|`, `---`, `#`).
-   - **Never wrap:** Plain numbers, counts, ranges, percentages, or thresholds (write 0, 1–2, <= 9, 100%); ordinary words or prose phrases (use quotes for quoted speech or triggers); strings already inside quotation marks; document titles (use *italics*); or short human-facing IDs, mode/type labels, and UI button names in prose (write ADR 14, draft mode, Type A, **Save**).
+   - **Wrap exact inline tokens:** File names, extensions, globs, directory paths, CLI commands and flags, code identifiers (variables, functions, classes, keys, types), unquoted code/schema/frontmatter enum values, placeholders, regexes, templates, operators, escape literals, and Markdown-breaking characters (`|`, `---`, `#`). Quoted machine literals that require their quotation marks belong in fenced code.
+   - **Never wrap:** Plain numbers, counts, ranges, percentages, or thresholds (write 0, 1–2, <= 9, 100%); ordinary words or prose phrases (use quotes for quoted speech or triggers); prose already inside quotation marks or quoted strings double-wrapped by inline backticks (use a code fence for exact quoted machine literals); document titles (use *italics*); or short human-facing IDs, mode/type labels, and UI button names in prose (write ADR 14, draft mode, Type A, **Save**).
    - **Exception:** Keep backticks on an uppercase label or short token only when referenced as a literal machine value inside a schema, payload, or command contract.
+   - **Readability:** Do not impose a count limit or remove valid code spans from schemas, commands, or exact execution details. When prose accumulates valid machine tokens, explain the consequence first and place exact coordinates in a separate detail. Give file links short readable labels while preserving their exact targets.
 
 ## 5. Mandatory Repository Verification
 
-Run and require exit 0 (0 defects) on every created or edited non-generated Markdown file:
+Run and require exit 0 (0 mechanically detectable defects) on every created or edited non-generated Markdown file; also review ambiguous prose spans in context:
 
-1. `python -B scripts/check_markdown.py <files...>` — runs all Section 3–4 structural, table, fence, character, line-ending, and inline-backtick checks.
+1. `python -B scripts/check_markdown.py <files...>` — enforces deterministic Section 3–4 layout, character, and detectable inline-backtick defects; exit 0 does not certify context-dependent word or literal classifications.
 2. Optional targeted flags on `scripts/check_markdown.py`:
-   - `--report-spans` — print backtick span classifications during audits.
-   - `--check-invariant` — verify formatting-only edit invariance (frontmatter, fenced bodies, and prose wording unchanged).
-   - `--check-parity` — verify heading/list/table structural parity against a baseline.
+   - `--report-spans` — print non-failing candidate spans, including possible valid machine tokens, for contextual review.
+   - `--check-invariant` — check mechanically permitted formatting changes; human review must still confirm prose meaning.
+   - `--check-parity` — compare exact file contents, optionally ignoring frontmatter or line-ending differences.
 3. For generated `skills/INDEX.md` (when skill metadata changes): run `python -B scripts/generate_skill_index.py --write` followed by `python -B scripts/generate_skill_index.py --check`.
