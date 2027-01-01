@@ -147,6 +147,51 @@ class TestLintBytes(unittest.TestCase):
                 line = f"Token `{tok}` here.\n".encode("utf-8")
                 self.assertEqual(cm.lint_bytes(line), [], f"Unexpected failure for `{tok}`")
 
+    def test_backtick_wrapped_link_labels(self):
+        bad_lines = [
+            "See [`guide.md`](guide.md).\n",
+            "[`guide.md`](guide.md).\n",
+            "| H |\n| --- |\n| [`owned`](owned/) |\n",
+            "See [`docs/hooks`](https://example.com/hooks).\n",
+            "See [`foo`](https://example.com/a_(b)).\n",
+            "See [`foo`](https://example.com/a\\\\).\n",
+            'See [`foo`](bar.md "a (b").\n',
+            "See [`foo`](bar.md 'a (b').\n",
+            'See [`foo`](bar.md "a \\" (b").\n',
+            "See [`foo`](<a)b>).\n",
+            'See [`foo`](<a)b> "c (d").\n',
+            "See [[`nested`](a.md)].\n",
+            "Adjacent `x`[`y`](z.md).\n",
+            "Even \\\\[`foo`](bar.md).\n",
+            "Escaped bang \\![`alt`](img.png).\n",
+            "Empty [`x`]().\n",
+        ]
+        for line in bad_lines:
+            with self.subTest(bad=line):
+                self._assert_fails(line.encode("utf-8"), "backtick-wrapped link label")
+        good_lines = [
+            "See [guide.md](guide.md).\n",
+            "Quoted `[text](url)` stays ok.\n",
+            "Double `` [`guide.md`](guide.md) `` example stays ok.\n",
+            "See `code` and [label](url).\n",
+            "Mixed [`RemoteTrigger` input reference](https://example.com).\n",
+            "Mixed [self-paced `/loop`](https://example.com).\n",
+            "Escaped \\[`foo`](bar.md) stays ok.\n",
+            "Image ![`alt`](img.png) stays ok.\n",
+            "Even image \\\\![`alt`](img.png) stays ok.\n",
+            "Incomplete [`foo`](bar stays ok.\n",
+            "Incomplete [`foo`](https://example.com/a_(b).\n",
+            "Incomplete [`foo`](bar\\).\n",
+            "Incomplete [`foo`](bar (note).\n",
+            "Incomplete [`foo`](bar and `)` later.\n",
+            'Incomplete [`foo`](bar.md "a)b\n',
+            "Incomplete [`foo`](<a)b\n",
+            "```markdown\n[`inside`](fence.md)\n```\n",
+        ]
+        for line in good_lines:
+            with self.subTest(good=line):
+                self.assertEqual(cm.lint_bytes(line.encode("utf-8")), [], f"Unexpected failure for {line!r}")
+
 
 class TestReportAdvisorySpans(unittest.TestCase):
     def test_flags_plain_words_phrases_and_caps_only_advisory(self):
@@ -167,6 +212,7 @@ class TestCheckInvariant(unittest.TestCase):
             ("Say `giải thích` now.\n", 'Say "giải thích" now.\n'),
             ("See `Core Charter`.\n", "See *Core Charter*.\n"),
             ("Click `Save`.\n", "Click **Save**.\n"),
+            ("See [`guide.md`](guide.md).\n", "See [guide.md](guide.md).\n"),
             ('Use `"text"` here.\n', 'Use "text" here.\n'),
             ("Use `'text'` here.\n", "Use 'text' here.\n"),
             ('Use `"text"` here.\n', "Use text here.\n"),

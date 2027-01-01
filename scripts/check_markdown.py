@@ -219,10 +219,67 @@ def _check_table(lines: list[str], start: int, end: int, fm_len: int) -> list[st
     return issues
 
 
+def _find_unescaped(line: str, pos: int, target: str) -> int:
+    while pos < len(line):
+        if line[pos] == "\\" and pos + 1 < len(line):
+            pos += 2
+            continue
+        if line[pos] == target:
+            return pos + 1
+        pos += 1
+    return -1
+
+
+def _skip_dest_or_code(line: str, pos: int) -> int:
+    ch = line[pos]
+    if ch == "\\":
+        return min(pos + 2, len(line))
+    if ch == "`":
+        end = pos
+        while end < len(line) and line[end] == "`":
+            end += 1
+        close = _find_closing_ticks(line, end, end - pos)
+        return close + (end - pos) if close != -1 else end
+    if ch in ('"', "'") and pos > 0 and line[pos - 1] == " ":
+        return _find_unescaped(line, pos + 1, ch)
+    return pos + 1
+
+
+def _has_closing_link_paren(line: str, pos: int) -> bool:
+    while pos < len(line) and line[pos] == " ":
+        pos += 1
+    if pos < len(line) and line[pos] == "<":
+        pos = _find_unescaped(line, pos + 1, ">")
+        if pos == -1:
+            return False
+    depth = 1
+    while 0 <= pos < len(line):
+        ch = line[pos]
+        if ch in ("\\", "`", '"', "'"):
+            pos = _skip_dest_or_code(line, pos)
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return True
+        pos += 1
+    return False
+
+
+def _is_backtick_link_label(line: str, start: int, end: int) -> bool:
+    if start < 1 or line[start - 1] != "[" or _is_escaped(line, start - 1):
+        return False
+    if start >= 2 and line[start - 2] == "!" and not _is_escaped(line, start - 2):
+        return False
+    return line[end : end + 2] == "](" and _has_closing_link_paren(line, end + 2)
+
+
 def _check_inline_and_chars(line: str, lno: int, is_table: bool) -> list[str]:
     issues: list[str] = []
     spans = scan_inline_spans(line)
-    for _, _, count, content in spans:
+    for start, end, count, content in spans:
         if not content.strip():
             issues.append(f"L{lno}: empty inline backtick span")
         elif count != 1:
@@ -231,6 +288,8 @@ def _check_inline_and_chars(line: str, lno: int, is_table: bool) -> list[str]:
             issues.append(f"L{lno}: plain number wrapped in backticks (`{content}`)")
         elif DOUBLE_QUOTE_RE.fullmatch(content):
             issues.append(f"L{lno}: double-wrapped quoted string in backticks")
+        elif _is_backtick_link_label(line, start, end):
+            issues.append(f"L{lno}: backtick-wrapped link label (`{content}`)")
     stripped = _strip_inline(line, spans)
     if ENTITY_RE.search(stripped):
         issues.append(f"L{lno}: HTML entity outside code")
