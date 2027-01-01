@@ -8,6 +8,7 @@ with zero back-links), internal skill link integrity, and runtime opencode.jsonc
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import re
 from typing import Dict, Iterable, List, Optional, Set, Tuple
@@ -805,8 +806,26 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
     ]
     md_inline_link_re = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)]+)\)")
     md_ref_def_re = re.compile(r"^\s*\[[^\]]+\]:\s*(<[^>]+>|\S+)")
-    rel_parent_re = re.compile(r"(?:\.\./)+[A-Za-z0-9_./*-]*")
-    text_suffixes = {".md", ".py", ".json", ".jsonc", ".toml", ".yaml", ".yml"}
+    rel_parent_re = re.compile(
+        r"(?<![A-Za-z0-9_./\\])(?:(?!\.{3,})[A-Za-z0-9_.-]+(?:/|\\\\|\\))*\.\.(?:/|\\\\|\\)(?:[A-Za-z0-9_.*-]+(?:/|\\\\|\\)?)*"
+    )
+    url_scheme_re = re.compile(r"""https?://[^\s"'`()[\]{},;<>]+$""", re.IGNORECASE)
+    text_suffixes = {
+        ".md",
+        ".py",
+        ".json",
+        ".jsonc",
+        ".toml",
+        ".yaml",
+        ".yml",
+        ".sh",
+        ".ps1",
+        ".txt",
+        ".html",
+        ".js",
+        ".css",
+    }
+    is_junction = getattr(os.path, "isjunction", lambda _p: False)
 
     def _clean_md_target(raw: str) -> Optional[str]:
         val = raw.strip()
@@ -821,33 +840,67 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
         return val
 
     def _check_rel_escape(rel_file: str, lineno: int, path_parent: Path, raw_target: str, seen: Set[str]) -> None:
-        if raw_target.startswith(("http://", "https://", "file://")):
+        raw_clean = raw_target.rstrip(".") if raw_target.endswith(".") and not raw_target.endswith("..") else raw_target
+        normalized = raw_clean.replace("\\\\", "/").replace("\\", "/")
+        if normalized.startswith(("http://", "https://", "file://")):
             return
-        if "<" in raw_target or ">" in raw_target or "{" in raw_target or "}" in raw_target:
+        if "<" in normalized or ">" in normalized or "{" in normalized or "}" in normalized:
             return
-        target_str = raw_target.rstrip("/")
+        target_str = normalized.rstrip("/")
         if not target_str:
             return
         resolved = (path_parent / target_str).resolve()
         if not resolved.is_relative_to(root_resolved):
-            msg = f"{rel_file}:L{lineno}: link escapes template root '{raw_target}'"
-            if msg not in seen:
-                seen.add(msg)
-                hits.append(msg)
+            key = f"{rel_file}:L{lineno}:{target_str}"
+            if key not in seen:
+                seen.add(key)
+                hits.append(f"{rel_file}:L{lineno}: link escapes template root '{raw_clean}'")
 
-    for path in sorted(template_root.rglob("*")):
-        if not path.is_file() or "__pycache__" in path.parts:
+    def _is_inside_http_url(line: str, match_start: int) -> bool:
+        prefix = line[:match_start]
+        return bool(url_scheme_re.search(prefix))
+
+    def _check_link_entry(entry_path: Path) -> None:
+        if not (os.path.islink(entry_path) or is_junction(entry_path)):
+            return
+        rel_entry = entry_path.relative_to(template_root).as_posix()
+        try:
+            target_resolved = entry_path.resolve(strict=False)
+        except OSError as exc:
+            hits.append(f"{rel_entry}: unresolvable symlink/junction ({exc})")
+            return
+        if not target_resolved.is_relative_to(root_resolved):
+            hits.append(f"{rel_entry}: symlink/junction escapes template root '{target_resolved}'")
+
+    for dirpath, dirnames, filenames in os.walk(template_root, followlinks=False):
+        dp = Path(dirpath)
+        if "__pycache__" in dp.parts:
+            dirnames[:] = []
             continue
-        if path.suffix.lower() not in text_suffixes:
-            continue
-        text = path.read_text(encoding="utf-8")
-        rel = path.relative_to(template_root).as_posix()
-        is_md = path.suffix.lower() == ".md"
-        seen: Set[str] = set()
-        line_iter = _iter_fenced_status(text.splitlines(), 1) if is_md else ((i, l, False) for i, l in enumerate(text.splitlines(), 1))
-        for lineno, line, in_fence in line_iter:
-            if is_md:
-                if not in_fence:
+        dirnames[:] = sorted(d for d in dirnames if d != "__pycache__")
+        for dname in list(dirnames):
+            entry = dp / dname
+            if os.path.islink(entry) or is_junction(entry):
+                _check_link_entry(entry)
+                dirnames.remove(dname)
+        for fname in sorted(filenames):
+            path = dp / fname
+            if os.path.islink(path) or is_junction(path):
+                _check_link_entry(path)
+                continue
+            if path.suffix.lower() not in text_suffixes:
+                continue
+            text = path.read_text(encoding="utf-8")
+            rel = path.relative_to(template_root).as_posix()
+            is_md = path.suffix.lower() == ".md"
+            seen: Set[str] = set()
+            line_iter = (
+                _iter_fenced_status(text.splitlines(), 1)
+                if is_md
+                else ((i, l, False) for i, l in enumerate(text.splitlines(), 1))
+            )
+            for lineno, line, in_fence in line_iter:
+                if is_md and not in_fence:
                     stripped_code = _strip_inline_code(line)
                     for m in md_inline_link_re.finditer(stripped_code):
                         cand = _clean_md_target(m.group(1))
@@ -858,20 +911,22 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
                         cand = _clean_md_target(m_ref.group(1))
                         if cand:
                             _check_rel_escape(rel, lineno, path.parent, cand, seen)
-                # Catch escaping relative parent paths in prose, inline code, and fences
+                # Catch escaping relative parent paths across all scanned text files
                 for m_rel in rel_parent_re.finditer(line):
+                    if _is_inside_http_url(line, m_rel.start()):
+                        continue
                     _check_rel_escape(rel, lineno, path.parent, m_rel.group(0), seen)
-            for m_uri in FILE_URI_RE.finditer(line):
-                uri = m_uri.group(0).rstrip(",;:")
-                if uri.endswith(".") and not uri.endswith(".."):
-                    uri = uri.rstrip(".")
-                rest = uri[len("file://") :]
-                if not rest or rest in ("/", "/..."):
-                    continue
-                hits.append(f"{rel}:L{lineno}: external file URI '{uri}'")
-            for label, pat in forbidden_patterns:
-                if pat.search(line):
-                    hits.append(f"{rel}:L{lineno}: {label}")
+                for m_uri in FILE_URI_RE.finditer(line):
+                    uri = m_uri.group(0).rstrip(",;:")
+                    if uri.endswith(".") and not uri.endswith(".."):
+                        uri = uri.rstrip(".")
+                    rest = uri[len("file://") :]
+                    if not rest or rest in ("/", "/..."):
+                        continue
+                    hits.append(f"{rel}:L{lineno}: external file URI '{uri}'")
+                for label, pat in forbidden_patterns:
+                    if pat.search(line):
+                        hits.append(f"{rel}:L{lineno}: {label}")
     return hits
 
 
@@ -885,7 +940,9 @@ def test_templates_are_self_isolated() -> None:
         assert hits == [], f"{tpl.relative_to(REPO_ROOT)}:\n" + "\n".join(hits)
 
 
-def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(tmp_path: Path) -> None:
+def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     tpl = tmp_path / "sample"
     nested = tpl / ".agents" / "agents" / "a"
     nested.mkdir(parents=True)
@@ -893,7 +950,12 @@ def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(t
     (tpl / ".agents" / "rules" / "local.rule.md").write_text("# Local\n", encoding="utf-8")
     (tpl / "docs").mkdir(parents=True)
     (tpl / "docs" / "ok.md").write_text(
-        "Follow the control directive inside this file and check docs/skills/owned/ notes.\n",
+        "Follow the control directive inside this file and check docs/skills/owned/ notes.\n"
+        "Ellipsis .../foo and URLs https://example.com/a/../b and HTTPS://example.com/a/../b stay allowed.\n",
+        encoding="utf-8",
+    )
+    (tpl / "README.md").write_text(
+        "Safe leading segments: docs/../README.md and [ok](docs/../README.md) stay inside.\n",
         encoding="utf-8",
     )
     (nested / "agent.md").write_text(
@@ -912,12 +974,42 @@ def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(t
         "Phrase: do not point back to directive or repos/directive.\n",
         encoding="utf-8",
     )
+    (tpl / "lead.md").write_text(
+        "Escape [b](docs/../../outside.md) and .agents/rules/../../../outside2.md.\n",
+        encoding="utf-8",
+    )
+    (tpl / "config.json").write_text(
+        '{"url":"https://example.com","ref":"../../outside.json","win":"..\\\\outside-win.json"}\n',
+        encoding="utf-8",
+    )
+    (tpl / "run.sh").write_text("cat ../outside.sh\nexport PATH=/usr/bin:../outside/bin\n", encoding="utf-8")
+    (tpl / "run.ps1").write_text("Get-Content ..\\outside.ps1\n", encoding="utf-8")
+    (tpl / "note.txt").write_text("See ../outside.txt\nkey:sub/../../outside-colon.txt\n", encoding="utf-8")
+    (tpl / "page.html").write_text(
+        '<a href="https://example.com"></a><script src="../outside.js"></script>\n',
+        encoding="utf-8",
+    )
+    (tpl / "app.js").write_text("import x from '../outside.mjs';\n", encoding="utf-8")
+    (tpl / "style.css").write_text("body { background: url(../outside.png); }\n", encoding="utf-8")
     hits = find_template_isolation_violations(tpl)
     assert any("escapes template root '../../../../../skills/INDEX.md'" in h for h in hits)
     assert any("escapes template root '../../../../../rules/foo.rule.md'" in h for h in hits)
     assert any("escapes template root '../../../../../other/README.md'" in h for h in hits)
     assert any("escapes template root '../../../../other dir/x.md'" in h for h in hits)
     assert any("escapes template root '../../../../other dir/y.md'" in h for h in hits)
+    lead_hits = [h for h in hits if h.startswith("lead.md:L1:") and "docs/../../outside.md" in h]
+    assert len(lead_hits) == 1, f"Expected exactly 1 hit for docs/../../outside.md, got {lead_hits}"
+    assert any("lead.md:L1: link escapes template root '.agents/rules/../../../outside2.md'" in h for h in hits)
+    assert any("config.json:L1: link escapes template root '../../outside.json'" in h for h in hits)
+    assert any("config.json:L1: link escapes template root '..\\\\outside-win.json'" in h for h in hits)
+    assert any("run.sh:L1: link escapes template root '../outside.sh'" in h for h in hits)
+    assert any("run.sh:L2: link escapes template root '../outside/bin'" in h for h in hits)
+    assert any("run.ps1:L1: link escapes template root '..\\outside.ps1'" in h for h in hits)
+    assert any("note.txt:L1: link escapes template root '../outside.txt'" in h for h in hits)
+    assert any("note.txt:L2: link escapes template root 'sub/../../outside-colon.txt'" in h for h in hits)
+    assert any("page.html:L1: link escapes template root '../outside.js'" in h for h in hits)
+    assert any("app.js:L1: link escapes template root '../outside.mjs'" in h for h in hits)
+    assert any("style.css:L1: link escapes template root '../outside.png'" in h for h in hits)
     assert any("external file URI" in h for h in hits)
     assert any("Directive repo name" in h for h in hits)
     assert any("lowercase directive repo reference" in h for h in hits)
@@ -931,6 +1023,47 @@ def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(t
         single.mkdir()
         (single / "t.md").write_text(f"Read {token} now.\n", encoding="utf-8")
         assert any("library root path" in h for h in find_template_isolation_violations(single))
+
+    outside_dir = tmp_path / "external_target"
+    outside_dir.mkdir()
+    outside_file = outside_dir / "leak.md"
+    outside_file.write_text("# Directive leak\n", encoding="utf-8")
+    link_tpl = tmp_path / "link_tpl"
+    link_tpl.mkdir()
+    ext_link_dir = link_tpl / "ext_dir"
+    ext_link_dir.mkdir()
+    (ext_link_dir / "nested.md").write_text("# Directive nested child\n", encoding="utf-8")
+    ext_link_file = link_tpl / "ext_file.bin"
+    ext_link_file.write_text("binary", encoding="utf-8")
+    ext_junc_dir = link_tpl / "ext_junc"
+    ext_junc_dir.mkdir()
+    (ext_junc_dir / "nested.md").write_text("# Directive junction child\n", encoding="utf-8")
+    monkeypatch.setattr(
+        os.path,
+        "islink",
+        lambda p: Path(p) in (ext_link_dir, ext_link_file),
+    )
+    monkeypatch.setattr(
+        os.path,
+        "isjunction",
+        lambda p: Path(p) == ext_junc_dir,
+        raising=False,
+    )
+    orig_resolve = Path.resolve
+
+    def _fake_resolve(self: Path, strict: bool = False) -> Path:
+        if self in (ext_link_dir, ext_junc_dir):
+            return outside_dir
+        if self == ext_link_file:
+            return outside_file
+        return orig_resolve(self, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", _fake_resolve)
+    link_hits = find_template_isolation_violations(link_tpl)
+    assert any(h.startswith("ext_dir: symlink/junction escapes template root") for h in link_hits)
+    assert any(h.startswith("ext_file.bin: symlink/junction escapes template root") for h in link_hits)
+    assert any(h.startswith("ext_junc: symlink/junction escapes template root") for h in link_hits)
+    assert not any("ext_dir/nested.md" in h or "ext_junc/nested.md" in h for h in link_hits)
 
 
 def test_runtime_opencode_rules_wiring() -> None:

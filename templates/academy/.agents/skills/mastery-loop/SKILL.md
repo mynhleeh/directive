@@ -24,7 +24,7 @@ tags:
 
 # Mastery Loop
 
-Steerable, zero-drop adaptive questioning loop driven through the host interactive question tool (for example, `ask_question`), with a mandatory plain-Markdown fallback when no interactive tool is available.
+Steerable, zero-drop adaptive questioning loop driven through the host interactive question tool, with a mandatory plain-Markdown fallback when no interactive tool is available.
 
 ## 1. When to Activate
 

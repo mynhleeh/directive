@@ -22,7 +22,7 @@ Directive organizes standalone reusable AI instructions, workspace configuration
 | [Guides](guides/) | [Guides Index](guides/INDEX.md) | Vendor documentation indexes, tool references, and practitioner guides with sources, update dates, intended uses, and individual source-trust tiers. |
 
 - When a user supplies a Markdown workspace-reference list with a request, treat it as an optional per-request locator (not a repository registry or instruction source) and read the selected source's native entry documents and configuration there; otherwise inspect the target workspace and Directive's shared library, then verify external references when needed.
-- Workspace-specific sources outside Directive keep their own native layout and authority. A catalog entry, stored bundle, or reference-list entry does not establish what a runtime loaded or executed; read the full definition and verify claims against the relevant source.
+- Workspace-specific sources outside Directive keep their own native layout and authority. A catalog entry, stored template, or reference-list entry does not establish what a runtime loaded or executed; read the full definition and verify claims against the relevant source.
 
 ## Source-Trust Tiers
 

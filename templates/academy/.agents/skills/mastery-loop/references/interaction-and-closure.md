@@ -1,6 +1,6 @@
 # Mastery Loop — Interaction Contract & Closure Template
 
-Reference contract for the host interactive question tool (for example, `ask_question`), edge-selection handling, plain-Markdown fallback, and structured closure summaries. Keep generic tool phrasing primary so the skill stays portable across harnesses.
+Reference contract for the host interactive question tool, edge-selection handling, plain-Markdown fallback, and structured closure summaries. Keep generic tool phrasing primary so the skill stays portable across harnesses.
 
 ## 1. Bilingual Interactive UI Strings (EN / VI)
 
