@@ -1,8 +1,8 @@
 """Permanent governance checks for the Directive instruction library and runtime wiring.
 
-Enforces two-tier isolation (0 cross-references, generalization, no unintended
-hardcoded paths/URLs inside rules/ and skills/owned/), internal skill link integrity,
-and runtime opencode.jsonc wiring.
+Enforces three-tier isolation (0 cross-references, generalization, no unintended
+hardcoded paths/URLs inside rules/ and skills/owned/; self-isolated templates/
+with zero back-links), internal skill link integrity, and runtime opencode.jsonc wiring.
 """
 
 from __future__ import annotations
@@ -768,7 +768,7 @@ def test_owned_resource_discovery_covers_expected_families() -> None:
 
 
 def test_academy_skills_are_local_to_course_starter() -> None:
-    academy_skills = REPO_ROOT / "workspaces" / "academy" / ".agents" / "skills"
+    academy_skills = REPO_ROOT / "templates" / "academy" / ".agents" / "skills"
     expected = {"exam-prep", "guided-coaching", "interactive-visualizer", "learning", "mastery-loop"}
     discovered = {path.parent.name for path in academy_skills.glob("*/SKILL.md")}
     assert discovered == expected
@@ -783,6 +783,154 @@ def test_academy_skills_are_local_to_course_starter() -> None:
     assert (tracker / "scripts" / "mastery_tracker.py").is_file()
     assert (tracker / "tests" / "test_mastery_tracker.py").is_file()
     assert (tracker / "references" / "tracker-schema.md").is_file()
+
+
+def find_template_isolation_violations(template_root: Path) -> List[str]:
+    """Check that a template under templates/<name>/ never points outside itself."""
+    hits: List[str] = []
+    root_resolved = template_root.resolve()
+    forbidden_patterns: List[Tuple[str, re.Pattern[str]]] = [
+        ("Directive repo name", re.compile(r"\bDirective\b")),
+        (
+            "lowercase directive repo reference",
+            re.compile(
+                r"\b(?:back|pointer|link|points?)\s+to\s+directive\b|\b(?:from|see)\s+directive\b|(?<![A-Za-z0-9_.-])repos/directive\b",
+                re.IGNORECASE,
+            ),
+        ),
+        ("directive-architect reference", re.compile(r"\bdirective-architect\b", re.IGNORECASE)),
+        ("library index path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules|skills|templates|guides)/INDEX\.md")),
+        ("legacy workspaces path", re.compile(r"(?<![A-Za-z0-9_.-])workspaces/")),
+        ("library root path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules/|skills/(?:owned|external)/)")),
+    ]
+    md_inline_link_re = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)]+)\)")
+    md_ref_def_re = re.compile(r"^\s*\[[^\]]+\]:\s*(<[^>]+>|\S+)")
+    rel_parent_re = re.compile(r"(?:\.\./)+[A-Za-z0-9_./*-]*")
+    text_suffixes = {".md", ".py", ".json", ".jsonc", ".toml", ".yaml", ".yml"}
+
+    def _clean_md_target(raw: str) -> Optional[str]:
+        val = raw.strip()
+        if val.startswith("<") and val.endswith(">"):
+            val = val[1:-1].strip()
+        else:
+            # Drop optional Markdown link title: path "title" or path 'title'
+            val = re.sub(r'\s+(?:"[^"]*"|\'[^\']*\')\s*$', "", val).strip()
+        val = val.split("#", 1)[0].strip()
+        if not val or val.startswith(("mailto:", "#")):
+            return None
+        return val
+
+    def _check_rel_escape(rel_file: str, lineno: int, path_parent: Path, raw_target: str, seen: Set[str]) -> None:
+        if raw_target.startswith(("http://", "https://", "file://")):
+            return
+        if "<" in raw_target or ">" in raw_target or "{" in raw_target or "}" in raw_target:
+            return
+        target_str = raw_target.rstrip("/")
+        if not target_str:
+            return
+        resolved = (path_parent / target_str).resolve()
+        if not resolved.is_relative_to(root_resolved):
+            msg = f"{rel_file}:L{lineno}: link escapes template root '{raw_target}'"
+            if msg not in seen:
+                seen.add(msg)
+                hits.append(msg)
+
+    for path in sorted(template_root.rglob("*")):
+        if not path.is_file() or "__pycache__" in path.parts:
+            continue
+        if path.suffix.lower() not in text_suffixes:
+            continue
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(template_root).as_posix()
+        is_md = path.suffix.lower() == ".md"
+        seen: Set[str] = set()
+        line_iter = _iter_fenced_status(text.splitlines(), 1) if is_md else ((i, l, False) for i, l in enumerate(text.splitlines(), 1))
+        for lineno, line, in_fence in line_iter:
+            if is_md:
+                if not in_fence:
+                    stripped_code = _strip_inline_code(line)
+                    for m in md_inline_link_re.finditer(stripped_code):
+                        cand = _clean_md_target(m.group(1))
+                        if cand:
+                            _check_rel_escape(rel, lineno, path.parent, cand, seen)
+                    m_ref = md_ref_def_re.match(stripped_code)
+                    if m_ref:
+                        cand = _clean_md_target(m_ref.group(1))
+                        if cand:
+                            _check_rel_escape(rel, lineno, path.parent, cand, seen)
+                # Catch escaping relative parent paths in prose, inline code, and fences
+                for m_rel in rel_parent_re.finditer(line):
+                    _check_rel_escape(rel, lineno, path.parent, m_rel.group(0), seen)
+            for m_uri in FILE_URI_RE.finditer(line):
+                uri = m_uri.group(0).rstrip(",;:")
+                if uri.endswith(".") and not uri.endswith(".."):
+                    uri = uri.rstrip(".")
+                rest = uri[len("file://") :]
+                if not rest or rest in ("/", "/..."):
+                    continue
+                hits.append(f"{rel}:L{lineno}: external file URI '{uri}'")
+            for label, pat in forbidden_patterns:
+                if pat.search(line):
+                    hits.append(f"{rel}:L{lineno}: {label}")
+    return hits
+
+
+def test_templates_are_self_isolated() -> None:
+    templates_dir = REPO_ROOT / "templates"
+    template_dirs = sorted(p for p in templates_dir.iterdir() if p.is_dir())
+    assert template_dirs, "Expected at least one template directory under templates/"
+    assert (templates_dir / "academy").is_dir()
+    for tpl in template_dirs:
+        hits = find_template_isolation_violations(tpl)
+        assert hits == [], f"{tpl.relative_to(REPO_ROOT)}:\n" + "\n".join(hits)
+
+
+def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(tmp_path: Path) -> None:
+    tpl = tmp_path / "sample"
+    nested = tpl / ".agents" / "agents" / "a"
+    nested.mkdir(parents=True)
+    (tpl / ".agents" / "rules").mkdir(parents=True)
+    (tpl / ".agents" / "rules" / "local.rule.md").write_text("# Local\n", encoding="utf-8")
+    (tpl / "docs").mkdir(parents=True)
+    (tpl / "docs" / "ok.md").write_text(
+        "Follow the control directive inside this file and check docs/skills/owned/ notes.\n",
+        encoding="utf-8",
+    )
+    (nested / "agent.md").write_text(
+        "See [local](../../rules/local.rule.md) inside this template.\n",
+        encoding="utf-8",
+    )
+    assert find_template_isolation_violations(tpl) == []
+
+    (nested / "bad.md").write_text(
+        "See [idx](../../../../../skills/INDEX.md) and Directive rules/ or directive-architect.\n"
+        "Also check workspaces/old/, templates/INDEX.md, skills/owned/, and skills/external/.\n"
+        "Backticked `../../../../../rules/foo.rule.md` and [ref][r1].\n"
+        "[r1]: ../../../../../other/README.md\n"
+        "Spaces [s](../../../../other dir/x.md) and angle [a](<../../../../other dir/y.md>).\n"
+        "URI [u](file:///C:/Personal%20Files/repos/directive/README.md).\n"
+        "Phrase: do not point back to directive or repos/directive.\n",
+        encoding="utf-8",
+    )
+    hits = find_template_isolation_violations(tpl)
+    assert any("escapes template root '../../../../../skills/INDEX.md'" in h for h in hits)
+    assert any("escapes template root '../../../../../rules/foo.rule.md'" in h for h in hits)
+    assert any("escapes template root '../../../../../other/README.md'" in h for h in hits)
+    assert any("escapes template root '../../../../other dir/x.md'" in h for h in hits)
+    assert any("escapes template root '../../../../other dir/y.md'" in h for h in hits)
+    assert any("external file URI" in h for h in hits)
+    assert any("Directive repo name" in h for h in hits)
+    assert any("lowercase directive repo reference" in h for h in hits)
+    assert any("library index path" in h for h in hits)
+    assert any("directive-architect reference" in h for h in hits)
+    assert any("legacy workspaces path" in h for h in hits)
+    assert any("library root path" in h for h in hits)
+
+    for token in ("skills/owned/", "skills/external/"):
+        single = tmp_path / f"single_{token.strip('/').replace('/', '_')}"
+        single.mkdir()
+        (single / "t.md").write_text(f"Read {token} now.\n", encoding="utf-8")
+        assert any("library root path" in h for h in find_template_isolation_violations(single))
 
 
 def test_runtime_opencode_rules_wiring() -> None:

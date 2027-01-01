@@ -1,19 +1,19 @@
 ---
-name: academy-workspace
-description: "Single-store starter workspace configuration for general academic study, exam preparation, and course-specific workspace creation."
-tags: [workspace, academy, study, mentor, single-store]
+name: academy-template
+description: "Self-contained starter template for general academic study, exam preparation, and course-specific setup."
+tags: [template, academy, study, mentor, self-contained]
 ---
 
-# Academy Workspace
+# Academy Template
 
-General study workspace and starter template inside Directive. This is a Single-store bundle, so it lives directly in this repository with no external live mirror. These files describe the declared setup; they do not prove that a host tool has loaded them.
+Self-contained study template bundling a mentor agent, study rules, and five study skills. Copy it directly into a standalone course folder or compose it into an existing project without linking back to its source location. These files describe the declared setup; they do not prove that a host tool has loaded them.
 
 ## Purpose
 
 Use Academy in two ways:
 
 - Run everyday study sessions across Type A (theory), Type B (math, algorithms, and sample repos), and Type C (active projects or capstones).
-- Copy it to start an independent workspace for one course, such as Operating Systems or Computer Networks, with no link, path, symlink/junction, or runtime dependency back to Directive or Academy unless explicitly requested.
+- Copy it to start an independent folder for one course, such as Operating Systems or Computer Networks, with no link, path, symlink/junction, or runtime dependency back to this template source.
 
 ## Included Files
 
@@ -45,15 +45,15 @@ Use Academy in two ways:
 
 ## Storage Rules
 
-- Keep personal study files (PDFs, slides, notes, flashcards, mistake logs, and exam drafts) **outside** the git-tracked Directive repository.
-- The five Academy skills live in `.agents/skills/` and are part of this cross-course starter. Do not duplicate reusable shared skill folders here.
-- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside Directive too; see [tracker-schema.md](.agents/skills/mastery-loop/references/tracker-schema.md) for its schema and CLI.
+- Keep personal study files (PDFs, slides, notes, flashcards, mistake logs, and exam drafts) **outside** the shared template directory.
+- The five Academy skills live in `.agents/skills/` as part of this self-contained template.
+- The optional mastery-loop quiz tracker starts off (optional for Type A or Type B; keep off for Type C). If enabled, save its JSON state file outside the shared template directory too; see [tracker-schema.md](.agents/skills/mastery-loop/references/tracker-schema.md) for its schema and CLI.
 
-## Recommended Shared Skills
+## Optional Complementary Skills
 
-Optional reusable skills are listed in the [shared skills catalog](../../skills/INDEX.md) rather than copied into this bundle. The five Academy-specific skills above belong to this workspace; the shared catalog is a locator, not proof that a host loaded any skill.
+Optional skills below are listed by bare name and role as host-provided prerequisites rather than copied into this template. Listing a name does not prove a host loaded or installed it.
 
-### Owned Skill Topics
+### Documentation & Workflow
 
 | Domain | Skills | Used For |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Optional reusable skills are listed in the [shared skills catalog](../../skills/
 
 Follow these 4 steps to spin off a workspace for one subject:
 
-1. Copy `workspaces/academy/.agents/` into the independent course workspace. This includes the five Academy skills; keep the resulting course configuration at its original location rather than creating a second copy in Directive.
+1. Copy `.agents/` from this template into the independent course folder. This includes the mentor agent, the 5 rules, and the five Academy skills; when adding to a folder that already has agent configuration, compare overlapping agents, rules, and skills and agree with the user on what to merge, split, rename, keep, add, or drop before writing.
 2. Adapt the mentor, the 5 rules, and the Academy skills to the course's verified syllabus, grading rubric, notation, language, and exam style. Keep general behavior where the course does not specify an override; do not invent course-specific parameters.
 3. Remove Academy skills the course will not use and remove their routes from the course mentor. Add a syllabus map, helper script, and tests only if the course needs chapter mappings or repeatable calculations.
-4. For optional shared skills, copy only the approved needed subset into the course's native skill store (preserving third-party license and attribution notices), or list them by bare name and role as host-provided prerequisites. Keep the course workspace independent: no path, link, URL, symlink/junction, import, or name pointing back to Directive or Academy unless explicitly requested. To have Directive consult that course workspace later, supply its location in a Markdown workspace-reference list with the request.
+4. For optional complementary skills, copy only the approved needed subset into the target's native skill store (preserving third-party license and attribution notices), or leave them listed by bare name and role as host-provided prerequisites. Keep the resulting folder independent: no path, link, URL, symlink/junction, import, or name pointing back to its template source.

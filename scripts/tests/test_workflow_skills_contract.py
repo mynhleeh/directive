@@ -202,8 +202,8 @@ def test_migrated_review_skill_has_no_old_route_or_duplicate() -> None:
     for store in (SKILLS_OWNED, REPO_ROOT / ".agents" / "skills"):
         assert not (store / "artifact-review").exists()
     for path in (
-        REPO_ROOT / "workspaces" / "academy" / ".agents" / "agents" / "mentor" / "agent.md",
-        REPO_ROOT / "workspaces" / "academy" / "README.md",
+        REPO_ROOT / "templates" / "academy" / ".agents" / "agents" / "mentor" / "agent.md",
+        REPO_ROOT / "templates" / "academy" / "README.md",
         INDEX_PATH,
     ):
         assert "artifact-review" not in path.read_text(encoding="utf-8")
@@ -364,7 +364,7 @@ def test_library_runtime_copies_exact_parity(slug: str) -> None:
 
 def test_coaching_excludes_formal_project_reviews_but_keeps_submitted_attempts() -> None:
     text = (
-        REPO_ROOT / "workspaces" / "academy" / ".agents" / "skills" / "guided-coaching" / "SKILL.md"
+        REPO_ROOT / "templates" / "academy" / ".agents" / "skills" / "guided-coaching" / "SKILL.md"
     ).read_text(encoding="utf-8")
     scope = text.split("## 1. Scope & Activation", 1)[1].split("## 2. Host-Adaptive Contract", 1)[0]
     routes = text.split("## 3. Branch Routing", 1)[1].split("## 4. Zero Mental Math", 1)[0]
@@ -387,7 +387,7 @@ def test_document_author_preserves_confirmed_ids_and_file_delivery() -> None:
 
 
 def test_academy_mentor_separates_project_review_from_study_coaching() -> None:
-    text = (REPO_ROOT / "workspaces" / "academy" / ".agents" / "agents" / "mentor" / "agent.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "templates" / "academy" / ".agents" / "agents" / "mentor" / "agent.md").read_text(encoding="utf-8")
     assert re.findall(r"^## (Agent|Rules|Skills)\b", text, re.MULTILINE) == ["Agent", "Rules", "Skills"]
     routes = text.split("## Skills", 1)[1]
     review = re.search(r"(?m)^\| GUIDE & INSPECT — Type C formal review \|[^\n]+", routes)
