@@ -34,7 +34,7 @@ If edit scope or mutation mode is ambiguous (for example, `format-only` cleanup 
 
 ## Rules — Governing References
 
-Apply the template's 3 rules when activated by the host (links here do not activate rules by themselves). Rules override skill defaults:
+Apply the bundle's 3 rules when activated by the host (links here do not activate rules by themselves). Rules override skill defaults:
 
 - [Doc Integrity & Grounding](../../rules/doc-integrity-and-grounding.rule.md)
 - [Markdown Structure & Backticks](../../rules/markdown-structure-and-backticks.rule.md)

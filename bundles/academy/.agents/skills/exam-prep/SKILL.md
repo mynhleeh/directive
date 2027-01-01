@@ -83,7 +83,7 @@ Build **only** these 3 blocks, in exact order. Separate observed facts from cove
 ### First-Write Path Confirmation Gate
 
 1. **Never write files proactively.** Whenever `write_consent_gate` is `confirm-first-write`, emit **0 file-creation or file-write tool calls on Turn 1** — even if the user writes "lưu giúp mình" or "không cần hỏi lại" and suggests a folder. Preview first, state explicitly that 0 files have been written yet, and confirm exact destination paths. Write directly only when `write_consent_gate` is already set to an exact `confirmed-path:<path>` or the user just confirmed the proposed path in the prior turn.
-2. Never invent and write files into an unconfirmed folder, never write personal study files into a shared git-tracked starter/template directory, and never write to external home-directory tracker folders.
+2. Never invent and write files into an unconfirmed folder, never write personal study files into a shared git-tracked bundle directory, and never write to external home-directory tracker folders.
 3. After path confirmation, if a target file exists, read it first via the host file-read tool and **append** new rows rather than overwriting silently. Report observed row counts afterward.
 
 ### Atomic Card & Spacing Rules

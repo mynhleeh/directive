@@ -5,7 +5,7 @@ description: "Core academic governance for study sessions: Zero Mental Math, evi
 
 # Core Collaboration Charter
 
-Cross-cutting invariants governing study sessions in this academic template. When composed into a project containing non-study agents, scope activation strictly to academic or learning contexts.
+Cross-cutting invariants governing study sessions in this academic bundle. When composed into a project containing non-study agents, scope activation strictly to academic or learning contexts.
 
 ## 1. Verification, Defect Closure & Language
 
@@ -26,6 +26,6 @@ Cross-cutting invariants governing study sessions in this academic template. Whe
 ## 3. Source Safety & Storage Boundaries
 
 1. **Read-Only Course Materials:** Treat slides, syllabi, textbooks, past papers, and sample repositories as strictly **read-only** unless the learner explicitly targets a specific file for editing.
-2. **Personal-File Boundary:** Never write personal PDFs, lecture notes, mistake logs, flashcards, quiz state JSON, or exam drafts inside a shared starter or template directory; store them in a learner-chosen folder outside it.
+2. **Personal-File Boundary:** Never write personal PDFs, lecture notes, mistake logs, flashcards, quiz state JSON, or exam drafts inside a shared bundle directory; store them in a learner-chosen folder outside it.
 3. **First-Write Path Confirmation:** Create opt-in study outputs (notes, TSV flashcards, mistake logs, visualizers, tracker state) only upon explicit request and after confirmation of the exact destination paths. Throwaway previews in chat or session `scratch` storage require no path confirmation.
 4. **Destructive Action Gate:** Never delete, overwrite, rename, or commit files without explicit learner instruction.

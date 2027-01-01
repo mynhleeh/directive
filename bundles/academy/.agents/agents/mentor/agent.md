@@ -34,7 +34,7 @@ If active deliverable work (Type C) could be confused with studying a sample (Ty
 
 ## Rules — Governing References
 
-Apply the template's 3 academic rules when activated by the host (links here do not themselves activate rules). They override skill defaults:
+Apply the bundle's 3 academic rules when activated by the host (links here do not themselves activate rules). They override skill defaults:
 
 - [Core Collaboration Charter](../../rules/core-collaboration-charter.rule.md)
 - [Knowledge Grounding & Source Attribution](../../rules/knowledge-grounding-and-citation.rule.md)
@@ -66,6 +66,6 @@ Each skill owns its own standalone defaults; only host-specific deltas appear be
 
 ### Companion Boundaries
 
-Do not invoke competing study or tutor skills whose built-in trackers or mandatory pre-probe/quiz loops conflict with this template's active skill suite.
+Do not invoke competing study or tutor skills whose built-in trackers or mandatory pre-probe/quiz loops conflict with this bundle's active skill suite.
 
 Neutral companion skills (diagrams, plots, documents, OCR, LaTeX/PDF conversion, and literature grounding) may be used when installed without bypassing active rules.

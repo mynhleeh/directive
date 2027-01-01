@@ -1,16 +1,16 @@
 ---
-name: markdown-docs-template
-description: "Self-contained starter template for writing, auditing, rewriting, and synchronizing concise, grounded Markdown documentation in English or Vietnamese."
-tags: [template, markdown, documentation, conciseness, consistency, self-contained]
+name: markdown-docs-bundle
+description: "Self-contained agent-configuration bundle for writing, auditing, rewriting, and synchronizing concise, grounded Markdown documentation in English or Vietnamese."
+tags: [bundle, markdown, documentation, conciseness, consistency, self-contained]
 ---
 
-# Markdown Docs Template
+# Markdown Docs Bundle
 
-Self-contained documentation template bundling 1 editing agent, 3 specialized rules, 3 focused skills, and a standard-library Python validator with unit tests. Copy it into any repository or compose it into an existing agent setup without linking back to its source location. These files declare a template configuration; they do not prove that a host tool has loaded or executed them.
+Self-contained documentation bundle packaging 1 editing agent, 3 specialized rules, 3 focused skills, and a standard-library Python validator with unit tests. Copy it into any repository or compose it into an existing agent setup without linking back to its source location. These files declare a bundle configuration; they do not prove that a host tool has loaded or executed them.
 
 ## Purpose & Role Split
 
-Use this template for READMEs, guides, indexes, catalogs, references, notes, and internal documentation sets in English or Vietnamese.
+Use this bundle for READMEs, guides, indexes, catalogs, references, notes, and internal documentation sets in English or Vietnamese.
 
 - **Agent** (`doc-editor`): classifies requests by intent and mutation risk, routes to the right skill, and sets only non-default host overrides.
 - **Rules** (3 files): own cross-cutting invariants for integrity/grounding, physical Markdown and backtick discipline, and concise style/cross-doc consistency.
@@ -34,7 +34,7 @@ Use this template for READMEs, guides, indexes, catalogs, references, notes, and
 | [Markdown Structure & Backticks](.agents/rules/markdown-structure-and-backticks.rule.md) | Markdown files | Physical Markdown hygiene, compact tables, clean characters, formatting-only invariance, and strict inline-code boundaries. |
 | [Concise Style & Consistency](.agents/rules/concise-style-and-consistency.rule.md) | Markdown files | Direct prose, density limits, form selection, terminology/link uniformity, and peer-family alignment. |
 
-When composing this template into an existing repository, keep existing higher-authority domain rules intact and check for overlapping Markdown or prose rules before activating all 3 files.
+When composing this bundle into an existing repository, keep existing higher-authority domain rules intact and check for overlapping Markdown or prose rules before activating all 3 files.
 
 ### Skills
 
@@ -52,7 +52,7 @@ When composing this template into an existing repository, keep existing higher-a
 
 ## Optional Complementary Skills
 
-Listed by bare name and role as host-provided prerequisites only; none are copied into this template. Listing a name does not prove a host installed or loaded it.
+Listed by bare name and role as host-provided prerequisites only; none are copied into this bundle. Listing a name does not prove a host installed or loaded it.
 
 | Family | Optional Skills | Used For |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Listed by bare name and role as host-provided prerequisites only; none are copie
 
 ## Adopting in a Target Repository
 
-1. Copy `.agents/` from this template into the target repository. If the target already contains agent, rule, or skill files, compare overlaps and agree on merges, renames, splits, or drops before writing.
+1. Copy `.agents/` from this bundle into the target repository. If the target already contains agent, rule, or skill files, compare overlaps and agree on merges, renames, splits, or drops before writing.
 2. Adapt `doc-editor` (including `tools:` frontmatter), activation scopes, and language/style defaults to the target repository's native conventions. Keep standalone defaults where no override is specified.
-3. Run the bundled validator tests with `pytest` (from the template's `md-audit-rewrite/tests` folder) if the target adopts `scripts/check_md.py`, and wire any CI or PR check separately.
-4. Remove unused skills and their routes from `doc-editor` (if removing `md-audit-rewrite`, relocate `scripts/check_md.py` or rely on manual checks in the remaining skills). Keep the target repository independent with no path, link, URL, symlink/junction, or name pointing back to this template source.
+3. Run the bundled validator tests with `pytest` (from the bundle's `md-audit-rewrite/tests` folder) if the target adopts `scripts/check_md.py`, and wire any CI or PR check separately.
+4. Remove unused skills and their routes from `doc-editor` (if removing `md-audit-rewrite`, relocate `scripts/check_md.py` or rely on manual checks in the remaining skills). Keep the target repository independent with no path, link, URL, symlink/junction, or name pointing back to this bundle source.

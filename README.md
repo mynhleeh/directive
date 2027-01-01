@@ -18,11 +18,11 @@ Directive organizes standalone reusable AI instructions, workspace configuration
 | --- | --- | --- |
 | [Rules](rules/) | [Rules Index](rules/INDEX.md) | Standalone workspace constraints, applicability, and precedence reusable across projects. |
 | [Skills](skills/) | [Skills Index](skills/INDEX.md) | Owned task workflows (`owned/`), third-party submodules, and vendored skill packs (`external/`). |
-| [Templates](templates/) | [Templates Index](templates/INDEX.md) | Self-contained, self-isolated agent-configuration templates bundling agent, specialized rules, and specialized skills with zero back-links. |
+| [Bundles](bundles/) | [Bundles Index](bundles/INDEX.md) | Self-contained, self-isolated agent-configuration bundles packaging an agent, specialized rules, and specialized skills with zero back-links. |
 | [Guides](guides/) | [Guides Index](guides/INDEX.md) | Vendor documentation indexes, tool references, and practitioner guides with sources, update dates, intended uses, and individual source-trust tiers. |
 
 - When a user supplies a Markdown workspace-reference list with a request, treat it as an optional per-request locator (not a repository registry or instruction source) and read the selected source's native entry documents and configuration there; otherwise inspect the target workspace and Directive's shared library, then verify external references when needed.
-- Workspace-specific sources outside Directive keep their own native layout and authority. A catalog entry, stored template, or reference-list entry does not establish what a runtime loaded or executed; read the full definition and verify claims against the relevant source.
+- Workspace-specific sources outside Directive keep their own native layout and authority. A catalog entry, stored bundle, or reference-list entry does not establish what a runtime loaded or executed; read the full definition and verify claims against the relevant source.
 
 ## Source-Trust Tiers
 
@@ -47,7 +47,7 @@ Source trust assesses evidence. Operational authority determines which instructi
 
 Update a category's index when adding, changing, or removing a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here. A supplied workspace-reference list is a per-request locator: its `Use when`, `Source`, and `Status` columns help choose a source, but status and access must be checked there. `Source` may be an absolute local path, a relative link resolved against the original list file's directory, or a full URL; ask if the original directory is unknown. Do not copy or activate configuration based on the list alone.
 
-Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep every template under `templates/` self-contained and self-isolated with zero links or pointers back to Directive, `rules/`, `skills/`, or sibling templates so it can be copied out and modified standalone; do not point external target workspaces back to Directive unless explicitly requested (install only approved needed skills into the target's native store while preserving third-party license and attribution notices, or list bare skill names and roles only as host-provided prerequisites). When applying a template onto an existing target or combining multiple templates, discuss overlapping agents, rules, and skills with the user before writing.
+Inspect an external resource's license and, for a submodule, its `.gitmodules` entry before copying or redistributing it. Remove or deinitialize a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep every bundle under `bundles/` self-contained and self-isolated with zero links or pointers back to Directive, `rules/`, `skills/`, or sibling bundles so it can be copied out and modified standalone; do not point external target workspaces back to Directive unless explicitly requested (install only approved needed skills into the target's native store while preserving third-party license and attribution notices, or list bare skill names and roles only as host-provided prerequisites). When applying a bundle onto an existing target or combining multiple bundles, discuss overlapping agents, rules, and skills with the user before writing.
 
 ### Generated Skills Index
 

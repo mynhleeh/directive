@@ -1,7 +1,7 @@
 """Permanent governance checks for the Directive instruction library and runtime wiring.
 
 Enforces three-tier isolation (0 cross-references, generalization, no unintended
-hardcoded paths/URLs inside rules/ and skills/owned/; self-isolated templates/
+hardcoded paths/URLs inside rules/ and skills/owned/; self-isolated bundles/
 with zero back-links), internal skill link integrity, and runtime opencode.jsonc wiring.
 """
 
@@ -777,7 +777,7 @@ def test_owned_resource_discovery_covers_expected_families() -> None:
 
 
 def test_academy_skills_are_local_to_course_starter() -> None:
-    academy_skills = REPO_ROOT / "templates" / "academy" / ".agents" / "skills"
+    academy_skills = REPO_ROOT / "bundles" / "academy" / ".agents" / "skills"
     expected = {"exam-prep", "guided-coaching", "interactive-visualizer", "learning", "mastery-loop"}
     discovered = {path.parent.name for path in academy_skills.glob("*/SKILL.md")}
     assert discovered == expected
@@ -794,10 +794,10 @@ def test_academy_skills_are_local_to_course_starter() -> None:
     assert (tracker / "references" / "tracker-schema.md").is_file()
 
 
-def find_template_isolation_violations(template_root: Path) -> List[str]:
-    """Check that a template under templates/<name>/ never points outside itself."""
+def find_bundle_isolation_violations(bundle_root: Path) -> List[str]:
+    """Check that a bundle under bundles/<name>/ never points outside itself."""
     hits: List[str] = []
-    root_resolved = template_root.resolve()
+    root_resolved = bundle_root.resolve()
     forbidden_patterns: List[Tuple[str, re.Pattern[str]]] = [
         ("Directive repo name", re.compile(r"\bDirective\b")),
         (
@@ -808,7 +808,7 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
             ),
         ),
         ("directive-architect reference", re.compile(r"\bdirective-architect\b", re.IGNORECASE)),
-        ("library index path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules|skills|templates|guides)/INDEX\.md")),
+        ("library index path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules|skills|bundles|templates|guides)/INDEX\.md")),
         ("legacy workspaces path", re.compile(r"(?<![A-Za-z0-9_.-])workspaces/")),
         ("library root path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules/|skills/(?:owned|external)/)")),
     ]
@@ -862,7 +862,7 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
             key = f"{rel_file}:L{lineno}:{target_str}"
             if key not in seen:
                 seen.add(key)
-                hits.append(f"{rel_file}:L{lineno}: link escapes template root '{raw_clean}'")
+                hits.append(f"{rel_file}:L{lineno}: link escapes bundle root '{raw_clean}'")
 
     def _is_inside_http_url(line: str, match_start: int) -> bool:
         prefix = line[:match_start]
@@ -871,16 +871,16 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
     def _check_link_entry(entry_path: Path) -> None:
         if not (os.path.islink(entry_path) or is_junction(entry_path)):
             return
-        rel_entry = entry_path.relative_to(template_root).as_posix()
+        rel_entry = entry_path.relative_to(bundle_root).as_posix()
         try:
             target_resolved = entry_path.resolve(strict=False)
         except OSError as exc:
             hits.append(f"{rel_entry}: unresolvable symlink/junction ({exc})")
             return
         if not target_resolved.is_relative_to(root_resolved):
-            hits.append(f"{rel_entry}: symlink/junction escapes template root '{target_resolved}'")
+            hits.append(f"{rel_entry}: symlink/junction escapes bundle root '{target_resolved}'")
 
-    for dirpath, dirnames, filenames in os.walk(template_root, followlinks=False):
+    for dirpath, dirnames, filenames in os.walk(bundle_root, followlinks=False):
         dp = Path(dirpath)
         if "__pycache__" in dp.parts:
             dirnames[:] = []
@@ -899,7 +899,7 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
             if path.suffix.lower() not in text_suffixes:
                 continue
             text = path.read_text(encoding="utf-8")
-            rel = path.relative_to(template_root).as_posix()
+            rel = path.relative_to(bundle_root).as_posix()
             is_md = path.suffix.lower() == ".md"
             seen: Set[str] = set()
             line_iter = (
@@ -938,43 +938,43 @@ def find_template_isolation_violations(template_root: Path) -> List[str]:
     return hits
 
 
-def test_templates_are_self_isolated() -> None:
-    templates_dir = REPO_ROOT / "templates"
-    template_dirs = sorted(p for p in templates_dir.iterdir() if p.is_dir())
-    assert template_dirs, "Expected at least one template directory under templates/"
-    assert (templates_dir / "academy").is_dir()
-    for tpl in template_dirs:
-        hits = find_template_isolation_violations(tpl)
-        assert hits == [], f"{tpl.relative_to(REPO_ROOT)}:\n" + "\n".join(hits)
+def test_bundles_are_self_isolated() -> None:
+    bundles_dir = REPO_ROOT / "bundles"
+    bundle_dirs = sorted(p for p in bundles_dir.iterdir() if p.is_dir())
+    assert bundle_dirs, "Expected at least one bundle directory under bundles/"
+    assert (bundles_dir / "academy").is_dir()
+    for bundle in bundle_dirs:
+        hits = find_bundle_isolation_violations(bundle)
+        assert hits == [], f"{bundle.relative_to(REPO_ROOT)}:\n" + "\n".join(hits)
 
 
-def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(
+def test_bundle_isolation_detector_catches_backlinks_and_allows_generic_word(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    tpl = tmp_path / "sample"
-    nested = tpl / ".agents" / "agents" / "a"
+    bundle = tmp_path / "sample"
+    nested = bundle / ".agents" / "agents" / "a"
     nested.mkdir(parents=True)
-    (tpl / ".agents" / "rules").mkdir(parents=True)
-    (tpl / ".agents" / "rules" / "local.rule.md").write_text("# Local\n", encoding="utf-8")
-    (tpl / "docs").mkdir(parents=True)
-    (tpl / "docs" / "ok.md").write_text(
+    (bundle / ".agents" / "rules").mkdir(parents=True)
+    (bundle / ".agents" / "rules" / "local.rule.md").write_text("# Local\n", encoding="utf-8")
+    (bundle / "docs").mkdir(parents=True)
+    (bundle / "docs" / "ok.md").write_text(
         "Follow the control directive inside this file and check docs/skills/owned/ notes.\n"
         "Ellipsis .../foo and URLs https://example.com/a/../b and HTTPS://example.com/a/../b stay allowed.\n",
         encoding="utf-8",
     )
-    (tpl / "README.md").write_text(
+    (bundle / "README.md").write_text(
         "Safe leading segments: docs/../README.md and [ok](docs/../README.md) stay inside.\n",
         encoding="utf-8",
     )
     (nested / "agent.md").write_text(
-        "See [local](../../rules/local.rule.md) inside this template.\n",
+        "See [local](../../rules/local.rule.md) inside this bundle.\n",
         encoding="utf-8",
     )
-    assert find_template_isolation_violations(tpl) == []
+    assert find_bundle_isolation_violations(bundle) == []
 
     (nested / "bad.md").write_text(
         "See [idx](../../../../../skills/INDEX.md) and Directive rules/ or directive-architect.\n"
-        "Also check workspaces/old/, templates/INDEX.md, skills/owned/, and skills/external/.\n"
+        "Also check workspaces/old/, bundles/INDEX.md, templates/INDEX.md, skills/owned/, and skills/external/.\n"
         "Backticked `../../../../../rules/foo.rule.md` and [ref][r1].\n"
         "[r1]: ../../../../../other/README.md\n"
         "Spaces [s](../../../../other dir/x.md) and angle [a](<../../../../other dir/y.md>).\n"
@@ -982,42 +982,42 @@ def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(
         "Phrase: do not point back to directive or repos/directive.\n",
         encoding="utf-8",
     )
-    (tpl / "lead.md").write_text(
+    (bundle / "lead.md").write_text(
         "Escape [b](docs/../../outside.md) and .agents/rules/../../../outside2.md.\n",
         encoding="utf-8",
     )
-    (tpl / "config.json").write_text(
+    (bundle / "config.json").write_text(
         '{"url":"https://example.com","ref":"../../outside.json","win":"..\\\\outside-win.json"}\n',
         encoding="utf-8",
     )
-    (tpl / "run.sh").write_text("cat ../outside.sh\nexport PATH=/usr/bin:../outside/bin\n", encoding="utf-8")
-    (tpl / "run.ps1").write_text("Get-Content ..\\outside.ps1\n", encoding="utf-8")
-    (tpl / "note.txt").write_text("See ../outside.txt\nkey:sub/../../outside-colon.txt\n", encoding="utf-8")
-    (tpl / "page.html").write_text(
+    (bundle / "run.sh").write_text("cat ../outside.sh\nexport PATH=/usr/bin:../outside/bin\n", encoding="utf-8")
+    (bundle / "run.ps1").write_text("Get-Content ..\\outside.ps1\n", encoding="utf-8")
+    (bundle / "note.txt").write_text("See ../outside.txt\nkey:sub/../../outside-colon.txt\n", encoding="utf-8")
+    (bundle / "page.html").write_text(
         '<a href="https://example.com"></a><script src="../outside.js"></script>\n',
         encoding="utf-8",
     )
-    (tpl / "app.js").write_text("import x from '../outside.mjs';\n", encoding="utf-8")
-    (tpl / "style.css").write_text("body { background: url(../outside.png); }\n", encoding="utf-8")
-    hits = find_template_isolation_violations(tpl)
-    assert any("escapes template root '../../../../../skills/INDEX.md'" in h for h in hits)
-    assert any("escapes template root '../../../../../rules/foo.rule.md'" in h for h in hits)
-    assert any("escapes template root '../../../../../other/README.md'" in h for h in hits)
-    assert any("escapes template root '../../../../other dir/x.md'" in h for h in hits)
-    assert any("escapes template root '../../../../other dir/y.md'" in h for h in hits)
+    (bundle / "app.js").write_text("import x from '../outside.mjs';\n", encoding="utf-8")
+    (bundle / "style.css").write_text("body { background: url(../outside.png); }\n", encoding="utf-8")
+    hits = find_bundle_isolation_violations(bundle)
+    assert any("escapes bundle root '../../../../../skills/INDEX.md'" in h for h in hits)
+    assert any("escapes bundle root '../../../../../rules/foo.rule.md'" in h for h in hits)
+    assert any("escapes bundle root '../../../../../other/README.md'" in h for h in hits)
+    assert any("escapes bundle root '../../../../other dir/x.md'" in h for h in hits)
+    assert any("escapes bundle root '../../../../other dir/y.md'" in h for h in hits)
     lead_hits = [h for h in hits if h.startswith("lead.md:L1:") and "docs/../../outside.md" in h]
     assert len(lead_hits) == 1, f"Expected exactly 1 hit for docs/../../outside.md, got {lead_hits}"
-    assert any("lead.md:L1: link escapes template root '.agents/rules/../../../outside2.md'" in h for h in hits)
-    assert any("config.json:L1: link escapes template root '../../outside.json'" in h for h in hits)
-    assert any("config.json:L1: link escapes template root '..\\\\outside-win.json'" in h for h in hits)
-    assert any("run.sh:L1: link escapes template root '../outside.sh'" in h for h in hits)
-    assert any("run.sh:L2: link escapes template root '../outside/bin'" in h for h in hits)
-    assert any("run.ps1:L1: link escapes template root '..\\outside.ps1'" in h for h in hits)
-    assert any("note.txt:L1: link escapes template root '../outside.txt'" in h for h in hits)
-    assert any("note.txt:L2: link escapes template root 'sub/../../outside-colon.txt'" in h for h in hits)
-    assert any("page.html:L1: link escapes template root '../outside.js'" in h for h in hits)
-    assert any("app.js:L1: link escapes template root '../outside.mjs'" in h for h in hits)
-    assert any("style.css:L1: link escapes template root '../outside.png'" in h for h in hits)
+    assert any("lead.md:L1: link escapes bundle root '.agents/rules/../../../outside2.md'" in h for h in hits)
+    assert any("config.json:L1: link escapes bundle root '../../outside.json'" in h for h in hits)
+    assert any("config.json:L1: link escapes bundle root '..\\\\outside-win.json'" in h for h in hits)
+    assert any("run.sh:L1: link escapes bundle root '../outside.sh'" in h for h in hits)
+    assert any("run.sh:L2: link escapes bundle root '../outside/bin'" in h for h in hits)
+    assert any("run.ps1:L1: link escapes bundle root '..\\outside.ps1'" in h for h in hits)
+    assert any("note.txt:L1: link escapes bundle root '../outside.txt'" in h for h in hits)
+    assert any("note.txt:L2: link escapes bundle root 'sub/../../outside-colon.txt'" in h for h in hits)
+    assert any("page.html:L1: link escapes bundle root '../outside.js'" in h for h in hits)
+    assert any("app.js:L1: link escapes bundle root '../outside.mjs'" in h for h in hits)
+    assert any("style.css:L1: link escapes bundle root '../outside.png'" in h for h in hits)
     assert any("external file URI" in h for h in hits)
     assert any("Directive repo name" in h for h in hits)
     assert any("lowercase directive repo reference" in h for h in hits)
@@ -1030,20 +1030,26 @@ def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(
         single = tmp_path / f"single_{token.strip('/').replace('/', '_')}"
         single.mkdir()
         (single / "t.md").write_text(f"Read {token} now.\n", encoding="utf-8")
-        assert any("library root path" in h for h in find_template_isolation_violations(single))
+        assert any("library root path" in h for h in find_bundle_isolation_violations(single))
+
+    for index_token in ("bundles/INDEX.md", "templates/INDEX.md"):
+        single_idx = tmp_path / f"single_{index_token.replace('/', '_').replace('.', '_')}"
+        single_idx.mkdir()
+        (single_idx / "t.md").write_text(f"Read {index_token} now.\n", encoding="utf-8")
+        assert any("library index path" in h for h in find_bundle_isolation_violations(single_idx))
 
     outside_dir = tmp_path / "external_target"
     outside_dir.mkdir()
     outside_file = outside_dir / "leak.md"
     outside_file.write_text("# Directive leak\n", encoding="utf-8")
-    link_tpl = tmp_path / "link_tpl"
-    link_tpl.mkdir()
-    ext_link_dir = link_tpl / "ext_dir"
+    link_bundle = tmp_path / "link_bundle"
+    link_bundle.mkdir()
+    ext_link_dir = link_bundle / "ext_dir"
     ext_link_dir.mkdir()
     (ext_link_dir / "nested.md").write_text("# Directive nested child\n", encoding="utf-8")
-    ext_link_file = link_tpl / "ext_file.bin"
+    ext_link_file = link_bundle / "ext_file.bin"
     ext_link_file.write_text("binary", encoding="utf-8")
-    ext_junc_dir = link_tpl / "ext_junc"
+    ext_junc_dir = link_bundle / "ext_junc"
     ext_junc_dir.mkdir()
     (ext_junc_dir / "nested.md").write_text("# Directive junction child\n", encoding="utf-8")
     monkeypatch.setattr(
@@ -1067,10 +1073,10 @@ def test_template_isolation_detector_catches_backlinks_and_allows_generic_word(
         return orig_resolve(self, strict=strict)
 
     monkeypatch.setattr(Path, "resolve", _fake_resolve)
-    link_hits = find_template_isolation_violations(link_tpl)
-    assert any(h.startswith("ext_dir: symlink/junction escapes template root") for h in link_hits)
-    assert any(h.startswith("ext_file.bin: symlink/junction escapes template root") for h in link_hits)
-    assert any(h.startswith("ext_junc: symlink/junction escapes template root") for h in link_hits)
+    link_hits = find_bundle_isolation_violations(link_bundle)
+    assert any(h.startswith("ext_dir: symlink/junction escapes bundle root") for h in link_hits)
+    assert any(h.startswith("ext_file.bin: symlink/junction escapes bundle root") for h in link_hits)
+    assert any(h.startswith("ext_junc: symlink/junction escapes bundle root") for h in link_hits)
     assert not any("ext_dir/nested.md" in h or "ext_junc/nested.md" in h for h in link_hits)
 
 
