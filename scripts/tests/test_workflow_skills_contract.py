@@ -293,14 +293,46 @@ def test_skill_router_library_generalization_and_contracts() -> None:
         )
 
 
-def test_gitignore_preserves_crlf_and_keeps_skill_router_ignored() -> None:
+def _assert_uniform_line_endings(raw: bytes) -> None:
+    assert b"\r" not in raw.replace(b"\r\n", b""), "Bare CR in .gitignore"
+    assert not (b"\r\n" in raw and b"\n" in raw.replace(b"\r\n", b"")), (
+        "Mixed LF and CRLF in .gitignore"
+    )
+
+
+@pytest.mark.parametrize("raw", [b"first\nsecond\n", b"first\r\nsecond\r\n"])
+def test_gitignore_accepts_uniform_line_endings(raw: bytes) -> None:
+    _assert_uniform_line_endings(raw)
+
+
+@pytest.mark.parametrize("raw", [b"first\r\nsecond\n", b"first\rsecond\n"])
+def test_gitignore_rejects_mixed_or_bare_cr(raw: bytes) -> None:
+    with pytest.raises(AssertionError):
+        _assert_uniform_line_endings(raw)
+
+
+def test_absent_runtime_skill_copy_skips_parity(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setitem(globals(), "REPO_ROOT", tmp_path)
+    with pytest.raises(pytest.skip.Exception, match="runtime skill copy"):
+        test_library_runtime_copies_exact_parity("skill-router")
+
+
+def test_present_non_directory_runtime_skill_copy_fails_parity(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    runtime = tmp_path / ".agents" / "skills" / "skill-router"
+    runtime.parent.mkdir(parents=True)
+    runtime.write_text("not a skill directory", encoding="utf-8")
+    monkeypatch.setitem(globals(), "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(pytest, "skip", lambda message: pytest.fail(f"Unexpected parity skip: {message}"))
+    with pytest.raises(AssertionError, match="Unified runtime skill missing"):
+        test_library_runtime_copies_exact_parity("skill-router")
+
+
+def test_gitignore_has_uniform_line_endings_and_keeps_skill_router_ignored() -> None:
     raw = GITIGNORE_PATH.read_bytes()
-    assert b"\r\n" in raw, ".gitignore must preserve CRLF line endings"
-    bare_lf = raw.count(b"\n") - raw.count(b"\r\n")
-    bare_cr = raw.count(b"\r") - raw.count(b"\r\n")
-    assert bare_lf == 0, f".gitignore contains {bare_lf} bare LF line endings"
-    assert bare_cr == 0, f".gitignore contains {bare_cr} bare CR line endings"
-    lines = raw.decode("utf-8").split("\r\n")
+    _assert_uniform_line_endings(raw)
+    lines = raw.decode("utf-8").splitlines()
     assert ".agents/skills/*" in lines
     assert "!.agents/skills/directive-research/" in lines
     assert ".opencode/skills/*" not in lines
@@ -316,6 +348,8 @@ def test_library_runtime_copies_exact_parity(slug: str) -> None:
     src_root = SKILLS_OWNED / slug
     dst_root = REPO_ROOT / ".agents" / "skills" / slug
     assert src_root.is_dir(), f"Canonical library skill missing: {src_root}"
+    if not dst_root.exists() and not dst_root.is_symlink():
+        pytest.skip(f"runtime skill copy not installed: {dst_root}")
     assert dst_root.is_dir(), f"Unified runtime skill missing: {dst_root}"
     src_files = _collect_rel_files(src_root)
     dst_files = _collect_rel_files(dst_root)

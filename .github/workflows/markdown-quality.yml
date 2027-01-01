@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   lint-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,5 +26,21 @@ jobs:
         run: python -B scripts/check_changed_markdown.py "$BASE_SHA" HEAD
       - name: Check skill index
         run: python -B scripts/generate_skill_index.py --check
+      - name: Install document test toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pandoc texlive-luatex texlive-xetex texlive-latex-extra \
+            texlive-science texlive-lang-other texlive-fonts-recommended \
+            texlive-pictures fonts-texgyre biber
+          for tool in pandoc lualatex xelatex pdflatex biber bibtex; do
+            command -v "$tool" || exit 1
+          done
+          pandoc --version
+          lualatex --version
+          xelatex --version
+          pdflatex --version
+          biber --version
+          bibtex --version
       - name: Run repository tests
         run: python -m pytest -q
