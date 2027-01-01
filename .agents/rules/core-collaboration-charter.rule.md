@@ -26,11 +26,11 @@ Mandatory behavioral invariants governing every agent operating in this reposito
 
 ## 3. Autonomous Read-Only External-Output Waiver
 
-Interactive confirmation pauses for minor missing-source lookups (`R2` clarify gate) and documenting tagged assumptions (`R6`'s bar against writing unconfirmed assumptions into deliverables) are waived **only** when all 3 conditions hold simultaneously:
+Interactive confirmation pauses for minor missing-source lookups (R2 clarify gate) and documenting tagged assumptions (R6's bar against writing unconfirmed assumptions into deliverables) are waived **only** when all 3 conditions hold simultaneously:
 
 1. The user explicitly invokes an autonomous read-only audit or optimization run.
 2. Every targeted input/source directory stays strictly immutable (0 file mutations and 0 injected cache artifacts such as `__pycache__/` or `.pytest_cache/`).
-3. All generated outputs stay confined inside an external `<output_dir>` outside `<source_dir>`, unconfirmed assumptions carry explicit `[ASSUMPTION]` or `[NEEDS_HUMAN_DECISION]` tags (0 forged approval claims), and `R3` evidence plus external-mutation gates stay intact.
+3. All generated outputs stay confined inside an external `<output_dir>` outside `<source_dir>`, unconfirmed assumptions carry explicit `[ASSUMPTION]` or `[NEEDS_HUMAN_DECISION]` tags (0 forged approval claims), and R3 evidence plus external-mutation gates stay intact.
 
 Non-authoritative minor missing-source lookups stay waived only when they cannot alter conclusions, scope, or defaults (missing authoritative sources escalate to Level 3); `[ASSUMPTION]` and `[NEEDS_HUMAN_DECISION]` tags cover non-spec analytical findings only, never unconfirmed spec or plan defaults. Decision-autonomy gates (`decision-autonomy-and-batching.rule.md`) still govern Level 3 pauses, adaptive/incremental spec/plan gates, and single-topic prompts.
 

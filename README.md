@@ -63,7 +63,7 @@ python -m pytest -q
 
 ### Markdown Validation
 
-Validate edited owned Markdown files (excluding generated catalogs and intentional test fixtures) with [check_markdown.py](scripts/check_markdown.py) (default lint, `--report-spans`, `--check-invariant`, and `--check-parity`). Verify the generated [Skills Index](skills/INDEX.md) with `python scripts/generate_skill_index.py --check` rather than hand-editing or linting it for inline-code rules.
+Validate edited owned Markdown files (excluding generated catalogs and intentional test fixtures) with [check_markdown.py](scripts/check_markdown.py) (default lint, `--report-spans`, `--check-invariant`, and `--check-parity`). For branch or pull request diffs, use [check_changed_markdown.py](scripts/check_changed_markdown.py) with a full base commit SHA and `HEAD`; the [Markdown quality workflow](.github/workflows/markdown-quality.yml) runs that check on pull requests (not branch pushes) alongside `skills/INDEX.md` verification and `scripts/tests`. Verify the generated [Skills Index](skills/INDEX.md) with `python scripts/generate_skill_index.py --check` rather than hand-editing or linting it for inline-code rules.
 
 ### Repository Instruction Sources
 

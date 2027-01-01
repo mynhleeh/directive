@@ -15,8 +15,6 @@ htmlcov/
 canvas-fonts/
 *.tmp
 
-docs/superpowers/
-
 # Local agent configuration
 .agents/skills/*
 !.agents/skills/agent-workspaces/

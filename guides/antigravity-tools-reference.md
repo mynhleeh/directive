@@ -50,7 +50,7 @@ This reference consolidates all official Google Antigravity documentation coveri
 
 ## 2. SDK `BuiltinTools` Reference (`docs/sdk/tools`)
 
-The Antigravity Python SDK defines `15` built-in system tools in `google.antigravity.types.BuiltinTools`. Filtering tools via `CapabilitiesConfig` strips omitted tool schemas from the model prompt so they consume zero tokens and cannot be invoked.
+The Antigravity Python SDK defines 15 built-in system tools in `google.antigravity.types.BuiltinTools`. Filtering tools via `CapabilitiesConfig` strips omitted tool schemas from the model prompt so they consume zero tokens and cannot be invoked.
 
 | Identifier | Enum Constant | Category | Default Status & Notes |
 | --- | --- | --- | --- |
@@ -158,19 +158,19 @@ Antigravity provides browser automation through a dedicated browser subagent tri
 | `click` & form input | Clicks UI elements, fills fields, and steps through user flows | Captures inspectable recordings and screenshots |
 | `screenshot` | Captures visible viewport or DOM element snapshots | Rendered inline as conversation thumbnails and artifacts |
 | Console & network audit | Reads browser console errors, network traffic, and Lighthouse metrics | Supports frontend verification loops |
-| `evaluate_script` | Executes custom JavaScript inside the active page context | Controlled by `Browser JavaScript Execution Policy` (`Request Review`, `Always Proceed`, `Disabled`) |
+| `evaluate_script` | Executes custom JavaScript inside the active page context | Controlled by Browser JavaScript Execution Policy (**Request Review**, **Always Proceed**, **Disabled**) |
 
 ### 4.2. Surface Requirements & Browser Actuation Rules
 
 - **Antigravity App (`v2.30.0+`, personal accounts):** Uses a built-in side-panel browser supporting parallel tabs, live cursor feedback, sign-in handoffs, and automatic subagent dispatch from natural language prompts.
 - **Antigravity IDE (`v2.6.0+`), VS Code (`v1.9.0+`), & CLI (local workspaces):** Controls local **Google Chrome (`v144+`)** via the **Chrome DevTools MCP** server (`npx` on `PATH` and Chrome remote debugging enabled at `chrome://inspect/#remote-debugging`). Not supported in Remote-SSH or containerized remote sessions.
-- **Browser Actuation Rules (`Settings > Browser`):** Separately govern **Execute URLs** (`execute_url`) and **Download files** (`download_url`, where `data:`/`blob:` downloads always prompt and executable/active-markup downloads are blocked). Unmatched URLs prompt with *Yes, allow this time*, *Yes, allow domain in this conversation*, *Yes, always allow domain*, or *No, Denies the request*.
+- **Browser Actuation Rules (Settings > Browser):** Separately govern **Execute URLs** (`execute_url`) and **Download files** (`download_url`, where `data:`/`blob:` downloads always prompt and executable/active-markup downloads are blocked). Unmatched URLs prompt with *Yes, allow this time*, *Yes, allow domain in this conversation*, *Yes, always allow domain*, or *No, Denies the request*.
 
 ## 5. Permissions, Execution Modes, Hooks & Terminal Sandbox
 
 ### 5.1. Granular Permission Matchers (`docs/permissions`)
 
-Permission rules evaluate with strict precedence **`Deny > Ask > Allow`**. Two built-in implication rules apply to filesystem paths: allowing `write_file` implicitly grants `read_file` on the same path, and explicitly denying `read_file` blocks `write_file` on that path. Under the `Default` permission posture, workspace `read_file` and `write_file` calls are permitted inside the project workspace (while CLI `default` execution mode still presents an interactive diff review before applying file edits, unlike `accept-edits` or `auto`).
+Permission rules evaluate with strict precedence **`Deny > Ask > Allow`**. Two built-in implication rules apply to filesystem paths: allowing `write_file` implicitly grants `read_file` on the same path, and explicitly denying `read_file` blocks `write_file` on that path. Under the Default permission posture, workspace `read_file` and `write_file` calls are permitted inside the project workspace (while CLI `default` execution mode still presents an interactive diff review before applying file edits, unlike `accept-edits` or `auto`).
 
 | Permission Verb | Target Specifier Syntax | Default Posture |
 | --- | --- | --- |
@@ -195,7 +195,7 @@ Cycle execution modes mid-session in the CLI with `Shift + Tab`:
 
 ### 5.3. Lifecycle Hooks (`docs/hooks`)
 
-Hook definitions live in `.agents/hooks.json` (workspace) or `~/.gemini/config/hooks.json` (user). Antigravity supports `6` lifecycle events across two schema shapes, and treats non-zero hook exit codes as execution failures (prefer JSON responses with exit code `0` unless intentionally aborting).
+Hook definitions live in `.agents/hooks.json` (workspace) or `~/.gemini/config/hooks.json` (user). Antigravity supports 6 lifecycle events across two schema shapes, and treats non-zero hook exit codes as execution failures (prefer JSON responses with exit code 0 unless intentionally aborting).
 
 | Event Name | When It Fires | Schema Shape & Matcher Behavior |
 | --- | --- | --- |
@@ -229,7 +229,7 @@ Example `hooks.json` structure showing flat (`SessionStart`) vs. matcher-grouped
 
 ### 5.4. Terminal Sandbox (`docs/sandbox`)
 
-Shell commands executed via `run_command` run inside OS-native isolation without requiring Docker or VMs (`kernel namespaces` on Linux, `sandbox-exec` Seatbelt profiles on macOS, and `AppContainer` on Windows). Read-permitted paths mount read-only, write-permitted paths mount read-write, and sensitive credential paths (`~/.ssh`, `.env`, credential stores) are isolated with network access restricted by default.
+Shell commands executed via `run_command` run inside OS-native isolation without requiring Docker or VMs (kernel namespaces on Linux, `sandbox-exec` Seatbelt profiles on macOS, and `AppContainer` on Windows). Read-permitted paths mount read-only, write-permitted paths mount read-write, and sensitive credential paths (`~/.ssh`, `.env`, credential stores) are isolated with network access restricted by default.
 
 ## 6. CLI (`agy`) Flags, Shortcuts, Slash Commands & Multi-Agent Patterns
 
