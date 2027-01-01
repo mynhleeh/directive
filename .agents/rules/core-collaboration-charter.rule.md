@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: "Core AI-human collaboration invariants for this repository: decision-boundary delivery, whole-unit scope, source verification with isolated demo/spike carve-out, evidence-backed claims, four-link reasoning, output-as-truth living artifact sync, MECE prune-before-add standalone resources, and explicit 7-rule precedence."
+description: "Core AI-human collaboration invariants for this repository: decision-boundary delivery, whole-unit scope, source verification with isolated demo/spike carve-out, evidence-backed claims, four-link reasoning, output-as-truth living artifact sync, MECE prune-before-add standalone resources, and explicit 8-rule precedence."
 ---
 
 # Core Collaboration Charter
@@ -41,14 +41,14 @@ Non-authoritative minor missing-source lookups stay waived only when they cannot
 
 ## 5. Precedence of Rules
 
-When two applicable rules conflict, apply the higher-ranking authority and report the conflict to the user. This repository activates exactly 7 runtime rules under `.agents/rules/` (wired in `opencode.jsonc`).
+When two applicable rules conflict, apply the higher-ranking authority and report the conflict to the user. This repository activates exactly 8 runtime rules under `.agents/rules/` (wired in `opencode.jsonc`).
 
 | Priority | Active Rule / Authority | Rationale |
 | --- | --- | --- |
 | 1 | Explicit user instruction (R4), within project invariants (including Section 3 waiver when all 3 conditions hold) | User holds final scope and style authority |
 | 2 | R2 and R6 of `core-collaboration-charter.rule.md` | Grounding and reasoning protect correctness |
-| 3 | R1, R3, R5, R7, R8, and Section 2 of `core-collaboration-charter.rule.md`, paired with `decision-autonomy-and-batching.rule.md`, `review-fix-convergence.rule.md`, and `instruction-library-governance.rule.md` | Delivery discipline, autonomy and spec/plan review surface, convergence, scope, evidence, prune-before-add modularity, and two-tier library isolation |
-| 4 | `chat-issue-presentation.rule.md` (Chat Plane); `markdown-formatting-and-layout.rule.md` (File Plane) | Disjoint presentation and physical file planes |
+| 3 | R1, R3, R5, R7, R8, and Section 2 of `core-collaboration-charter.rule.md`, paired with `decision-autonomy-and-batching.rule.md`, `review-fix-convergence.rule.md`, and `instruction-library-governance.rule.md` | Delivery discipline, autonomy and spec/plan review surface, convergence, scope, evidence, prune-before-add modularity, and three-tier library isolation |
+| 4 | `chat-issue-presentation.rule.md` (Chat Plane); `markdown-formatting-and-layout.rule.md` and `doc-style-and-consistency.rule.md` (File Plane) | Disjoint presentation and physical/editorial file planes |
 | 5 | `knowledge-grounding-and-citation.rule.md` | Workspace source hierarchy, discovery, verification, and 3-channel attribution |
 
 ## 6. Rationalization Blockers

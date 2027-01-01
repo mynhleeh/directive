@@ -63,13 +63,13 @@ python -m pytest -q
 
 ### Markdown Validation
 
-Validate edited owned Markdown files (excluding generated catalogs and intentional test fixtures) with [check_markdown.py](scripts/check_markdown.py) (default lint, `--report-spans`, `--check-invariant`, and `--check-parity`). For branch or pull request diffs, use [check_changed_markdown.py](scripts/check_changed_markdown.py) with a full base commit SHA and `HEAD`; the [Markdown quality workflow](.github/workflows/markdown-quality.yml) runs that check on pull requests (not branch pushes) alongside `skills/INDEX.md` verification and `scripts/tests`. Verify the generated [Skills Index](skills/INDEX.md) with `python scripts/generate_skill_index.py --check` rather than hand-editing or linting it for inline-code rules.
+Validate edited owned Markdown files (excluding generated catalogs and intentional test fixtures) with [check_md.py](.agents/skills/md-audit-rewrite/scripts/check_md.py). Its modes (default lint, `--check-links`, `--report-spans`, `--check-invariant`, and `--check-parity`) are mutually exclusive, so invoke each needed mode as a separate command. For branch diffs, use [check_changed_markdown.py](.agents/skills/md-audit-rewrite/scripts/check_changed_markdown.py) with `[--check-links]` (separate invocation), a full base commit SHA, and `HEAD`. Verify the generated [Skills Index](skills/INDEX.md) with `python scripts/generate_skill_index.py --check` rather than hand-editing or linting it for inline-code rules, and run `python -m pytest -q` locally for all configured suites.
 
 ### Repository Instruction Sources
 
 Selected canonical agent, rule, and runtime skill sources for this repository reside in `.agents/` (with project skills unified under `.agents/skills/`, and OpenCode project agent definitions in `.opencode/agents/`). The repository configuration ([opencode.jsonc](opencode.jsonc)) identifies the active rules supplied to its current runtime. Reading a source, loading an applicable rule, selecting a persona, and registering a native agent are separate operations.
 
-The root OpenCode configuration sets `directive-architect` as the default agent for new sessions; existing sessions can retain their selected agent. Check the applicable configuration and observed behavior before describing a resource as active.
+The root OpenCode configuration sets `directive-architect` (`mode: primary`) as the default agent for new sessions; existing sessions can retain their selected agent. `doc-editor` (`mode: all`) handles Markdown authoring, formatting, editorial rewrites, and peer-family sync under a relaxed-MECE boundary with `directive-architect`. Check the applicable configuration and observed behavior before describing a resource as active.
 
 ### Frontmatter Convention
 

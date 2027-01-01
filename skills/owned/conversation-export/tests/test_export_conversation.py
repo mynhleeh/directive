@@ -6,13 +6,169 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import sys
 
 import pytest
 
-from scripts.check_markdown import lint_bytes
-
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "export-conversation.py"
+
+
+def _is_escaped(text: str, idx: int) -> bool:
+    backslashes = 0
+    pos = idx - 1
+    while pos >= 0 and text[pos] == "\\":
+        backslashes += 1
+        pos -= 1
+    return (backslashes % 2) == 1
+
+
+def _strip_inline_code(line: str) -> str:
+    """Strip balanced single- and multi-backtick inline code spans."""
+    out: list[str] = []
+    pos = 0
+    length = len(line)
+    while pos < length:
+        if line[pos] == "`" and not _is_escaped(line, pos):
+            end = pos
+            while end < length and line[end] == "`":
+                end += 1
+            count = end - pos
+            search = end
+            close = -1
+            while True:
+                idx = line.find("`" * count, search)
+                if idx == -1:
+                    break
+                run_end = idx + count
+                if (idx == 0 or line[idx - 1] != "`") and (run_end == length or line[run_end] != "`"):
+                    close = idx
+                    break
+                search = run_end
+            if close != -1:
+                out.append("X")
+                pos = close + count
+                continue
+            out.append(line[pos:end])
+            pos = end
+            continue
+        out.append(line[pos])
+        pos += 1
+    return "".join(out)
+
+
+def _split_unescaped_pipes(row: str) -> list[str]:
+    parts: list[str] = []
+    cur: list[str] = []
+    idx = 0
+    while idx < len(row):
+        ch = row[idx]
+        if ch == "\\" and idx + 1 < len(row):
+            cur.append(ch)
+            cur.append(row[idx + 1])
+            idx += 2
+            continue
+        if ch == "|":
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        idx += 1
+    parts.append("".join(cur))
+    return parts
+
+
+def _check_markdown_hygiene(text: str) -> list[str]:
+    """Self-contained Markdown hygiene check keeping this skill independent."""
+    issues: list[str] = []
+    if text.startswith("\ufeff"):
+        issues.append("L1: UTF-8 BOM")
+    if "\r" in text:
+        issues.append("L1: non-LF line ending")
+    if text.startswith("\n"):
+        issues.append("L1: leading blank line")
+    if not text.endswith("\n") or text.endswith("\n\n"):
+        issues.append("L1: file must end with exactly one newline")
+    lines = text.splitlines()
+    fence_char = ""
+    fence_len = 0
+    prev_h = 0
+    h1_count = 0
+    table_cols: int | None = None
+    for idx, line in enumerate(lines):
+        lno = idx + 1
+        m_fence = re.match(r"^(\s*)(`{3,}|~{3,})(.*)$", line)
+        if fence_char:
+            if m_fence and not m_fence.group(3).strip() and m_fence.group(2)[0] == fence_char and len(m_fence.group(2)) >= fence_len:
+                fence_char, fence_len = "", 0
+                if idx + 1 < len(lines) and lines[idx + 1] != "":
+                    issues.append(f"L{lno}: missing blank line after fence")
+            continue
+        if m_fence and not (m_fence.group(2)[0] == "`" and "`" in m_fence.group(3)):
+            if table_cols is not None:
+                issues.append(f"L{lno}: missing blank line after table")
+                table_cols = None
+            if m_fence.group(2)[0] == "~":
+                issues.append(f"L{lno}: tilde fence")
+            if not m_fence.group(3).strip():
+                issues.append(f"L{lno}: missing fence language tag")
+            if idx > 0 and lines[idx - 1] != "":
+                issues.append(f"L{lno}: missing blank line before fence")
+            fence_char, fence_len = m_fence.group(2)[0], len(m_fence.group(2))
+            continue
+        if line.endswith((" ", "\t")):
+            issues.append(f"L{lno}: trailing whitespace")
+        if "\t" in line:
+            issues.append(f"L{lno}: tab outside fence")
+        if line == "":
+            if idx > 0 and lines[idx - 1] == "":
+                issues.append(f"L{lno}: consecutive blank lines")
+            table_cols = None
+            continue
+        if table_cols is not None and not line.startswith("|"):
+            issues.append(f"L{lno}: missing blank line after table")
+            table_cols = None
+        if re.match(r"^\s*([-*_])(\s*\1){2,}\s*$", line):
+            issues.append(f"L{lno}: thematic break")
+        m_h = re.match(r"^(#{1,6}) (.*)$", line)
+        if m_h:
+            lvl = len(m_h.group(1))
+            h1_count += 1 if lvl == 1 else 0
+            if h1_count > 1:
+                issues.append(f"L{lno}: multiple H1 headings")
+            if prev_h and lvl - prev_h > 1:
+                issues.append(f"L{lno}: heading jump H{prev_h} -> H{lvl}")
+            if idx > 0 and lines[idx - 1] != "":
+                issues.append(f"L{lno}: missing blank line before heading")
+            if idx + 1 < len(lines) and lines[idx + 1] != "":
+                issues.append(f"L{lno}: missing blank line after heading")
+            prev_h = lvl
+            continue
+        stripped_code = _strip_inline_code(line)
+        if line.startswith("|"):
+            row_r = line.rstrip()
+            if not row_r.endswith("|") or _is_escaped(row_r, len(row_r) - 1):
+                issues.append(f"L{lno}: missing closing pipe")
+            cells = _split_unescaped_pipes(line)
+            if table_cols is None:
+                table_cols = len(cells) - 2
+                if idx > 0 and lines[idx - 1] != "":
+                    issues.append(f"L{lno}: missing blank line before table")
+                if idx + 1 >= len(lines) or not re.match(r"^\|(?:\s*:?-{3}:?\s*\|)+$", lines[idx + 1]):
+                    issues.append(f"L{lno}: invalid or missing table delimiter")
+            elif len(cells) - 2 != table_cols:
+                issues.append(f"L{lno}: table column count mismatch")
+            if re.search(r"\| {3,}\||\|\||\| \|", stripped_code):
+                issues.append(f"L{lno}: unpadded or overspaced empty table cell")
+            if re.search(r"\|\s*[—–-]\s*(?=\|)", stripped_code):
+                issues.append(f"L{lno}: dash placeholder in empty table cell")
+        if re.search(r"&(#\d+|#x[0-9a-fA-F]+|[A-Za-z]+);", stripped_code):
+            issues.append(f"L{lno}: HTML entity outside code")
+        if re.search(r"[→⇒]", stripped_code):
+            issues.append(f"L{lno}: Unicode arrow outside code")
+    if fence_char:
+        issues.append("EOF: unclosed fence")
+    return issues
 
 
 def _load_module():
@@ -98,13 +254,50 @@ def test_report_includes_environment_rationale_and_artifact_columns() -> None:
         ),
     ],
 )
-def test_report_passes_check_markdown_lint(turns: list[dict], data: dict) -> None:
+def test_report_passes_markdown_hygiene_lint(turns: list[dict], data: dict) -> None:
     mod = _load_module()
     report = mod.build_markdown_report(data, turns, "Test Session", "2026-12-16", 0)
     assert "\n---\n" not in report
     assert "|---|---|" not in report
     assert "  \n" not in report
-    assert lint_bytes(report.encode("utf-8")) == []
+    assert _check_markdown_hygiene(report) == []
+
+
+def test_hygiene_helper_catches_table_and_inline_span_edge_cases() -> None:
+    bad_tbl = (
+        "# Title\n\n"
+        "| A | B |\n"
+        "| --- | --- |\n"
+        "| x &amp; y | → |\n"
+        "| path\\\\| ok |\n"
+        "|  | - |\n"
+        "| x |   |\n"
+        "| x | — |\n"
+        "Outro without blank line.\n"
+    )
+    hits = "\n".join(_check_markdown_hygiene(bad_tbl))
+    assert "HTML entity outside code" in hits
+    assert "Unicode arrow outside code" in hits
+    assert "table column count mismatch" not in hits
+    assert "missing blank line after table" in hits
+    assert "dash placeholder in empty table cell" in hits
+    assert "unpadded or overspaced empty table cell" in hits
+
+    bad_closing = "# Title\n\n| A | B |\n| --- | --- |\n| x | y \\|\n"
+    assert any("missing closing pipe" in h for h in _check_markdown_hygiene(bad_closing))
+
+    ok_doc = (
+        "# Title\n\n"
+        "Multi-backtick `` `x` &amp; → `` stays ignored.\n\n"
+        "| A | B |\n"
+        "| --- | --- |\n"
+        "| path\\\\ | `-` |\n"
+        "| `` `\\|` &amp; → `` |  |\n"
+    )
+    assert _check_markdown_hygiene(ok_doc) == []
+
+    bad_tbl_pipe = "# Title\n\n| A | B |\n| --- | --- |\n| `` `|` `` | ok |\n"
+    assert any("table column count mismatch" in h for h in _check_markdown_hygiene(bad_tbl_pipe))
 
 
 def test_report_avoids_trailing_whitespace_on_boundary_slice_and_empty_headers() -> None:
@@ -128,7 +321,7 @@ def test_report_avoids_trailing_whitespace_on_boundary_slice_and_empty_headers()
     assert "**Environment**: CLI" in report
     assert f"Code block ({'x' * 39})" in report
     assert all(not line.endswith(" ") for line in report.splitlines())
-    assert lint_bytes(report.encode("utf-8")) == []
+    assert _check_markdown_hygiene(report) == []
 
 
 def test_cli_supports_stdin_flag_and_rejects_file_plus_stdin() -> None:
@@ -163,7 +356,7 @@ def test_cli_runs_end_to_end_with_stdin(tmp_path: Path, monkeypatch: pytest.Monk
     assert len(reports) == 1
     raw_bytes = reports[0].read_bytes()
     assert b"\r\n" not in raw_bytes
-    assert lint_bytes(raw_bytes) == []
+    assert _check_markdown_hygiene(raw_bytes.decode("utf-8")) == []
 
     captured = capsys.readouterr()
     assert "[CONTEXT HANDOFF]" in captured.out
@@ -187,7 +380,7 @@ def test_multiline_items_preserved_in_prompt_and_report() -> None:
     assert "- Goal: Build retry helper with jitter" in report
     assert "- Constraint: Python stdlib only" in report
     assert "| 1 | Decided: Use exponential backoff |  |" in report
-    assert lint_bytes(report.encode("utf-8")) == []
+    assert _check_markdown_hygiene(report) == []
 
 
 def test_extract_turns_normalizes_crlf_and_preserves_fenced_blank_lines() -> None:
@@ -222,7 +415,7 @@ def test_output_headers_and_summary_match_skill_contract() -> None:
 
     report = mod.build_markdown_report(empty, [], "Sync Check", "2026-12-16", 0)
     assert "<summary>Click to expand extraction log</summary>" in report
-    assert lint_bytes(report.encode("utf-8")) == []
+    assert _check_markdown_hygiene(report) == []
 
 
 def test_cli_file_and_environment_flags(tmp_path: Path, capsys) -> None:
@@ -235,7 +428,7 @@ def test_cli_file_and_environment_flags(tmp_path: Path, capsys) -> None:
     report_path = next(out_dir.glob("conversation-export-*.md"))
     report_bytes = report_path.read_bytes()
     assert b"**Environment**: IDE" in report_bytes
-    assert lint_bytes(report_bytes) == []
+    assert _check_markdown_hygiene(report_bytes.decode("utf-8")) == []
     assert "File Run" in capsys.readouterr().out
 
 
@@ -261,7 +454,7 @@ def test_tilde_fenced_code_block_with_blank_lines_extracted_and_lint_clean() -> 
         assert "- artifact-1: python" in prompt
         report = mod.build_markdown_report(data, turns, "Tilde Test", "2026-12-16", 30)
         assert "| artifact-1 | code | Code block (python) |" in report
-        assert lint_bytes(report.encode("utf-8")) == []
+        assert _check_markdown_hygiene(report) == []
 
 
 def test_v2_subcommands_root_filtering_redaction_and_audit(tmp_path: Path, capsys) -> None:

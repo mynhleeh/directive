@@ -19,5 +19,8 @@ canvas-fonts/
 .agents/skills/*
 !.agents/skills/agent-workspaces/
 !.agents/skills/directive-research/
+!.agents/skills/md-audit-rewrite/
+!.agents/skills/md-author/
+!.agents/skills/md-family-sync/
 
 .agents/worktrees/

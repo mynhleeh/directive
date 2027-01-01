@@ -7,18 +7,26 @@ with zero back-links), internal skill link integrity, and runtime opencode.jsonc
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
+import sys
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 import pytest
 
-from scripts.check_markdown import scan_inline_spans
 from scripts.generate_skill_index import parse_domain, parse_frontmatter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+_CHECK_MD_PATH = REPO_ROOT / ".agents" / "skills" / "md-audit-rewrite" / "scripts" / "check_md.py"
+_CHECK_MD_SPEC = importlib.util.spec_from_file_location("directive_check_md", _CHECK_MD_PATH)
+assert _CHECK_MD_SPEC is not None and _CHECK_MD_SPEC.loader is not None
+_CHECK_MD_MOD = importlib.util.module_from_spec(_CHECK_MD_SPEC)
+sys.modules["directive_check_md"] = _CHECK_MD_MOD
+_CHECK_MD_SPEC.loader.exec_module(_CHECK_MD_MOD)
+scan_inline_spans = _CHECK_MD_MOD.scan_inline_spans
 RULES_DIR = REPO_ROOT / "rules"
 SKILLS_OWNED = REPO_ROOT / "skills" / "owned"
 EXTERNAL_DIR = REPO_ROOT / "skills" / "external"
