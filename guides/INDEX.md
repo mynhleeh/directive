@@ -18,13 +18,13 @@ Guides default to Tier 3; verified official vendor documents and canonical textb
 
 | Document | Tier | Source & updated | Use |
 | --- | --- | --- | --- |
-| [The Complete Guide to Building Skills for Claude](the-complete-guide-to-building-skill-for-claude.pdf) | Tier 2 | Local vendor PDF (Anthropic) - *updated 2026-08-26* | Official guide to creating skills. |
-| [Claude Code Docs Index (llms.txt)](claude-code-docs-index.md) | Tier 2 | [`code.claude.com/docs/llms.txt`](https://code.claude.com/docs/llms.txt) - *updated 2026-12-03* | Find direct Claude Code documentation pages. |
-| [VS Code Docs Index (llms.txt)](vs-code-docs-index.md) | Tier 2 | [`code.visualstudio.com/llms.txt`](https://code.visualstudio.com/llms.txt) - *updated 2026-12-11* | Find VS Code documentation, including agent configuration. |
-| [Codex Docs Index (llms.txt)](codex-docs-index.md) | Tier 2 | [`learn.chatgpt.com/docs/llms.txt`](https://learn.chatgpt.com/docs/llms.txt) - *updated 2026-12-10* | Find Codex and ChatGPT documentation pages. |
-| [Google Antigravity Docs Index (llms.txt)](antigravity-docs-index.md) | Tier 2 | [`antigravity.google/llms.txt`](https://antigravity.google/llms.txt) - *updated 2026-12-03* | Find direct Antigravity documentation pages. |
-| [Claude Code Tools Reference](claude-code-tools-reference.md) | Tier 2 | [`code.claude.com/docs/en/tools-reference.md`](https://code.claude.com/docs/en/tools-reference.md) - *updated 2026-12-03* | Look up Claude Code tools and permissions. |
-| [Antigravity Tools & CLI Reference](antigravity-tools-reference.md) | Tier 5 | Synthesized from official [`antigravity.google/docs`](https://antigravity.google/docs/sdk/tools) pages - *updated 2026-12-03* | Consult a local synthesis; check the linked official pages for current behavior. |
+| [The Complete Guide to Building Skills for Claude](the-complete-guide-to-building-skill-for-claude.pdf) | 2 | Local vendor PDF (Anthropic) - *updated 2026-08-26* | Official guide to creating skills. |
+| [Claude Code Docs Index (llms.txt)](claude-code-docs-index.md) | 2 | [code.claude.com/docs/llms.txt](https://code.claude.com/docs/llms.txt) - *updated 2026-12-03* | Find direct Claude Code documentation pages. |
+| [VS Code Docs Index (llms.txt)](vs-code-docs-index.md) | 2 | [code.visualstudio.com/llms.txt](https://code.visualstudio.com/llms.txt) - *updated 2026-12-11* | Find VS Code documentation, including agent configuration. |
+| [Codex Docs Index (llms.txt)](codex-docs-index.md) | 2 | [learn.chatgpt.com/docs/llms.txt](https://learn.chatgpt.com/docs/llms.txt) - *updated 2026-12-10* | Find Codex and ChatGPT documentation pages. |
+| [Google Antigravity Docs Index (llms.txt)](antigravity-docs-index.md) | 2 | [antigravity.google/llms.txt](https://antigravity.google/llms.txt) - *updated 2026-12-03* | Find direct Antigravity documentation pages. |
+| [Claude Code Tools Reference](claude-code-tools-reference.md) | 2 | [code.claude.com/docs/en/tools-reference.md](https://code.claude.com/docs/en/tools-reference.md) - *updated 2026-12-03* | Look up Claude Code tools and permissions. |
+| [Antigravity Tools & CLI Reference](antigravity-tools-reference.md) | 5 | Synthesized from official [antigravity.google/docs](https://antigravity.google/docs/sdk/tools) pages - *updated 2026-12-03* | Consult a local synthesis; check the linked official pages for current behavior. |
 
 ## Maintenance Rules
 

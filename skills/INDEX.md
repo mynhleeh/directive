@@ -16,16 +16,16 @@ Find a skill by its purpose, then read its full `SKILL.md` before using it. This
 
 | Source | Used for | Tier | Origin | Skills | Notes |
 | --- | --- | --- | --- | --- | --- |
-| [`owned`](owned/) | Owned standalone skills grouped by domain topic | `Tier 5` | In-house | 9 | Reusable source; verify runtime availability separately |
-| [`anthropics`](external/anthropics/) | Official Claude skills, skill creation, and document formats | `Tier 2` | Git Submodule | 20 | 4 document skills source-available only |
-| [`humanizer`](external/humanizer/) | Prose revision removing stock AI writing tells | `Tier 3` | Git Submodule | 1 | Standalone skill |
-| [`ppt-master`](external/ppt-master/) | Native editable PPTX generation, templates, and SVG-to-DrawingML workflows | `Tier 3` | Git Submodule | 1 | Standalone skill under `skills/ppt-master/`; optional `PyMuPDF` is AGPL-3.0 |
-| [`scientific-agent-skills`](external/scientific-agent-skills/) | Scientific computing, bioinformatics, chemistry, quantum | `Tier 3` | Git Submodule | 177 | Canonical skills under `skills/` |
-| [`superpowers`](external/superpowers/) | Structured brainstorming, TDD, planning, verification | `Tier 3` | Git Submodule | 15 | Canonical skills under `skills/` |
-| [`ui-ux-pro-max-skill`](external/ui-ux-pro-max-skill/) | UI/UX design intelligence, design systems, and slides | `Tier 3` | Git Submodule | 7 (13 raw) | `.claude/skills` deduplicates `cli/assets` |
-| [`andrej-karpathy`](external/andrej-karpathy/) | Behavioral coding heuristics adapted from Karpathy notes | `Tier 4` | Git Submodule | 1 | Third-party self-authored adaptation; candidate heuristics |
-| [`deeptutor-eduhub`](external/deeptutor-eduhub/) | Education, tutoring, study, and cognitive model skills | `Tier 4` | Vendored Dir | 67 | EduHub registry (`.hub-lock.json`); absent from `.gitmodules` |
-| [`diagram-skills-package`](external/diagram-skills-package/) | IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML) | `Tier 4` | Vendored Dir | 11 | Canonical skills reside under `claude-code/.claude/skills/` |
+| [owned](owned/) | Owned standalone skills grouped by domain topic | 5 | In-house | 9 | Reusable source; verify runtime availability separately |
+| [anthropics](external/anthropics/) | Official Claude skills, skill creation, and document formats | 2 | Git Submodule | 20 | 4 document skills source-available only |
+| [humanizer](external/humanizer/) | Prose revision removing stock AI writing tells | 3 | Git Submodule | 1 | Standalone skill |
+| [ppt-master](external/ppt-master/) | Native editable PPTX generation, templates, and SVG-to-DrawingML workflows | 3 | Git Submodule | 1 | Standalone skill under `skills/ppt-master/`; optional `PyMuPDF` is AGPL-3.0 |
+| [scientific-agent-skills](external/scientific-agent-skills/) | Scientific computing, bioinformatics, chemistry, quantum | 3 | Git Submodule | 177 | Canonical skills under `skills/` |
+| [superpowers](external/superpowers/) | Structured brainstorming, TDD, planning, verification | 3 | Git Submodule | 15 | Canonical skills under `skills/` |
+| [ui-ux-pro-max-skill](external/ui-ux-pro-max-skill/) | UI/UX design intelligence, design systems, and slides | 3 | Git Submodule | 7 (13 raw) | `.claude/skills` deduplicates `cli/assets` |
+| [andrej-karpathy](external/andrej-karpathy/) | Behavioral coding heuristics adapted from Karpathy notes | 4 | Git Submodule | 1 | Third-party self-authored adaptation; candidate heuristics |
+| [deeptutor-eduhub](external/deeptutor-eduhub/) | Education, tutoring, study, and cognitive model skills | 4 | Vendored Dir | 67 | EduHub registry (`.hub-lock.json`); absent from `.gitmodules` |
+| [diagram-skills-package](external/diagram-skills-package/) | IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML) | 4 | Vendored Dir | 11 | Canonical skills reside under `claude-code/.claude/skills/` |
 
 ## Owned Skills
 

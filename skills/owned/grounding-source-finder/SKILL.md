@@ -50,10 +50,10 @@ Ranks external source credibility only (distinct from internal workspace documen
 
 | Tier | Credibility Class | Examples | Usage Rule |
 | --- | --- | --- | --- |
-| **Tier 1** | Standards and regulatory bodies | ISO, IEEE, W3C, IETF RFC, NIST, COSO, IFRS/GAAP, statutory agencies | Primary external reference |
-| **Tier 2** | Canonical publishers and domain texts | Established engineering publishers and standard domain handbooks | Primary external reference |
-| **Tier 3** | Vetted industry and maintainer specs | OWASP, official framework and protocol docs, recognized engineering bodies | Valid when corroborated |
-| **Tier 4** | Unranked blogs, Q&A, AI summaries | Personal blogs, unlinked Q&A threads, LLM explainers | Supporting only; never standalone |
+| 1 | Standards and regulatory bodies | ISO, IEEE, W3C, IETF RFC, NIST, COSO, IFRS/GAAP, statutory agencies | Primary external reference |
+| 2 | Canonical publishers and domain texts | Established engineering publishers and standard domain handbooks | Primary external reference |
+| 3 | Vetted industry and maintainer specs | OWASP, official framework and protocol docs, recognized engineering bodies | Valid when corroborated |
+| 4 | Unranked blogs, Q&A, AI summaries | Personal blogs, unlinked Q&A threads, LLM explainers | Supporting only; never standalone |
 
 Require current editions (<= 3 years or active standard) for security, compliance, protocols, and APIs; accept enduring texts (10+ years) for invariant theory, algorithms, and accounting principles.
 
@@ -73,7 +73,7 @@ Emit 1 block in the user's language containing only live-verified URLs. If live 
 
 | # | Title | Author / Body | Year | Tier | Link | Problem-Class Coverage |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | ... | ... | ... | Tier 1..3 | [verified URL + access note] | ... |
+| 1 | ... | ... | ... | 1..3 | [verified URL + access note] | ... |
 
 ## Recommendation
 

@@ -30,12 +30,12 @@ The six tiers classify sources by provenance and verification, independently of 
 
 | Tier | Classification | Criteria and use |
 | --- | --- | --- |
-| Tier 1 | Normative standards and peer-reviewed literature | Statutory mandates, formal standards, peer-reviewed papers, and formal technical reports. Primary evidence for normative or empirical claims and formulas. |
-| Tier 2 | Official specifications and canonical textbooks | First-party vendor or protocol documentation, officially supported skill suites, and canonical technical books. Primary evidence for platform behavior, APIs, and established methods. |
-| Tier 3 | Vetted open source and curated guides | Open-source projects with substantial verification or adoption, vetted practitioner guides, and corroborated designs. Engineering or methodological baselines; verify licensing before reuse. |
-| Tier 4 | Articles and niche community resources | Articles, case studies, referenced Q&A, and smaller third-party packages. Supporting context; corroborate against stronger sources before normative use. |
-| Tier 5 | Owned and AI-authored working material | Instructions, drafts, conceptual models, scripts, and active project artifacts. Not independent proof of external facts; ground factual claims in stronger sources. |
-| Tier 6 | Historical and unverified material | Unverified captures, unranked personal posts, and LLM summaries. Historical or structural reference, not a factual premise without verification. |
+| 1 | Normative standards and peer-reviewed literature | Statutory mandates, formal standards, peer-reviewed papers, and formal technical reports. Primary evidence for normative or empirical claims and formulas. |
+| 2 | Official specifications and canonical textbooks | First-party vendor or protocol documentation, officially supported skill suites, and canonical technical books. Primary evidence for platform behavior, APIs, and established methods. |
+| 3 | Vetted open source and curated guides | Open-source projects with substantial verification or adoption, vetted practitioner guides, and corroborated designs. Engineering or methodological baselines; verify licensing before reuse. |
+| 4 | Articles and niche community resources | Articles, case studies, referenced Q&A, and smaller third-party packages. Supporting context; corroborate against stronger sources before normative use. |
+| 5 | Owned and AI-authored working material | Instructions, drafts, conceptual models, scripts, and active project artifacts. Not independent proof of external facts; ground factual claims in stronger sources. |
+| 6 | Historical and unverified material | Unverified captures, unranked personal posts, and LLM summaries. Historical or structural reference, not a factual premise without verification. |
 
 A category may have a default tier, but an individual resource's verified classification takes precedence. Record individual tiers and caveats in the owning `INDEX.md`, not in the resource's frontmatter.
 

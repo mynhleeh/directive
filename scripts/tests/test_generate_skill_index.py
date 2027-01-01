@@ -95,7 +95,7 @@ class TestOwnedSourceContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             output = gsi.generate_index_content(root / "owned", root / "external", root)
-            self.assertIn("[`owned`](owned/)", output)
+            self.assertIn("[owned](owned/)", output)
             self.assertIn("## External Skills", output)
 
 
@@ -204,8 +204,8 @@ class TestCheckDriftDetection(unittest.TestCase):
                 "## Choose a Source\n\n"
                 "| Source | Used for | Tier | Origin | Skills | Notes |\n"
                 "| --- | --- | --- | --- | --- | --- |\n"
-                "| [`owned`](owned/) | x | `Tier 5` | In-house | 2 | n |\n"
-                "| [`superpowers`](external/superpowers/) | x | `Tier 3` | Git | 1 | n |\n\n"
+                "| [owned](owned/) | x | 5 | In-house | 2 | n |\n"
+                "| [superpowers](external/superpowers/) | x | 3 | Git | 1 | n |\n\n"
                 "## Owned Skills\n\n### documentation\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
                 "| 1 | [a](owned/a/SKILL.md) | d |\n\n"
@@ -317,7 +317,13 @@ class TestGeneratedFormat(unittest.TestCase):
             )
             output = gsi.generate_index_content(root / "owned", root / "external", root)
             overview = output.split("## Choose a Source\n", 1)[1].split("## Owned Skills\n", 1)[0]
-            self.assertLess(overview.index("[`owned`]"), overview.index("[`humanizer`]"))
+            self.assertLess(overview.index("[owned]"), overview.index("[humanizer]"))
+            self.assertNotIn("[`", overview)
+            self.assertIn("| 5 | In-house |", overview)
+            self.assertIn("| 3 | Git Submodule |", overview)
+            self.assertNotIn("`Tier ", overview)
+            self.assertNotIn("| Tier 5 |", overview)
+            self.assertNotIn("| Tier 3 |", overview)
             self.assertLess(output.index("## Owned Skills"), output.index("## External Skills"))
             self.assertIn("[local-skill](owned/local-skill/SKILL.md)", output)
 

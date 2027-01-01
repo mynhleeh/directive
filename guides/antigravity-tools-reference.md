@@ -38,15 +38,15 @@ Google Antigravity exposes built-in tools across three distinct naming surfaces 
 | Search code / files | `search_directory`, `find_file` *(off)* | `run_command` / IDE tools | `grep_search`, `find_by_name` | `read_file(...)` |
 
 > [!IMPORTANT]
-> Per [`docs/hooks`](https://antigravity.google/docs/hooks), hook matchers compare against active runtime tool names **verbatim** (`read_file`, `write_file`, `edit_file`, `run_command`) and do **not** automatically rewrite retired or SDK-only names such as `view_file` or `create_file`.
+> Per [docs/hooks](https://antigravity.google/docs/hooks), hook matchers compare against active runtime tool names **verbatim** (`read_file`, `write_file`, `edit_file`, `run_command`) and do **not** automatically rewrite retired or SDK-only names such as `view_file` or `create_file`.
 
 ### Scope & Primary Sources
 
 This reference consolidates all official Google Antigravity documentation covering built-in tools, browser automation, permissions, lifecycle hooks, terminal sandboxing, execution modes, CLI flags, and slash commands:
 
-- SDK tools, subagents, policies, and lifecycle: [`docs/sdk/tools`](https://antigravity.google/docs/sdk/tools), [`docs/sdk/subagents`](https://antigravity.google/docs/sdk/subagents), [`docs/sdk/policies`](https://antigravity.google/docs/sdk/policies), [`docs/sdk/lifecycle`](https://antigravity.google/docs/sdk/lifecycle)
-- App/CLI runtime, permissions, hooks, sandbox, and browser: [`docs/permissions`](https://antigravity.google/docs/permissions), [`docs/hooks`](https://antigravity.google/docs/hooks), [`docs/sandbox`](https://antigravity.google/docs/sandbox), [`docs/subagents`](https://antigravity.google/docs/subagents), [`docs/learn/how-agents-work`](https://antigravity.google/docs/learn/how-agents-work), [`docs/browser`](https://antigravity.google/docs/browser), [`docs/ide/browser`](https://antigravity.google/docs/ide/browser), [`docs/ide/allowlist-denylist`](https://antigravity.google/docs/ide/allowlist-denylist)
-- CLI reference, modes, MCP, artifacts, and slash commands: [`docs/cli/reference`](https://antigravity.google/docs/cli/reference), [`docs/cli/modes`](https://antigravity.google/docs/cli/modes), [`docs/mcp`](https://antigravity.google/docs/mcp), [`docs/artifacts`](https://antigravity.google/docs/artifacts), [`docs/slash-commands`](https://antigravity.google/docs/slash-commands)
+- SDK tools, subagents, policies, and lifecycle: [docs/sdk/tools](https://antigravity.google/docs/sdk/tools), [docs/sdk/subagents](https://antigravity.google/docs/sdk/subagents), [docs/sdk/policies](https://antigravity.google/docs/sdk/policies), [docs/sdk/lifecycle](https://antigravity.google/docs/sdk/lifecycle)
+- App/CLI runtime, permissions, hooks, sandbox, and browser: [docs/permissions](https://antigravity.google/docs/permissions), [docs/hooks](https://antigravity.google/docs/hooks), [docs/sandbox](https://antigravity.google/docs/sandbox), [docs/subagents](https://antigravity.google/docs/subagents), [docs/learn/how-agents-work](https://antigravity.google/docs/learn/how-agents-work), [docs/browser](https://antigravity.google/docs/browser), [docs/ide/browser](https://antigravity.google/docs/ide/browser), [docs/ide/allowlist-denylist](https://antigravity.google/docs/ide/allowlist-denylist)
+- CLI reference, modes, MCP, artifacts, and slash commands: [docs/cli/reference](https://antigravity.google/docs/cli/reference), [docs/cli/modes](https://antigravity.google/docs/cli/modes), [docs/mcp](https://antigravity.google/docs/mcp), [docs/artifacts](https://antigravity.google/docs/artifacts), [docs/slash-commands](https://antigravity.google/docs/slash-commands)
 
 ## 2. SDK `BuiltinTools` Reference (`docs/sdk/tools`)
 
@@ -74,7 +74,7 @@ The Antigravity Python SDK defines 15 built-in system tools in `google.antigravi
 
 - `BuiltinTools.default()`: Returns the standard SDK toolset excluding legacy directory tools (`list_directory`, `search_directory`, `find_file`) and interactive `ask_question`.
 - `BuiltinTools.read_only()`: Returns a restricted read-only capability subset for audit or inspection agents.
-- `CapabilitiesConfig(enabled_tools=..., disabled_tools=..., enable_subagents=...)`: Restricts or extends the active tool list on `LocalAgentConfig` (see [`docs/sdk/tools`](https://antigravity.google/docs/sdk/tools) and [`docs/sdk/subagents`](https://antigravity.google/docs/sdk/subagents)):
+- `CapabilitiesConfig(enabled_tools=..., disabled_tools=..., enable_subagents=...)`: Restricts or extends the active tool list on `LocalAgentConfig` (see [docs/sdk/tools](https://antigravity.google/docs/sdk/tools) and [docs/sdk/subagents](https://antigravity.google/docs/sdk/subagents)):
 
 ```python
 from google.antigravity import LocalAgentConfig
@@ -90,7 +90,7 @@ config = LocalAgentConfig(
 
 ## 3. App/CLI Runtime, Orchestration, Plugin & MCP Tools
 
-The Antigravity App and CLI expose active runtime tool names across file manipulation, shell execution, background task control, subagent orchestration, web retrieval, plugins, and Model Context Protocol (MCP) integrations ([`docs/permissions`](https://antigravity.google/docs/permissions), [`docs/hooks`](https://antigravity.google/docs/hooks), [`docs/subagents`](https://antigravity.google/docs/subagents), [`docs/learn/how-agents-work`](https://antigravity.google/docs/learn/how-agents-work), [`docs/mcp`](https://antigravity.google/docs/mcp)).
+The Antigravity App and CLI expose active runtime tool names across file manipulation, shell execution, background task control, subagent orchestration, web retrieval, plugins, and Model Context Protocol (MCP) integrations ([docs/permissions](https://antigravity.google/docs/permissions), [docs/hooks](https://antigravity.google/docs/hooks), [docs/subagents](https://antigravity.google/docs/subagents), [docs/learn/how-agents-work](https://antigravity.google/docs/learn/how-agents-work), [docs/mcp](https://antigravity.google/docs/mcp)).
 
 ### 3.1. Active File, Shell & Research Tools
 
@@ -148,7 +148,7 @@ Antigravity IDE surfaces, newer editor profiles, and historical SDK configuratio
 
 ## 4. Browser Automation (`/browser` & `docs/browser`)
 
-Antigravity provides browser automation through a dedicated browser subagent triggered naturally in the App or explicitly via `/browser <task>` in the IDE and CLI ([`docs/browser`](https://antigravity.google/docs/browser), [`docs/ide/browser`](https://antigravity.google/docs/ide/browser), [`docs/ide/allowlist-denylist`](https://antigravity.google/docs/ide/allowlist-denylist)).
+Antigravity provides browser automation through a dedicated browser subagent triggered naturally in the App or explicitly via `/browser <task>` in the IDE and CLI ([docs/browser](https://antigravity.google/docs/browser), [docs/ide/browser](https://antigravity.google/docs/ide/browser), [docs/ide/allowlist-denylist](https://antigravity.google/docs/ide/allowlist-denylist)).
 
 ### 4.1. Browser Capabilities & Actions
 
@@ -235,7 +235,7 @@ Shell commands executed via `run_command` run inside OS-native isolation without
 
 ### 6.1. Antigravity CLI (`agy`) Launch Flags & Config
 
-CLI preferences live in `~/.gemini/antigravity-cli/settings.json` ([`docs/cli/reference`](https://antigravity.google/docs/cli/reference)).
+CLI preferences live in `~/.gemini/antigravity-cli/settings.json` ([docs/cli/reference](https://antigravity.google/docs/cli/reference)).
 
 | Flag / Shortcut | Scope | Behavior |
 | --- | --- | --- |
@@ -263,6 +263,6 @@ CLI preferences live in `~/.gemini/antigravity-cli/settings.json` ([`docs/cli/re
 
 ### 6.3. Official Source Links
 
-- SDK & API references: [`docs/sdk/tools`](https://antigravity.google/docs/sdk/tools), [`docs/sdk/subagents`](https://antigravity.google/docs/sdk/subagents), [`docs/sdk/policies`](https://antigravity.google/docs/sdk/policies), [`docs/sdk/lifecycle`](https://antigravity.google/docs/sdk/lifecycle)
-- App, CLI, & IDE tooling: [`docs/permissions`](https://antigravity.google/docs/permissions), [`docs/hooks`](https://antigravity.google/docs/hooks), [`docs/sandbox`](https://antigravity.google/docs/sandbox), [`docs/subagents`](https://antigravity.google/docs/subagents), [`docs/learn/how-agents-work`](https://antigravity.google/docs/learn/how-agents-work), [`docs/mcp`](https://antigravity.google/docs/mcp), [`docs/artifacts`](https://antigravity.google/docs/artifacts), [`docs/browser`](https://antigravity.google/docs/browser), [`docs/ide/browser`](https://antigravity.google/docs/ide/browser), [`docs/ide/allowlist-denylist`](https://antigravity.google/docs/ide/allowlist-denylist)
-- CLI & commands: [`docs/cli/reference`](https://antigravity.google/docs/cli/reference), [`docs/cli/modes`](https://antigravity.google/docs/cli/modes), [`docs/slash-commands`](https://antigravity.google/docs/slash-commands), [`docs/teamwork`](https://antigravity.google/docs/teamwork), [`docs/swarm`](https://antigravity.google/docs/swarm), [`docs/dynamic-workflows`](https://antigravity.google/docs/dynamic-workflows), [`docs/boost`](https://antigravity.google/docs/boost), [`docs/commands/btw`](https://antigravity.google/docs/commands/btw), [`docs/commands/learn`](https://antigravity.google/docs/commands/learn), [`docs/commands/goal`](https://antigravity.google/docs/commands/goal), [`docs/commands/schedule`](https://antigravity.google/docs/commands/schedule)
+- SDK & API references: [docs/sdk/tools](https://antigravity.google/docs/sdk/tools), [docs/sdk/subagents](https://antigravity.google/docs/sdk/subagents), [docs/sdk/policies](https://antigravity.google/docs/sdk/policies), [docs/sdk/lifecycle](https://antigravity.google/docs/sdk/lifecycle)
+- App, CLI, & IDE tooling: [docs/permissions](https://antigravity.google/docs/permissions), [docs/hooks](https://antigravity.google/docs/hooks), [docs/sandbox](https://antigravity.google/docs/sandbox), [docs/subagents](https://antigravity.google/docs/subagents), [docs/learn/how-agents-work](https://antigravity.google/docs/learn/how-agents-work), [docs/mcp](https://antigravity.google/docs/mcp), [docs/artifacts](https://antigravity.google/docs/artifacts), [docs/browser](https://antigravity.google/docs/browser), [docs/ide/browser](https://antigravity.google/docs/ide/browser), [docs/ide/allowlist-denylist](https://antigravity.google/docs/ide/allowlist-denylist)
+- CLI & commands: [docs/cli/reference](https://antigravity.google/docs/cli/reference), [docs/cli/modes](https://antigravity.google/docs/cli/modes), [docs/slash-commands](https://antigravity.google/docs/slash-commands), [docs/teamwork](https://antigravity.google/docs/teamwork), [docs/swarm](https://antigravity.google/docs/swarm), [docs/dynamic-workflows](https://antigravity.google/docs/dynamic-workflows), [docs/boost](https://antigravity.google/docs/boost), [docs/commands/btw](https://antigravity.google/docs/commands/btw), [docs/commands/learn](https://antigravity.google/docs/commands/learn), [docs/commands/goal](https://antigravity.google/docs/commands/goal), [docs/commands/schedule](https://antigravity.google/docs/commands/schedule)

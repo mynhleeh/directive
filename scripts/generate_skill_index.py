@@ -448,8 +448,8 @@ def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Pat
         canonical_count = len(skills_by_source[src])
         raw_count = raw_counts.get(src, canonical_count)
         count_str = f"{canonical_count} ({raw_count} raw)" if raw_count > canonical_count else str(canonical_count)
-        source_link = f"[`{src}`]({meta['rel_path']})"
-        tier_str = f"`Tier {meta['tier']}`"
+        source_link = f"[{src}]({meta['rel_path']})"
+        tier_str = str(meta["tier"])
         lines.append(
             f"| {source_link} | {meta['focus']} | {tier_str} | {meta['origin']} | {count_str} | {meta['notes']} |"
         )

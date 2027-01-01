@@ -362,8 +362,8 @@ For new documents with no confirmed identifier convention, traceable sections us
 ## 3. Escalation Roster & Communication
 | Escalation Tier | Role / Channel | Trigger Condition | SLA |
 | :---: | :--- | :--- | :---: |
-| Tier 1 | Primary On-Call SRE | Initial alert page | <= 5m |
-| Tier 2 | Database Engineering Lead | Verification fails after Step 2 | <= 15m |
+| 1 | Primary On-Call SRE | Initial alert page | <= 5m |
+| 2 | Database Engineering Lead | Verification fails after Step 2 | <= 15m |
 ````
 
 ### 3.9 Requirement Traceability Matrix (RTM) Template

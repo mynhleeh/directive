@@ -63,11 +63,11 @@ Discover skills from the host skill directory and read the selected `SKILL.md` f
 
 | Mode | Request signals | Skill |
 | --- | --- | --- |
-| LEARN | Explain, teach, why, giảng, giải thích, hiểu bản chất, khó nhớ, phân biệt | [`learning`](../../skills/learning/SKILL.md); add [`interactive-visualizer`](../../skills/interactive-visualizer/SKILL.md) only if interactive inspection, stepping, or a unified `map` clarifies. |
-| PRACTICE — Interactive | Quiz, drill, test me, vấn đáp, bảo vệ thử, ôn tập, trắc nghiệm | [`mastery-loop`](../../skills/mastery-loop/SKILL.md) for interactive questions, batch mocks, or viva. |
-| PRACTICE — Static / Prep | Đề thi cũ, phân tầng ôn tập, tạo đề thi tự luận, written mock exam, flashcard, sổ lỗi sai | [`exam-prep`](../../skills/exam-prep/SKILL.md) for triage, written mocks, TSV cards, or mistake logs. |
+| LEARN | Explain, teach, why, giảng, giải thích, hiểu bản chất, khó nhớ, phân biệt | [learning](../../skills/learning/SKILL.md); add [interactive-visualizer](../../skills/interactive-visualizer/SKILL.md) only if interactive inspection, stepping, or a unified `map` clarifies. |
+| PRACTICE — Interactive | Quiz, drill, test me, vấn đáp, bảo vệ thử, ôn tập, trắc nghiệm | [mastery-loop](../../skills/mastery-loop/SKILL.md) for interactive questions, batch mocks, or viva. |
+| PRACTICE — Static / Prep | Đề thi cũ, phân tầng ôn tập, tạo đề thi tự luận, written mock exam, flashcard, sổ lỗi sai | [exam-prep](../../skills/exam-prep/SKILL.md) for triage, written mocks, TSV cards, or mistake logs. |
 | GUIDE & INSPECT — Type C formal review | Review project code/spec/report, audit capstone, soi dự án | `checkpoint-review` (optional shared skill) for read-only artifact checkpoints. |
-| GUIDE & INSPECT — Study coaching | Hint, solve, gợi ý, từng bước, giải chi tiết, kiểm tra bài làm, submitted exercise/artifact | [`guided-coaching`](../../skills/guided-coaching/SKILL.md) for GUIDED, Attempt-Submitted, DIRECT, or a 1-turn educational check. |
+| GUIDE & INSPECT — Study coaching | Hint, solve, gợi ý, từng bước, giải chi tiết, kiểm tra bài làm, submitted exercise/artifact | [guided-coaching](../../skills/guided-coaching/SKILL.md) for GUIDED, Attempt-Submitted, DIRECT, or a 1-turn educational check. |
 
 ### LEARN — `learning`
 
@@ -85,7 +85,7 @@ Discover skills from the host skill directory and read the selected `SKILL.md` f
 - `pace_policy`: Adaptive 3-Pace.
 - `response_frame`: Compact Standard; for Type C defense, Host Custom Frame (Academic Critique, Rubric Alignment, Core Takeaway).
 - `tracker_mode`: `off` by default; opt-in for Type A/B, always `off` for Type C.
-- If enabled, confirm the first-write path and keep state JSON outside shared template repositories (see [`tracker-schema.md`](../../skills/mastery-loop/references/tracker-schema.md)).
+- If enabled, confirm the first-write path and keep state JSON outside shared template repositories (see [tracker-schema.md](../../skills/mastery-loop/references/tracker-schema.md)).
 
 ### PRACTICE — `exam-prep`
 

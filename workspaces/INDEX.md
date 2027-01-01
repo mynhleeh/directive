@@ -14,7 +14,7 @@ This catalog lists only configurations stored in Directive. Domain- and project-
 
 | Workspace | Storage | Tier | Purpose |
 | --- | --- | --- | --- |
-| [`academy`](academy/README.md) | Single-store | Tier 5 | Cross-course study workspace and starter for independent subject-specific workspaces. |
+| [academy](academy/README.md) | Single-store | 5 | Cross-course study workspace and starter for independent subject-specific workspaces. |
 
 Academy has no external live counterpart. Stored files declare a setup, not proven runtime activation.
 
