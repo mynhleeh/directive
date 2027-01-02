@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate skills/INDEX.md from owned and external skills.
 
-Enforces deterministic sorting, canonical source trust tiers, license attribution,
-description sanitization, and Markdown formatting compliance.
+Enforces deterministic sorting, canonical source trust tiers, description sanitization,
+and Markdown formatting compliance.
 """
 
 import argparse
@@ -20,7 +20,6 @@ if __package__ in (None, ""):
 from skills.scripts.skills_sync_lib.sources import (
     DEFAULT_MANIFEST_PATH,
     SourceSpec,
-    commit_web_url,
     load_sources,
     repo_web_url,
 )
@@ -33,29 +32,39 @@ DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
 
 SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
     "deeptutor-eduhub": {
-        "focus": "Education, tutoring, study, and cognitive model skills",
+        "description": (
+            "Education, tutoring, study, and cognitive model skills "
+            "(EduHub registry `.hub-lock.json`; absent from remote manifest)."
+        ),
         "tier": 4,
         "origin": "Vendored Dir",
-        "license": "Per-skill MIT / MIT-0; some missing",
-        "notes": "EduHub registry (`.hub-lock.json`); absent from remote manifest",
         "rel_path": "external/deeptutor-eduhub/",
     },
     "diagram-skills-package": {
-        "focus": "IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML)",
+        "description": (
+            "IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML; "
+            "canonical skills under `claude-code/.claude/skills/`)."
+        ),
         "tier": 4,
         "origin": "Vendored Dir",
-        "license": "MIT",
-        "notes": "Canonical skills reside under `claude-code/.claude/skills/`",
         "rel_path": "external/diagram-skills-package/",
     },
     "owned": {
-        "focus": "Owned standalone skills grouped by domain topic",
+        "description": "Owned standalone skills grouped by domain topic; verify runtime availability separately.",
         "tier": 5,
         "origin": "In-house",
-        "license": "MIT / Owned",
-        "notes": "Reusable source; verify runtime availability separately",
         "rel_path": "owned/",
     },
+}
+
+REMOTE_SOURCE_TIERS: Dict[str, int] = {
+    "andrej-karpathy": 4,
+    "anthropics": 2,
+    "humanizer": 3,
+    "ppt-master": 3,
+    "scientific-agent-skills": 3,
+    "superpowers": 3,
+    "ui-ux-pro-max-skill": 3,
 }
 
 DOMAIN_METADATA: Dict[str, str] = {
@@ -288,41 +297,6 @@ def _render_external_skills(
     return section
 
 
-def _render_remote_sources(remote_sources: Dict[str, SourceSpec]) -> List[str]:
-    """Render remote Git skill sources declared in skills/external-sources.json."""
-    section = [
-        "",
-        "## Remote Skill Sources",
-        "",
-        "Declared in [external-sources.json](external-sources.json) and pinned by full 40-character commit SHA. "
-        "Run `python skills/scripts/skills_sync.py catalog` to refresh the gitignored `.cache/external-catalog.json` index, "
-        "`search <query>` to find skills, and `install <source/skill | source>` to fetch into `.agents/skills/`.",
-        "",
-        "| Source | Used for | Tier | Pinned Ref | Skill Root | License & Notes |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    if not remote_sources:
-        return section
-    for spec in sorted(remote_sources.values(), key=lambda s: (s.tier, s.source_id.lower())):
-        web_url = repo_web_url(spec.url)
-        source_cell = f"[{spec.source_id}]({web_url})" if web_url.startswith(("http://", "https://")) else spec.source_id
-        short_ref = spec.ref[:7]
-        commit_url = commit_web_url(spec.url, spec.ref)
-        ref_cell = f"[`{short_ref}`]({commit_url})" if commit_url else f"`{short_ref}`"
-        focus_cell = clean_description(spec.focus)
-        lic_notes_raw = spec.license
-        if spec.notes:
-            sep = " " if lic_notes_raw.endswith(".") else ". "
-            lic_notes_raw = f"{lic_notes_raw}{sep}{spec.notes}"
-        if lic_notes_raw and not lic_notes_raw.endswith("."):
-            lic_notes_raw += "."
-        lic_notes_cell = clean_description(lic_notes_raw)
-        section.append(
-            f"| {source_cell} | {focus_cell} | {spec.tier} | {ref_cell} | `{spec.skill_root}` | {lic_notes_cell} |"
-        )
-    return section
-
-
 def _slice_section(content: str, start_heading: str, end_heading: Optional[str] = None) -> str:
     """Return text between start_heading and end_heading, or empty string if absent."""
     if start_heading not in content:
@@ -337,29 +311,30 @@ def _format_write_summary(output_path: Path, content: str) -> str:
     """Build the single-line stdout summary reported after writing INDEX.md."""
     choose_block = _slice_section(content, "## Choose a Source", "## Owned Skills")
     owned_block = _slice_section(content, "## Owned Skills", "## External Skills")
-    external_block = _slice_section(content, "## External Skills", "## Remote Skill Sources")
-    if not external_block:
-        external_block = _slice_section(content, "## External Skills")
-    remote_block = _slice_section(content, "## Remote Skill Sources")
+    external_block = _slice_section(content, "## External Skills")
     owned_lines = owned_block.splitlines()
     skill_count = sum(1 for line in (owned_block + "\n" + external_block).splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
-    source_count = sum(1 for line in choose_block.splitlines() if re.match(r"^\|\s*\[", line))
+    local_source_count = 0
+    remote_count = 0
+    in_choose_rows = False
+    for line in choose_block.splitlines():
+        if re.match(r"^\|\s*---\s*\|", line):
+            in_choose_rows = True
+            continue
+        if in_choose_rows:
+            if line.startswith("|"):
+                cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+                if len(cells) >= 5 and cells[-2] == "Remote Git":
+                    remote_count += 1
+                else:
+                    local_source_count += 1
+            elif line.strip():
+                break
     owned_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|", line))
     domain_count = sum(1 for line in owned_lines if line.startswith("### "))
     ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
-    remote_count = 0
-    in_remote_rows = False
-    for line in remote_block.splitlines():
-        if re.match(r"^\|\s*---\s*\|", line):
-            in_remote_rows = True
-            continue
-        if in_remote_rows:
-            if line.startswith("|"):
-                remote_count += 1
-            elif line.strip():
-                break
     return (
-        f"SUCCESS: Generated {output_path} ({skill_count} canonical local skills across {source_count} local sources: "
+        f"SUCCESS: Generated {output_path} ({skill_count} canonical local skills across {local_source_count} local sources: "
         f"{owned_count} owned across {domain_count} domains, {ext_source_count} vendored external sources; "
         f"{remote_count} remote sources)."
     )
@@ -383,6 +358,19 @@ def generate_index_content(
         raise ValueError(
             f"Unregistered skill source(s) discovered: {sorted(unknown_sources)}. "
             "Update SOURCE_METADATA with tier and provenance metadata before generating index."
+        )
+
+    overlapping_sources = sorted(set(SOURCE_METADATA.keys()) & set(remote_sources.keys()))
+    if overlapping_sources:
+        raise ValueError(
+            f"Source ID(s) registered in both local SOURCE_METADATA and remote manifest: {overlapping_sources}."
+        )
+
+    unknown_remote_sources = set(remote_sources.keys()) - set(REMOTE_SOURCE_TIERS.keys())
+    if unknown_remote_sources:
+        raise ValueError(
+            f"Unregistered remote skill source(s) missing trust tier: {sorted(unknown_remote_sources)}. "
+            "Update REMOTE_SOURCE_TIERS before generating index."
         )
 
     raw_counts = compute_raw_counts(owned_dir, external_dir)
@@ -435,6 +423,26 @@ def generate_index_content(
     for dom in owned_by_domain:
         owned_by_domain[dom].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
 
+    table_entries: List[Tuple[Tuple[int, int, str], str]] = []
+    for src in sorted_sources:
+        meta = SOURCE_METADATA[src]
+        canonical_count = len(skills_by_source[src])
+        raw_count = raw_counts.get(src, canonical_count)
+        count_str = f"{canonical_count} ({raw_count} raw)" if raw_count > canonical_count else str(canonical_count)
+        source_link = f"[{src}]({meta['rel_path']})"
+        row = f"| {source_link} | {meta['description']} | {meta['tier']} | {meta['origin']} | {count_str} |"
+        table_entries.append((_source_sort_key(src), row))
+
+    for source_id, spec in remote_sources.items():
+        web_url = repo_web_url(spec.url)
+        source_cell = f"[{source_id}]({web_url})" if web_url.startswith(("http://", "https://")) else source_id
+        tier = REMOTE_SOURCE_TIERS[source_id]
+        desc_cell = clean_description(spec.description)
+        row = f"| {source_cell} | {desc_cell} | {tier} | Remote Git | — |"
+        table_entries.append(((1, tier, source_id.lower()), row))
+
+    table_entries.sort(key=lambda pair: pair[0])
+
     lines: List[str] = [
         "---",
         "name: skills-index",
@@ -452,26 +460,20 @@ def generate_index_content(
         "",
         "## Choose a Source",
         "",
-        "| Source | Used for | Tier | Origin | Skills | Notes |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Source | Description | Tier | Origin | Skills |",
+        "| --- | --- | --- | --- | --- |",
+        *[row for _, row in table_entries],
+        "",
+        "Remote Git sources are declared in [external-sources.json](external-sources.json) and track upstream HEAD. "
+        "Run `python skills/scripts/skills_sync.py catalog` to refresh the gitignored `.cache/external-catalog.json` index, "
+        "`search <query>` to find skills, and `install <source/skill | source>` to fetch into `.agents/skills/` "
+        "(updating `.cache/external-catalog.json` with the installed `commit` SHA and metadata when upstream HEAD differs "
+        "from or is absent in the cache).",
     ]
-
-    for src in sorted_sources:
-        meta = SOURCE_METADATA[src]
-        canonical_count = len(skills_by_source[src])
-        raw_count = raw_counts.get(src, canonical_count)
-        count_str = f"{canonical_count} ({raw_count} raw)" if raw_count > canonical_count else str(canonical_count)
-        source_link = f"[{src}]({meta['rel_path']})"
-        tier_str = str(meta["tier"])
-        lines.append(
-            f"| {source_link} | {meta['focus']} | {tier_str} | {meta['origin']} | {count_str} | {meta['notes']} |"
-        )
 
     lines.extend(_render_owned_skills(owned_by_domain))
 
     lines.extend(_render_external_skills(sorted_sources, skills_by_source))
-
-    lines.extend(_render_remote_sources(remote_sources))
 
     lines.append("")
     return "\n".join(lines)

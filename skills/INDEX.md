@@ -14,11 +14,20 @@ Find a skill by its purpose, then read its full `SKILL.md` before using it. This
 
 ## Choose a Source
 
-| Source | Used for | Tier | Origin | Skills | Notes |
-| --- | --- | --- | --- | --- | --- |
-| [owned](owned/) | Owned standalone skills grouped by domain topic | 5 | In-house | 9 | Reusable source; verify runtime availability separately |
-| [deeptutor-eduhub](external/deeptutor-eduhub/) | Education, tutoring, study, and cognitive model skills | 4 | Vendored Dir | 67 | EduHub registry (`.hub-lock.json`); absent from remote manifest |
-| [diagram-skills-package](external/diagram-skills-package/) | IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML) | 4 | Vendored Dir | 11 | Canonical skills reside under `claude-code/.claude/skills/` |
+| Source | Description | Tier | Origin | Skills |
+| --- | --- | --- | --- | --- |
+| [owned](owned/) | Owned standalone skills grouped by domain topic; verify runtime availability separately. | 5 | In-house | 9 |
+| [anthropics](https://github.com/anthropics/skills) | Official Claude skills, skill creation, and document formats (excludes template/). | 2 | Remote Git | — |
+| [humanizer](https://github.com/blader/humanizer) | Prose revision removing stock AI writing tells. | 3 | Remote Git | — |
+| [ppt-master](https://github.com/hugohe3/ppt-master) | Native editable PPTX generation, templates, and SVG-to-DrawingML workflows. | 3 | Remote Git | — |
+| [scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) | Scientific computing, bioinformatics, chemistry, and quantum (skips docs/). | 3 | Remote Git | — |
+| [superpowers](https://github.com/obra/superpowers) | Structured brainstorming, TDD, planning, and verification. | 3 | Remote Git | — |
+| [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | UI/UX design intelligence, design systems, and slides (.claude/skills deduplicates cli/assets/skills/). | 3 | Remote Git | — |
+| [andrej-karpathy](https://github.com/multica-ai/andrej-karpathy-skills) | Behavioral coding heuristics adapted from Karpathy notes (third-party candidate adaptation). | 4 | Remote Git | — |
+| [deeptutor-eduhub](external/deeptutor-eduhub/) | Education, tutoring, study, and cognitive model skills (EduHub registry `.hub-lock.json`; absent from remote manifest). | 4 | Vendored Dir | 67 |
+| [diagram-skills-package](external/diagram-skills-package/) | IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML; canonical skills under `claude-code/.claude/skills/`). | 4 | Vendored Dir | 11 |
+
+Remote Git sources are declared in [external-sources.json](external-sources.json) and track upstream HEAD. Run `python skills/scripts/skills_sync.py catalog` to refresh the gitignored `.cache/external-catalog.json` index, `search <query>` to find skills, and `install <source/skill | source>` to fetch into `.agents/skills/` (updating `.cache/external-catalog.json` with the installed `commit` SHA and metadata when upstream HEAD differs from or is absent in the cache).
 
 ## Owned Skills
 
@@ -162,17 +171,3 @@ Owned skills are grouped alphabetically by domain topic. A listed source is not 
 | 11 | [usecase-diagram](external/diagram-skills-package/claude-code/.claude/skills/usecase-diagram/SKILL.md) | Dùng khi cần vẽ use case diagram (tổng quan actor + use case bằng hình) cho 1 feature. Kích hoạt bằng `/usecase-diagram --feature <slug>`. Khác `/usecase` (doc text chi tiết từng use case). Dùng PlantUML native (không phải Mermaid workaround) - package grouping, include/extend/generalization chuẩn UML. |
 
 </details>
-
-## Remote Skill Sources
-
-Declared in [external-sources.json](external-sources.json) and pinned by full 40-character commit SHA. Run `python skills/scripts/skills_sync.py catalog` to refresh the gitignored `.cache/external-catalog.json` index, `search <query>` to find skills, and `install <source/skill | source>` to fetch into `.agents/skills/`.
-
-| Source | Used for | Tier | Pinned Ref | Skill Root | License & Notes |
-| --- | --- | --- | --- | --- | --- |
-| [anthropics](https://github.com/anthropics/skills) | Official Claude skills, skill creation, and document formats | 2 | [`e4bb5d9`](https://github.com/anthropics/skills/commit/e4bb5d960d87126ff3b3a8af1a104b7db67560ba) | `skills` | Apache-2.0 (most); docx/pdf/pptx/xlsx proprietary. 4 document skills source-available only; template/ excluded. |
-| [humanizer](https://github.com/blader/humanizer) | Prose revision removing stock AI writing tells | 3 | [`a32f244`](https://github.com/blader/humanizer/commit/a32f24407364c74c812b43c15926d638bee1e072) | `.` | MIT. Standalone skill at repo root. |
-| [ppt-master](https://github.com/hugohe3/ppt-master) | Native editable PPTX generation, templates, and SVG-to-DrawingML workflows | 3 | [`63a0367`](https://github.com/hugohe3/ppt-master/commit/63a03673d5c3c928e7f52983a2c8ec65bac30002) | `skills` | MIT (optional PyMuPDF dependency is AGPL-3.0). Self-contained under skills/ppt-master/. |
-| [scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) | Scientific computing, bioinformatics, chemistry, quantum | 3 | [`c21d13b`](https://github.com/K-Dense-AI/scientific-agent-skills/commit/c21d13b3cc2894680229ba9959a53281acb9200e) | `skills` | MIT. Canonical skills under skills/ (skips heavy docs/). |
-| [superpowers](https://github.com/obra/superpowers) | Structured brainstorming, TDD, planning, verification | 3 | [`22f0b46`](https://github.com/obra/superpowers/commit/22f0b463e7a5e579904dd6211a520321035526f7) | `skills` | MIT. Canonical skills under skills/ (pinned at v7.0.2). |
-| [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | UI/UX design intelligence, design systems, and slides | 3 | [`281e453`](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/commit/281e4537afb11333ac9947783779aaf314ebfbf2) | `.claude/skills` | MIT. .claude/skills deduplicates cli/assets/skills/. |
-| [andrej-karpathy](https://github.com/multica-ai/andrej-karpathy-skills) | Behavioral coding heuristics adapted from Karpathy notes | 4 | [`2c60614`](https://github.com/multica-ai/andrej-karpathy-skills/commit/2c606141936f1eeef17fa3043a72095b4765b9c2) | `skills` | MIT (in skill). Third-party self-authored adaptation; candidate heuristics. |

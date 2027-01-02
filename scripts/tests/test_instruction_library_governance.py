@@ -1234,15 +1234,12 @@ def test_collect_external_top_includes_local_dirs_and_remote_manifest(tmp_path: 
     (tmp_path / "skills" / "external-sources.json").write_text(
         json.dumps(
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "sources": {
                     "remote-pack": {
                         "url": "https://github.com/example/remote.git",
-                        "ref": "a" * 40,
                         "skill_root": "skills",
-                        "tier": 3,
-                        "focus": "Demo",
-                        "license": "MIT",
+                        "description": "Demo",
                     }
                 },
             }

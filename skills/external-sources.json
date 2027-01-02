@@ -1,27 +1,18 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "sources": {
     "andrej-karpathy": {
       "url": "https://github.com/multica-ai/andrej-karpathy-skills.git",
-      "ref": "2c606141936f1eeef17fa3043a72095b4765b9c2",
       "skill_root": "skills",
-      "tier": 4,
-      "focus": "Behavioral coding heuristics adapted from Karpathy notes",
-      "license": "MIT (in skill)",
-      "notes": "Third-party self-authored adaptation; candidate heuristics"
+      "description": "Behavioral coding heuristics adapted from Karpathy notes (third-party candidate adaptation)."
     },
     "anthropics": {
       "url": "https://github.com/anthropics/skills.git",
-      "ref": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
       "skill_root": "skills",
-      "tier": 2,
-      "focus": "Official Claude skills, skill creation, and document formats",
-      "license": "Apache-2.0 (most); docx/pdf/pptx/xlsx proprietary",
-      "notes": "4 document skills source-available only; template/ excluded"
+      "description": "Official Claude skills, skill creation, and document formats (excludes template/)."
     },
     "humanizer": {
       "url": "https://github.com/blader/humanizer.git",
-      "ref": "a32f24407364c74c812b43c15926d638bee1e072",
       "skill_root": ".",
       "install_exclude": [
         ".git",
@@ -32,46 +23,27 @@
         "CHANGELOG.md",
         "package.json"
       ],
-      "tier": 3,
-      "focus": "Prose revision removing stock AI writing tells",
-      "license": "MIT",
-      "notes": "Standalone skill at repo root"
+      "description": "Prose revision removing stock AI writing tells."
     },
     "ppt-master": {
       "url": "https://github.com/hugohe3/ppt-master.git",
-      "ref": "63a03673d5c3c928e7f52983a2c8ec65bac30002",
       "skill_root": "skills",
-      "tier": 3,
-      "focus": "Native editable PPTX generation, templates, and SVG-to-DrawingML workflows",
-      "license": "MIT (optional PyMuPDF dependency is AGPL-3.0)",
-      "notes": "Self-contained under skills/ppt-master/"
+      "description": "Native editable PPTX generation, templates, and SVG-to-DrawingML workflows."
     },
     "scientific-agent-skills": {
       "url": "https://github.com/K-Dense-AI/scientific-agent-skills.git",
-      "ref": "c21d13b3cc2894680229ba9959a53281acb9200e",
       "skill_root": "skills",
-      "tier": 3,
-      "focus": "Scientific computing, bioinformatics, chemistry, quantum",
-      "license": "MIT",
-      "notes": "Canonical skills under skills/ (skips heavy docs/)"
+      "description": "Scientific computing, bioinformatics, chemistry, and quantum (skips docs/)."
     },
     "superpowers": {
       "url": "https://github.com/obra/superpowers.git",
-      "ref": "22f0b463e7a5e579904dd6211a520321035526f7",
       "skill_root": "skills",
-      "tier": 3,
-      "focus": "Structured brainstorming, TDD, planning, verification",
-      "license": "MIT",
-      "notes": "Canonical skills under skills/ (pinned at v7.0.2)"
+      "description": "Structured brainstorming, TDD, planning, and verification."
     },
     "ui-ux-pro-max-skill": {
       "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
-      "ref": "281e4537afb11333ac9947783779aaf314ebfbf2",
       "skill_root": ".claude/skills",
-      "tier": 3,
-      "focus": "UI/UX design intelligence, design systems, and slides",
-      "license": "MIT",
-      "notes": ".claude/skills deduplicates cli/assets/skills/"
+      "description": "UI/UX design intelligence, design systems, and slides (.claude/skills deduplicates cli/assets/skills/)."
     }
   }
 }

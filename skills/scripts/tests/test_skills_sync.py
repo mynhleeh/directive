@@ -10,17 +10,17 @@ import unittest
 from unittest.mock import patch
 
 import skills.scripts.skills_sync as cli
-from skills.scripts.skills_sync_lib.catalog import build_catalog, search_catalog
+from skills.scripts.skills_sync_lib.catalog import build_catalog, load_catalog, needs_catalog_refresh, search_catalog
 from skills.scripts.skills_sync_lib.fetcher import (
     install_targets,
     parse_target,
+    sparse_checkout_repo,
     temp_workspace,
     validate_skill_name,
 )
 from skills.scripts.skills_sync_lib.sources import (
     DEFAULT_MANIFEST_PATH,
     SourceSpec,
-    commit_web_url,
     load_sources,
     repo_web_url,
 )
@@ -56,7 +56,7 @@ def _create_local_git_repo(repo_dir: Path, files: dict[str, str]) -> tuple[str, 
 
 
 class TestSourcesValidation(unittest.TestCase):
-    def test_repo_manifest_is_valid_and_has_seven_full_sha_sources(self):
+    def test_repo_manifest_is_valid_v2_and_has_seven_sources(self):
         sources = load_sources(DEFAULT_MANIFEST_PATH)
         self.assertEqual(
             sorted(sources.keys()),
@@ -71,32 +71,45 @@ class TestSourcesValidation(unittest.TestCase):
             ],
         )
         for spec in sources.values():
-            self.assertEqual(len(spec.ref), 40)
-            self.assertTrue(all(ch in "0123456789abcdef" for ch in spec.ref))
+            self.assertTrue(spec.description.strip())
+            self.assertFalse(hasattr(spec, "ref"))
+            self.assertFalse(hasattr(spec, "tier"))
+            self.assertFalse(hasattr(spec, "license"))
+            self.assertFalse(hasattr(spec, "focus"))
+            self.assertFalse(hasattr(spec, "notes"))
         self.assertIn(".github", sources["humanizer"].install_exclude)
 
-    def test_rejects_short_sha_bad_scheme_and_traversal_paths(self):
+    def test_rejects_v1_schema_deprecated_keys_bad_scheme_and_traversal_paths(self):
         with temp_workspace("test-src-") as root:
             cases = [
-                ("short-ref", {"url": "https://github.com/a/b.git", "ref": "e4bb5d9", "skill_root": "skills", "tier": 2, "focus": "x", "license": "MIT"}),
-                ("bad-scheme", {"url": "ftp://example.com/a.git", "ref": "a" * 40, "skill_root": "skills", "tier": 2, "focus": "x", "license": "MIT"}),
-                ("option-url", {"url": "--upload-pack=evil", "ref": "a" * 40, "skill_root": "skills", "tier": 2, "focus": "x", "license": "MIT"}),
-                ("traversal-root", {"url": "https://github.com/a/b.git", "ref": "a" * 40, "skill_root": "../skills", "tier": 2, "focus": "x", "license": "MIT"}),
-                ("bad-tier", {"url": "https://github.com/a/b.git", "ref": "a" * 40, "skill_root": "skills", "tier": 7, "focus": "x", "license": "MIT"}),
-                ("traversal-exclude", {"url": "https://github.com/a/b.git", "ref": "a" * 40, "skill_root": ".", "tier": 3, "focus": "x", "license": "MIT", "install_exclude": ["../x"]}),
-                ("newline-ref", {"url": "https://github.com/a/b.git", "ref": "a" * 40 + "\n", "skill_root": "skills", "tier": 2, "focus": "x", "license": "MIT"}),
-                ("newline-root", {"url": "https://github.com/a/b.git", "ref": "a" * 40, "skill_root": "skills\n", "tier": 2, "focus": "x", "license": "MIT"}),
-                ("newline-exclude", {"url": "https://github.com/a/b.git", "ref": "a" * 40, "skill_root": ".", "tier": 3, "focus": "x", "license": "MIT", "install_exclude": [".github\n"]}),
+                ("bad-scheme", {"url": "ftp://example.com/a.git", "skill_root": "skills", "description": "x"}),
+                ("option-url", {"url": "--upload-pack=evil", "skill_root": "skills", "description": "x"}),
+                ("traversal-root", {"url": "https://github.com/a/b.git", "skill_root": "../skills", "description": "x"}),
+                ("empty-desc", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "   "}),
+                ("deprecated-ref", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "ref": "a" * 40}),
+                ("deprecated-tier", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "tier": 2}),
+                ("deprecated-license", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "license": "MIT"}),
+                ("deprecated-focus", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "focus": "x"}),
+                ("deprecated-notes", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "notes": "n"}),
+                ("unknown-key", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "extra": 1}),
+                ("traversal-exclude", {"url": "https://github.com/a/b.git", "skill_root": ".", "description": "x", "install_exclude": ["../x"]}),
+                ("newline-root", {"url": "https://github.com/a/b.git", "skill_root": "skills\n", "description": "x"}),
+                ("newline-exclude", {"url": "https://github.com/a/b.git", "skill_root": ".", "description": "x", "install_exclude": [".github\n"]}),
             ]
             for label, entry in cases:
                 manifest = root / f"{label}.json"
                 manifest.write_text(
-                    json.dumps({"schema_version": 1, "sources": {"demo": entry}}),
+                    json.dumps({"schema_version": 2, "sources": {"demo": entry}}),
                     encoding="utf-8",
                 )
                 with self.subTest(case=label):
                     with self.assertRaises(ValueError):
                         load_sources(manifest)
+
+            v1_manifest = root / "v1-ver.json"
+            v1_manifest.write_text(json.dumps({"schema_version": 1, "sources": {}}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_sources(v1_manifest)
 
             bool_manifest = root / "bool-ver.json"
             bool_manifest.write_text(
@@ -108,28 +121,16 @@ class TestSourcesValidation(unittest.TestCase):
 
             newline_id_manifest = root / "newline-id.json"
             newline_id_manifest.write_text(
-                json.dumps({"schema_version": 1, "sources": {"demo\n": {"url": "https://github.com/a/b.git", "ref": "a" * 40, "skill_root": "skills", "tier": 2, "focus": "x", "license": "MIT"}}}),
+                json.dumps({"schema_version": 2, "sources": {"demo\n": {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x"}}}),
                 encoding="utf-8",
             )
             with self.assertRaises(ValueError):
                 load_sources(newline_id_manifest)
 
-    def test_web_url_helpers(self):
+    def test_repo_web_url_helper(self):
         self.assertEqual(repo_web_url("https://github.com/obra/superpowers.git"), "https://github.com/obra/superpowers")
-        self.assertEqual(
-            commit_web_url("https://github.com/obra/superpowers.git", "a" * 40),
-            f"https://github.com/obra/superpowers/commit/{'a' * 40}",
-        )
-        self.assertEqual(
-            commit_web_url("https://github.com:443/obra/superpowers.git", "a" * 40),
-            f"https://github.com:443/obra/superpowers/commit/{'a' * 40}",
-        )
-        self.assertEqual(
-            commit_web_url("https://gitlab.com/org/repo.git", "b" * 40),
-            f"https://gitlab.com/org/repo/-/commit/{'b' * 40}",
-        )
-        self.assertEqual(commit_web_url("https://notgitlab.example.com/org/repo.git", "b" * 40), "")
-        self.assertEqual(commit_web_url("file:///tmp/repo", "a" * 40), "")
+        self.assertEqual(repo_web_url("https://github.com/obra/superpowers"), "https://github.com/obra/superpowers")
+        self.assertEqual(repo_web_url("file:///tmp/repo"), "file:///tmp/repo")
 
 
 class TestTargetGuards(unittest.TestCase):
@@ -138,20 +139,14 @@ class TestTargetGuards(unittest.TestCase):
             "demo": SourceSpec(
                 source_id="demo",
                 url="https://github.com/a/b.git",
-                ref="a" * 40,
                 skill_root="skills",
-                tier=3,
-                focus="demo",
-                license="MIT",
+                description="demo",
             ),
             "solo": SourceSpec(
                 source_id="solo",
                 url="https://github.com/a/solo.git",
-                ref="b" * 40,
                 skill_root=".",
-                tier=3,
-                focus="solo",
-                license="MIT",
+                description="solo",
             ),
         }
         self.assertEqual(validate_skill_name("my-skill_1.0"), "my-skill_1.0")
@@ -200,45 +195,45 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
                 "nested": SourceSpec(
                     source_id="nested",
                     url=nested_url,
-                    ref=nested_sha,
                     skill_root="skills",
-                    tier=2,
-                    focus="Nested skills",
-                    license="Apache-2.0; alpha proprietary",
+                    description="Nested skills",
                 ),
                 "solo": SourceSpec(
                     source_id="solo",
                     url=solo_url,
-                    ref=solo_sha,
                     skill_root=".",
-                    tier=3,
-                    focus="Standalone root skill",
-                    license="MIT",
+                    description="Standalone root skill",
                     install_exclude=(".git", ".github", "AGENTS.md"),
                 ),
             }
             cache_path = root / ".cache" / "external-catalog.json"
             dest_dir = root / "dest"
 
-            # Refresh subset first, then merge second subset (verifying progress callback).
+            # Refresh subset first, then merge second subset (verifying HEAD fetch, commit key, and progress callback).
             progress_events: list[str] = []
             build_catalog(sources, cache_path, selected_sources=["nested"], on_progress=progress_events.append)
-            self.assertTrue(any("Fetching nested" in msg for msg in progress_events))
-            self.assertTrue(any("Done nested: 2 skills" in msg for msg in progress_events))
+            self.assertTrue(any("Fetching nested (HEAD)" in msg for msg in progress_events))
+            self.assertTrue(any(f"Done nested @ {nested_sha[:7]}: 2 skills" in msg for msg in progress_events))
             payload = build_catalog(sources, cache_path, selected_sources=["solo"])
+            self.assertEqual(payload["schema_version"], 2)
             self.assertEqual(sorted(payload["sources"].keys()), ["nested", "solo"])
+            self.assertEqual(payload["sources"]["nested"]["commit"], nested_sha)
+            self.assertEqual(payload["sources"]["solo"]["commit"], solo_sha)
+            self.assertNotIn("ref", payload["sources"]["nested"])
             self.assertEqual([s["skill"] for s in payload["skills"]], ["alpha", "beta", "solo"])
             self.assertEqual(len(search_catalog(cache_path, "metabolic")), 1)
             self.assertEqual(len(search_catalog(cache_path, "tool", source_filter="nested")), 2)
 
-            # Dry-run writes nothing.
+            # Dry-run writes nothing and leaves commit None.
             dry = install_targets(["nested/alpha"], sources, dest_dir, dry_run=True, cache_path=cache_path)
             self.assertEqual(dry[0].status, "would-install")
+            self.assertIsNone(dry[0].commit)
             self.assertFalse((dest_dir / "alpha").exists())
 
-            # Install single nested skill with helper script.
+            # Install single nested skill with helper script and verify resolved commit.
             res_alpha = install_targets(["nested/alpha"], sources, dest_dir)
             self.assertEqual(res_alpha[0].status, "installed")
+            self.assertEqual(res_alpha[0].commit, nested_sha)
             self.assertTrue((dest_dir / "alpha" / "SKILL.md").is_file())
             self.assertTrue((dest_dir / "alpha" / "scripts" / "run.py").is_file())
 
@@ -247,16 +242,19 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             with patch("skills.scripts.skills_sync_lib.fetcher.sparse_checkout_repo", side_effect=AssertionError("must not fetch")):
                 res_skip = install_targets(["nested/alpha"], sources, dest_dir, force=False)
             self.assertEqual(res_skip[0].status, "skipped-exists")
+            self.assertIsNone(res_skip[0].commit)
             self.assertTrue((dest_dir / "alpha" / "local.txt").is_file())
 
             # Overwrite cleanly with --force.
             res_force = install_targets(["nested/alpha"], sources, dest_dir, force=True)
             self.assertEqual(res_force[0].status, "installed")
+            self.assertEqual(res_force[0].commit, nested_sha)
             self.assertFalse((dest_dir / "alpha" / "local.txt").exists())
 
             # Install standalone root skill honoring install_exclude.
             res_solo = install_targets(["solo"], sources, dest_dir)
             self.assertEqual(res_solo[0].status, "installed")
+            self.assertEqual(res_solo[0].commit, solo_sha)
             self.assertTrue((dest_dir / "solo" / "SKILL.md").is_file())
             self.assertTrue((dest_dir / "solo" / "LICENSE").is_file())
             self.assertTrue((dest_dir / "solo" / "scripts" / "helper.py").is_file())
@@ -267,6 +265,7 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             with patch("skills.scripts.skills_sync_lib.fetcher.sparse_checkout_repo", side_effect=AssertionError("must not fetch")):
                 res_solo_skip = install_targets(["solo"], sources, dest_dir, force=False)
             self.assertEqual(res_solo_skip[0].status, "skipped-exists")
+            self.assertIsNone(res_solo_skip[0].commit)
 
             # Verify timeout translates to RuntimeError.
             with patch(
@@ -284,21 +283,38 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             self.assertTrue((dest_dir / "beta" / "SKILL.md").is_file())
             self.assertFalse((dest_dir / "template").exists())
 
-            # CLI integration: missing cache error, search --json, install skip exit code 1 + license notice.
+            # Whole-source nested install when all skills already exist returns skipped-exists with commit=None.
+            res_all_skip = install_targets(["nested"], sources, dest_dir, force=False)
+            self.assertTrue(all(r.status == "skipped-exists" and r.commit is None for r in res_all_skip))
+
+            # Multi-skill install on same source performs exactly one sparse_checkout_repo call.
+            multi_dest = root / "multi-dest"
+            with patch(
+                "skills.scripts.skills_sync_lib.fetcher.sparse_checkout_repo",
+                wraps=sparse_checkout_repo,
+            ) as m_fetch:
+                res_multi = install_targets(["nested/alpha", "nested/beta"], sources, multi_dest)
+            self.assertEqual(m_fetch.call_count, 1)
+            self.assertEqual({r.commit for r in res_multi}, {nested_sha})
+
+            # CLI integration: missing cache error, search --json, install skip exit code 1 (no License output).
             manifest = root / "external-sources.json"
             manifest.write_text(
                 json.dumps(
                     {
-                        "schema_version": 1,
+                        "schema_version": 2,
                         "sources": {
                             "nested": {
                                 "url": nested_url,
-                                "ref": nested_sha,
                                 "skill_root": "skills",
-                                "tier": 2,
-                                "focus": "Nested",
-                                "license": "Apache-2.0; alpha proprietary",
-                            }
+                                "description": "Nested",
+                            },
+                            "solo": {
+                                "url": solo_url,
+                                "skill_root": ".",
+                                "description": "Solo",
+                                "install_exclude": [".git", ".github", "AGENTS.md"],
+                            },
                         },
                     }
                 ),
@@ -323,7 +339,7 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
                     ["--manifest", str(manifest), "--cache", str(cache_path), "install", "nested/alpha", "--dest", str(dest_dir)]
                 )
             self.assertEqual(rc, 1)
-            self.assertIn("License (nested): Apache-2.0; alpha proprietary", stdout.getvalue())
+            self.assertNotIn("License", stdout.getvalue())
             self.assertIn("SKIP", stdout.getvalue())
 
             # CLI catalog, empty search, no-match search, dry-run variants, and --force overwrite.
@@ -332,8 +348,9 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             with patch("sys.stdout", stdout), patch("sys.stderr", stderr):
                 rc = cli.main(["--manifest", str(manifest), "--cache", str(cli_cache), "catalog"])
             self.assertEqual(rc, 0)
-            self.assertIn("Cached 2 skills across 1 sources", stdout.getvalue())
-            self.assertIn("Fetching nested", stderr.getvalue())
+            self.assertIn("Cached 3 skills across 2 sources", stdout.getvalue())
+            self.assertIn("Fetching nested (HEAD)", stderr.getvalue())
+            self.assertIn(f"@ {nested_sha[:7]}", stdout.getvalue())
 
             stderr = io.StringIO()
             with patch("sys.stderr", stderr):
@@ -351,6 +368,7 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
                 rc = cli.main(["--manifest", str(manifest), "--cache", str(missing_cache), "install", "nested", "--dest", str(root / "empty-dest"), "--dry-run"])
             self.assertEqual(rc, 0)
             self.assertIn("nested/*", stdout.getvalue())
+            self.assertFalse(missing_cache.exists())
 
             stdout = io.StringIO()
             with patch("sys.stdout", stdout):
@@ -368,7 +386,46 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             with patch("sys.stdout", stdout):
                 rc = cli.main(["--manifest", str(manifest), "--cache", str(cli_cache), "install", "nested/alpha", "--dest", str(dest_dir), "--force"])
             self.assertEqual(rc, 0)
-            self.assertIn("INSTALLED: nested/alpha", stdout.getvalue())
+            self.assertIn(f"INSTALLED: nested/alpha @ {nested_sha[:7]}", stdout.getvalue())
+            # Unchanged HEAD commit does not trigger redundant catalog refresh.
+            self.assertNotIn("CACHE UPDATED", stdout.getvalue())
+
+            # Moving upstream HEAD + single-skill install updates both installed skill and cache metadata.
+            nested_repo = root / "nested-repo"
+            new_skill = nested_repo / "skills" / "gamma" / "SKILL.md"
+            new_skill.parent.mkdir(parents=True)
+            new_skill.write_text("---\nname: gamma\ndescription: Gamma latest tool\n---\n# Gamma\n", encoding="utf-8")
+            _git(nested_repo, "add", ".")
+            _git(nested_repo, "commit", "-q", "-m", "add gamma")
+            new_nested_sha = _git(nested_repo, "rev-parse", "HEAD")
+            self.assertNotEqual(new_nested_sha, nested_sha)
+
+            # Mixed skip (solo exists) + install (nested/gamma new) updates cache BEFORE returning exit code 1.
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch("sys.stdout", stdout), patch("sys.stderr", stderr):
+                rc = cli.main(
+                    ["--manifest", str(manifest), "--cache", str(cli_cache), "install", "solo", "nested/gamma", "--dest", str(dest_dir)]
+                )
+            self.assertEqual(rc, 1)
+            self.assertIn("SKIP", stdout.getvalue())
+            self.assertIn(f"CACHE UPDATED: nested @ {new_nested_sha[:7]}", stdout.getvalue())
+            updated = load_catalog(cli_cache)
+            self.assertEqual(updated["sources"]["nested"]["commit"], new_nested_sha)
+            self.assertEqual(updated["sources"]["nested"]["skill_count"], 3)
+            self.assertEqual(updated["sources"]["solo"]["commit"], solo_sha)
+            self.assertIn("gamma", [s["skill"] for s in updated["skills"]])
+
+            # Install into missing cache builds a valid v2 cache entry for that installed source.
+            fresh_cache = root / "fresh-cache.json"
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch("sys.stdout", stdout), patch("sys.stderr", stderr):
+                rc = cli.main(
+                    ["--manifest", str(manifest), "--cache", str(fresh_cache), "install", "nested/gamma", "--dest", str(root / "fresh-dest")]
+                )
+            self.assertEqual(rc, 0)
+            fresh_data = load_catalog(fresh_cache)
+            self.assertEqual(fresh_data["sources"]["nested"]["commit"], new_nested_sha)
+            self.assertEqual(fresh_data["sources"]["nested"]["skill_count"], 3)
 
             # Regular file at dest_path replaced cleanly with --force (B1-06).
             file_dest = root / "file-dest"
@@ -379,22 +436,33 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             self.assertTrue((file_dest / "alpha" / "SKILL.md").is_file())
             self.assertEqual([p.name for p in file_dest.iterdir()], ["alpha"])
 
-            # Corrupt cache JSON: search raises ValueError, dry-run returns wildcard, build_catalog rebuilds (B1-03).
+            # Corrupt/v1 cache JSON: search raises ValueError, partial build_catalog fails loudly instead of wiping other sources.
             corrupt_cache = root / "corrupt.json"
             corrupt_cache.write_text("[]", encoding="utf-8")
             with self.assertRaises(ValueError):
                 search_catalog(corrupt_cache, "alpha")
             dry_corrupt = install_targets(["nested"], sources, root / "d2", dry_run=True, cache_path=corrupt_cache)
             self.assertEqual(dry_corrupt[0].skill_name, "*")
-            corrupt_cache.write_text('{"schema_version": 1, "sources": [], "skills": 123}', encoding="utf-8")
-            rebuilt = build_catalog(sources, corrupt_cache, selected_sources=["nested"])
-            self.assertEqual(list(rebuilt["sources"].keys()), ["nested"])
-
-            # Boolean schema_version rejected in load_catalog (B1-03).
-            bool_cache = root / "bool-cache.json"
-            bool_cache.write_text('{"schema_version": true, "sources": {}, "skills": []}', encoding="utf-8")
+            corrupt_cache.write_text('{"schema_version": 2, "sources": [], "skills": 123}', encoding="utf-8")
             with self.assertRaises(ValueError):
-                search_catalog(bool_cache, "alpha")
+                build_catalog(sources, corrupt_cache, selected_sources=["nested"])
+            rebuilt = build_catalog(sources, corrupt_cache)
+            self.assertEqual(sorted(rebuilt["sources"].keys()), ["nested", "solo"])
+
+            # v1, boolean schema_version, and invalid commit SHA rejected in load_catalog.
+            for label, content in [
+                ("v1", '{"schema_version": 1, "sources": {}, "skills": []}'),
+                ("bool", '{"schema_version": true, "sources": {}, "skills": []}'),
+                ("bad-commit", '{"schema_version": 2, "sources": {"nested": {"commit": "short", "skill_root": "skills", "skill_count": 0}}, "skills": []}'),
+                ("bad-count", '{"schema_version": 2, "sources": {"nested": {"commit": "' + 'a' * 40 + '", "skill_root": "skills", "skill_count": true}}, "skills": []}'),
+            ]:
+                bad_cache = root / f"{label}-cache.json"
+                bad_cache.write_text(content, encoding="utf-8")
+                with self.subTest(bad_cache=label):
+                    with self.assertRaises(ValueError):
+                        load_catalog(bad_cache)
+                    with self.assertRaises(ValueError):
+                        needs_catalog_refresh(bad_cache, {"nested": new_nested_sha})
 
             # Partial catalog refresh prunes sources removed from manifest.
             pruned = build_catalog({"nested": sources["nested"]}, cache_path, selected_sources=["nested"])
@@ -411,10 +479,10 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             orig_is_symlink = Path.is_symlink
             with patch.object(Path, "is_symlink", lambda self: self == fake_checkout / "skills"):
                 with self.assertRaisesRegex(ValueError, "symlink skill_root"):
-                    _discover_fetched_skills(sources["nested"], fake_checkout, "alpha")
+                    _discover_fetched_skills(sources["nested"], fake_checkout, ["alpha"], new_nested_sha)
             with patch.object(Path, "is_symlink", lambda self: self == fake_skill):
                 with self.assertRaisesRegex(ValueError, "symlink skill directory"):
-                    _discover_fetched_skills(sources["nested"], fake_checkout, "alpha")
+                    _discover_fetched_skills(sources["nested"], fake_checkout, ["alpha"], new_nested_sha)
             with patch.object(Path, "is_symlink", lambda self: self == fake_skill / "SKILL.md" or orig_is_symlink(self)):
                 with self.assertRaisesRegex(ValueError, "symlink file"):
                     _copy_skill_tree(fake_skill, root / "staged-sym")
@@ -438,8 +506,8 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             arrow_cache.write_text(
                 json.dumps(
                     {
-                        "schema_version": 1,
-                        "sources": {"nested": {"ref": nested_sha, "skill_root": "skills", "skill_count": 1}},
+                        "schema_version": 2,
+                        "sources": {"nested": {"commit": new_nested_sha, "skill_root": "skills", "skill_count": 1}},
                         "skills": [{"source": "nested", "skill": "arrow", "name": "arrow", "path": "skills/arrow/SKILL.md", "description": "A \u2192 B"}],
                     },
                     ensure_ascii=False,

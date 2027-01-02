@@ -5,13 +5,13 @@ import argparse
 import json
 from pathlib import Path
 import sys
-from typing import List, Optional, Sequence
+from typing import Dict, Optional, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if __package__ in (None, ""):
     sys.path.insert(0, str(REPO_ROOT))
 
-from skills.scripts.skills_sync_lib.catalog import build_catalog, search_catalog
+from skills.scripts.skills_sync_lib.catalog import build_catalog, needs_catalog_refresh, search_catalog
 from skills.scripts.skills_sync_lib.fetcher import install_targets
 from skills.scripts.skills_sync_lib.sources import (
     DEFAULT_CACHE_PATH,
@@ -60,7 +60,7 @@ def _cmd_catalog(args: argparse.Namespace) -> int:
     print(f"SUCCESS: Cached {total} skills across {src_count} sources in {args.cache}.")
     for source_id, info in payload["sources"].items():
         unit = "skill" if info["skill_count"] == 1 else "skills"
-        print(f"  - {source_id}: {info['skill_count']} {unit} @ {info['ref'][:7]}")
+        print(f"  - {source_id}: {info['skill_count']} {unit} @ {info['commit'][:7]}")
     return 0
 
 
@@ -90,17 +90,29 @@ def _cmd_install(args: argparse.Namespace) -> int:
         dry_run=args.dry_run,
         cache_path=args.cache,
     )
-    seen_licenses: List[str] = []
+    installed_commits: Dict[str, str] = {}
     skipped = 0
     for res in results:
-        if res.source_id not in seen_licenses:
-            print(f"License ({res.source_id}): {res.license}")
-            seen_licenses.append(res.source_id)
         if res.status == "skipped-exists":
             skipped += 1
             print(f"  SKIP (exists; pass --force to overwrite): {res.source_id}/{res.skill_name} -> {res.dest_path}")
+        elif res.status == "installed" and res.commit:
+            installed_commits[res.source_id] = res.commit
+            print(f"  INSTALLED: {res.source_id}/{res.skill_name} @ {res.commit[:7]} -> {res.dest_path}")
         else:
             print(f"  {res.status.upper()}: {res.source_id}/{res.skill_name} -> {res.dest_path}")
+    if installed_commits and not args.dry_run:
+        stale_sources = needs_catalog_refresh(args.cache, installed_commits)
+        if stale_sources:
+            build_catalog(
+                sources,
+                args.cache,
+                selected_sources=stale_sources,
+                on_progress=lambda msg: print(msg, file=sys.stderr, flush=True),
+                commit_overrides={sid: installed_commits[sid] for sid in stale_sources},
+            )
+            for sid in stale_sources:
+                print(f"CACHE UPDATED: {sid} @ {installed_commits[sid][:7]} -> {args.cache}")
     if skipped and not args.dry_run:
         return 1
     return 0

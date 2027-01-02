@@ -17,7 +17,7 @@ Directive organizes standalone reusable AI instructions, workspace configuration
 | Category | Catalog | Purpose |
 | --- | --- | --- |
 | [Rules](rules/) | [Rules Index](rules/INDEX.md) | Standalone workspace constraints, applicability, and precedence reusable across projects. |
-| [Skills](skills/) | [Skills Index](skills/INDEX.md) | Owned task workflows (`owned/`), local vendored skill packs (`external/`), and pinned remote Git sources ([external-sources.json](skills/external-sources.json)). |
+| [Skills](skills/) | [Skills Index](skills/INDEX.md) | Owned task workflows (`owned/`), local vendored skill packs (`external/`), and remote Git sources ([external-sources.json](skills/external-sources.json)). |
 | [Bundles](bundles/) | [Bundles Index](bundles/INDEX.md) | Self-contained, self-isolated agent-configuration bundles packaging an agent, specialized rules, and specialized skills with zero back-links. |
 | [Guides](guides/) | [Guides Index](guides/INDEX.md) | Direct external vendor and specification reference links alongside locally stored guides and syntheses with provenance, intended uses, and individual source-trust tiers. |
 
@@ -32,7 +32,7 @@ The six tiers classify sources by provenance and verification, independently of 
 | --- | --- | --- |
 | 1 | Normative standards and peer-reviewed literature | Statutory mandates, formal standards, peer-reviewed papers, and formal technical reports. Primary evidence for normative or empirical claims and formulas. |
 | 2 | Official specifications and canonical textbooks | First-party vendor or protocol documentation, officially supported skill suites, and canonical technical books. Primary evidence for platform behavior, APIs, and established methods. |
-| 3 | Vetted open source and curated guides | Open-source projects with substantial verification or adoption, vetted practitioner guides, and corroborated designs. Engineering or methodological baselines; verify licensing before reuse. |
+| 3 | Vetted open source and curated guides | Open-source projects with substantial verification or adoption, vetted practitioner guides, and corroborated designs. Engineering or methodological baselines. |
 | 4 | Articles and niche community resources | Articles, case studies, referenced Q&A, and smaller third-party packages. Supporting context; corroborate against stronger sources before normative use. |
 | 5 | Owned and AI-authored working material | Instructions, drafts, conceptual models, scripts, and active project artifacts. Not independent proof of external facts; ground factual claims in stronger sources. |
 | 6 | Historical and unverified material | Unverified captures, unranked personal posts, and LLM summaries. Historical or structural reference, not a factual premise without verification. |
@@ -47,11 +47,11 @@ Source trust assesses evidence. Operational authority determines which instructi
 
 Update a category's index when adding, changing, or removing a resource. Keep individual entries and classifications in those indexes rather than duplicating their catalogs here. A supplied workspace-reference list is a per-request locator: its `Use when`, `Source`, and `Status` columns help choose a source, but status and access must be checked there. `Source` may be an absolute local path, a relative link resolved against the original list file's directory, or a full URL; ask if the original directory is unknown. Do not copy or activate configuration based on the list alone.
 
-Inspect an external resource's license (and its [external-sources.json](skills/external-sources.json) entry for remote Git sources) before copying or redistributing it. Remove a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep every bundle under `bundles/` self-contained and self-isolated with zero links or pointers back to Directive, `rules/`, `skills/`, or sibling bundles so it can be copied out and modified standalone; do not point external target workspaces back to Directive unless explicitly requested (install only approved needed skills into the target's native store while preserving third-party license and attribution notices, or list bare skill names and roles only as host-provided prerequisites). When applying a bundle onto an existing target or combining multiple bundles, discuss overlapping agents, rules, and skills with the user before writing.
+Remove a third-party dependency when explicitly approved rather than treating it as an owned resource. Keep every bundle under `bundles/` self-contained and self-isolated with zero links or pointers back to Directive, `rules/`, `skills/`, or sibling bundles so it can be copied out and modified standalone; do not point external target workspaces back to Directive unless explicitly requested (install only approved needed skills into the target's native store while preserving third-party license and attribution notices, or list bare skill names and roles only as host-provided prerequisites). When applying a bundle onto an existing target or combining multiple bundles, discuss overlapping agents, rules, and skills with the user before writing.
 
 ### Remote Skill Sources
 
-Pinned remote skill repositories are declared in [external-sources.json](skills/external-sources.json) and managed on demand by [skills_sync.py](skills/scripts/skills_sync.py) (with focused modules under `skills/scripts/skills_sync_lib/`):
+Remote skill repositories (tracking upstream HEAD) are declared in [external-sources.json](skills/external-sources.json) and managed on demand by [skills_sync.py](skills/scripts/skills_sync.py) (with focused modules under `skills/scripts/skills_sync_lib/`):
 
 ```bash
 python skills/scripts/skills_sync.py catalog
@@ -59,7 +59,7 @@ python skills/scripts/skills_sync.py search <query>
 python skills/scripts/skills_sync.py install <source/skill | source>
 ```
 
-`catalog` writes a gitignored searchable cache to `.cache/external-catalog.json` via sparse `SKILL.md` fetch; `install` fetches into `.agents/skills/` without overwriting existing directories unless `--force` is passed (use `--dry-run` to preview).
+`catalog` writes a gitignored searchable cache to `.cache/external-catalog.json` via sparse `SKILL.md` fetch of upstream HEAD; `install` fetches upstream HEAD into `.agents/skills/` without overwriting existing directories unless `--force` is passed (use `--dry-run` to preview), and updates `.cache/external-catalog.json` with the installed `commit` SHA and refreshed source metadata when skills are installed and upstream HEAD differs from or is absent in the cache.
 
 ### Generated Skills Index
 

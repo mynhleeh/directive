@@ -16,6 +16,7 @@ import uuid
 from skills.scripts.skills_sync_lib.sources import SourceSpec
 
 SKILL_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\Z")
+FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}\Z")
 
 
 @dataclass(frozen=True)
@@ -26,7 +27,7 @@ class InstallResult:
     skill_name: str
     dest_path: Path
     status: str  # "installed" | "would-install" | "would-overwrite" | "skipped-exists"
-    license: str
+    commit: Optional[str] = None
 
 
 def _remove_readonly(func, path, _exc_info) -> None:
@@ -130,13 +131,15 @@ def _run_git(args: Sequence[str], cwd: Path, timeout: int = GIT_TIMEOUT_SECONDS)
 
 def sparse_checkout_repo(
     url: str,
-    ref: str,
     patterns: Sequence[str],
     checkout_dir: Path,
-) -> Path:
-    """Fetch a pinned commit with blobless sparse checkout using --no-cone patterns."""
+    ref: str = "HEAD",
+) -> str:
+    """Fetch the latest HEAD commit (or an explicit commit SHA) with blobless sparse checkout and return its SHA."""
     if not patterns:
         raise ValueError("sparse_checkout_repo requires at least one sparse-checkout pattern.")
+    if ref != "HEAD" and not FULL_SHA_RE.fullmatch(ref):
+        raise ValueError(f"sparse_checkout_repo ref must be 'HEAD' or a 40-char lowercase hex commit SHA (got {ref!r}).")
     checkout_dir.mkdir(parents=True, exist_ok=True)
     _run_git(["init", "-q"], checkout_dir)
     _run_git(["config", "core.longpaths", "true"], checkout_dir)
@@ -151,8 +154,11 @@ def sparse_checkout_repo(
     sparse_file.write_text("\n".join(patterns) + "\n", encoding="utf-8", newline="\n")
 
     _run_git(["fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", ref], checkout_dir)
+    sha = _run_git(["rev-parse", "FETCH_HEAD"], checkout_dir).stdout.strip()
+    if not FULL_SHA_RE.fullmatch(sha):
+        raise RuntimeError(f"Resolved commit SHA from FETCH_HEAD is invalid: {sha!r}.")
     _run_git(["checkout", "-q", "FETCH_HEAD"], checkout_dir)
-    return checkout_dir
+    return sha
 
 
 def _build_exclude_patterns(excludes: Sequence[str]) -> List[str]:
@@ -250,37 +256,45 @@ def _load_cached_skill_names(cache_path: Optional[Path], source_id: str) -> List
     return names
 
 
-def _resolve_checkout_patterns(spec: SourceSpec, skill_name: Optional[str]) -> List[str]:
+def _resolve_checkout_patterns(spec: SourceSpec, skill_names: Optional[Sequence[str]]) -> List[str]:
     if spec.skill_root == ".":
         return ["/*", *_build_exclude_patterns(spec.install_exclude)]
 
-    if skill_name is None:
+    if skill_names is None:
         return [f"/{spec.skill_root}/**", *_build_exclude_patterns(spec.install_exclude)]
-    return [f"/{spec.skill_root}/{skill_name}/**", *_build_exclude_patterns(spec.install_exclude)]
+    return [f"/{spec.skill_root}/{name}/**" for name in skill_names] + _build_exclude_patterns(spec.install_exclude)
 
 
-def _discover_fetched_skills(spec: SourceSpec, checkout_dir: Path, skill_name: Optional[str]) -> List[Tuple[str, Path]]:
+def _discover_fetched_skills(
+    spec: SourceSpec,
+    checkout_dir: Path,
+    skill_names: Optional[Sequence[str]],
+    commit: str,
+) -> List[Tuple[str, Path]]:
     if spec.skill_root == ".":
         if not (checkout_dir / "SKILL.md").is_file() or (checkout_dir / "SKILL.md").is_symlink():
-            raise FileNotFoundError(f"Root SKILL.md not found (or is a symlink) in '{spec.source_id}' at {spec.ref}.")
+            raise FileNotFoundError(f"Root SKILL.md not found (or is a symlink) in '{spec.source_id}' at {commit}.")
         return [(spec.source_id, checkout_dir)]
 
     root_dir = checkout_dir / spec.skill_root
     if root_dir.is_symlink():
         raise ValueError(f"Refusing to traverse symlink skill_root '{spec.skill_root}' in '{spec.source_id}'.")
-    if skill_name is not None:
-        candidate = root_dir / skill_name
-        if candidate.is_symlink():
-            raise ValueError(f"Refusing to install symlink skill directory '{skill_name}' from '{spec.source_id}'.")
-        if not (candidate / "SKILL.md").is_file():
-            raise FileNotFoundError(
-                f"Skill '{skill_name}' not found under '{spec.skill_root}' in '{spec.source_id}' at {spec.ref}."
-            )
-        return [(skill_name, candidate)]
+    if skill_names is not None:
+        selected: List[Tuple[str, Path]] = []
+        for skill_name in skill_names:
+            candidate = root_dir / skill_name
+            if candidate.is_symlink():
+                raise ValueError(f"Refusing to install symlink skill directory '{skill_name}' from '{spec.source_id}'.")
+            if not (candidate / "SKILL.md").is_file():
+                raise FileNotFoundError(
+                    f"Skill '{skill_name}' not found under '{spec.skill_root}' in '{spec.source_id}' at {commit}."
+                )
+            selected.append((skill_name, candidate))
+        return selected
 
     if not root_dir.is_dir():
         raise FileNotFoundError(
-            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {spec.ref}."
+            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {commit}."
         )
     found: List[Tuple[str, Path]] = []
     for child in sorted(root_dir.iterdir()):
@@ -295,7 +309,7 @@ def _discover_fetched_skills(spec: SourceSpec, checkout_dir: Path, skill_name: O
             found.append((validate_skill_name(child.name), child))
     if not found:
         raise FileNotFoundError(
-            f"No skills with SKILL.md found under '{spec.skill_root}' in '{spec.source_id}' at {spec.ref}."
+            f"No skills with SKILL.md found under '{spec.skill_root}' in '{spec.source_id}' at {commit}."
         )
     return found
 
@@ -333,39 +347,47 @@ def install_targets(
                 names = [s for s in requested_skills if s is not None]
             for name in names:
                 if name == "*":
-                    results.append(InstallResult(source_id, "*", dest_dir / f"<{source_id}-skills>", "would-install", spec.license))
+                    results.append(InstallResult(source_id, "*", dest_dir / f"<{source_id}-skills>", "would-install"))
                     continue
                 target_path = dest_dir / name
                 present = _path_present(target_path)
                 status = "would-overwrite" if (present and force) else ("skipped-exists" if present else "would-install")
-                results.append(InstallResult(source_id, name, target_path, status, spec.license))
+                results.append(InstallResult(source_id, name, target_path, status))
             continue
 
         if requested_skills == [None]:
             if spec.skill_root == "." and not force and _path_present(dest_dir / spec.source_id):
-                results.append(InstallResult(source_id, spec.source_id, dest_dir / spec.source_id, "skipped-exists", spec.license))
+                results.append(InstallResult(source_id, spec.source_id, dest_dir / spec.source_id, "skipped-exists"))
                 continue
             patterns = _resolve_checkout_patterns(spec, None)
             with temp_workspace(f"skills-sync-{source_id}-") as tmp_dir:
-                sparse_checkout_repo(spec.url, spec.ref, patterns, tmp_dir)
-                discovered = _discover_fetched_skills(spec, tmp_dir, None)
+                commit = sparse_checkout_repo(spec.url, patterns, tmp_dir)
+                discovered = _discover_fetched_skills(spec, tmp_dir, None, commit)
                 excludes = spec.install_exclude if spec.skill_root == "." else ()
                 for name, src_dir in discovered:
                     status = _atomic_install_dir(src_dir, dest_dir / name, force=force, excludes=excludes)
-                    results.append(InstallResult(source_id, name, dest_dir / name, status, spec.license))
+                    results.append(
+                        InstallResult(source_id, name, dest_dir / name, status, commit=commit if status == "installed" else None)
+                    )
         else:
+            pending_skills: List[str] = []
             for skill_name in requested_skills:
                 assert skill_name is not None
                 target_path = dest_dir / skill_name
                 if _path_present(target_path) and not force:
-                    results.append(InstallResult(source_id, skill_name, target_path, "skipped-exists", spec.license))
+                    results.append(InstallResult(source_id, skill_name, target_path, "skipped-exists"))
                     continue
-                patterns = _resolve_checkout_patterns(spec, skill_name)
-                with temp_workspace(f"skills-sync-{source_id}-{skill_name}-") as tmp_dir:
-                    sparse_checkout_repo(spec.url, spec.ref, patterns, tmp_dir)
-                    discovered = _discover_fetched_skills(spec, tmp_dir, skill_name)
-                    excludes = spec.install_exclude if spec.skill_root == "." else ()
-                    for name, src_dir in discovered:
-                        status = _atomic_install_dir(src_dir, dest_dir / name, force=force, excludes=excludes)
-                        results.append(InstallResult(source_id, name, dest_dir / name, status, spec.license))
+                pending_skills.append(skill_name)
+            if not pending_skills:
+                continue
+            patterns = _resolve_checkout_patterns(spec, pending_skills)
+            with temp_workspace(f"skills-sync-{source_id}-") as tmp_dir:
+                commit = sparse_checkout_repo(spec.url, patterns, tmp_dir)
+                discovered = _discover_fetched_skills(spec, tmp_dir, pending_skills, commit)
+                excludes = spec.install_exclude if spec.skill_root == "." else ()
+                for name, src_dir in discovered:
+                    status = _atomic_install_dir(src_dir, dest_dir / name, force=force, excludes=excludes)
+                    results.append(
+                        InstallResult(source_id, name, dest_dir / name, status, commit=commit if status == "installed" else None)
+                    )
     return results

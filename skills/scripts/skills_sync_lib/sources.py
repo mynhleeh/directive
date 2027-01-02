@@ -13,9 +13,10 @@ DEFAULT_CACHE_PATH = REPO_ROOT / ".cache" / "external-catalog.json"
 DEFAULT_DEST_DIR = REPO_ROOT / ".agents" / "skills"
 
 SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*\Z")
-FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}\Z")
 SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+\Z")
 ALLOWED_URL_SCHEMES = {"https", "http", "file"}
+ALLOWED_SOURCE_KEYS = {"url", "skill_root", "description", "install_exclude"}
+MANIFEST_SCHEMA_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -24,12 +25,8 @@ class SourceSpec:
 
     source_id: str
     url: str
-    ref: str
     skill_root: str
-    tier: int
-    focus: str
-    license: str
-    notes: str = ""
+    description: str
     install_exclude: Tuple[str, ...] = ()
 
 
@@ -70,31 +67,20 @@ def _parse_source(source_id: str, raw: object) -> SourceSpec:
     if not isinstance(raw, dict):
         raise ValueError(f"Source '{source_id}' must be a JSON object.")
 
-    url = _validate_url(raw.get("url"), source_id)
-
-    ref = raw.get("ref")
-    if not isinstance(ref, str) or not FULL_SHA_RE.fullmatch(ref):
+    unknown_keys = sorted(set(raw.keys()) - ALLOWED_SOURCE_KEYS)
+    if unknown_keys:
         raise ValueError(
-            f"Source '{source_id}': 'ref' must be a full 40-character lowercase hex commit SHA (got {ref!r})."
+            f"Source '{source_id}': unexpected key(s) {unknown_keys} "
+            f"(allowed: {sorted(ALLOWED_SOURCE_KEYS)})."
         )
+
+    url = _validate_url(raw.get("url"), source_id)
 
     skill_root = _validate_relative_path(raw.get("skill_root"), "skill_root", source_id, allow_dot=True)
 
-    tier = raw.get("tier")
-    if isinstance(tier, bool) or not isinstance(tier, int) or not (1 <= tier <= 6):
-        raise ValueError(f"Source '{source_id}': 'tier' must be an integer between 1 and 6 (got {tier!r}).")
-
-    focus = raw.get("focus")
-    if not isinstance(focus, str) or not focus.strip():
-        raise ValueError(f"Source '{source_id}': 'focus' must be a non-empty string.")
-
-    lic = raw.get("license")
-    if not isinstance(lic, str) or not lic.strip():
-        raise ValueError(f"Source '{source_id}': 'license' must be a non-empty string.")
-
-    notes = raw.get("notes", "")
-    if not isinstance(notes, str):
-        raise ValueError(f"Source '{source_id}': 'notes' must be a string.")
+    description = raw.get("description")
+    if not isinstance(description, str) or not description.strip():
+        raise ValueError(f"Source '{source_id}': 'description' must be a non-empty string.")
 
     raw_exclude = raw.get("install_exclude", [])
     if not isinstance(raw_exclude, list):
@@ -106,12 +92,8 @@ def _parse_source(source_id: str, raw: object) -> SourceSpec:
     return SourceSpec(
         source_id=source_id,
         url=url,
-        ref=ref,
         skill_root=skill_root,
-        tier=tier,
-        focus=focus.strip(),
-        license=lic.strip(),
-        notes=notes.strip(),
+        description=description.strip(),
         install_exclude=install_exclude,
     )
 
@@ -124,8 +106,10 @@ def load_sources(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[str, Sourc
     if not isinstance(data, dict):
         raise ValueError(f"Manifest {manifest_path} must contain a top-level JSON object.")
     version = data.get("schema_version")
-    if isinstance(version, bool) or version != 1:
-        raise ValueError(f"Unsupported schema_version in {manifest_path}: {version!r} (expected 1).")
+    if isinstance(version, bool) or version != MANIFEST_SCHEMA_VERSION:
+        raise ValueError(
+            f"Unsupported schema_version in {manifest_path}: {version!r} (expected {MANIFEST_SCHEMA_VERSION})."
+        )
     raw_sources = data.get("sources")
     if not isinstance(raw_sources, dict):
         raise ValueError(f"Manifest {manifest_path}: 'sources' must be a JSON object.")
@@ -142,17 +126,3 @@ def repo_web_url(url: str) -> str:
     if parsed.scheme in {"https", "http"} and url.endswith(".git"):
         return url[:-4]
     return url
-
-
-def commit_web_url(url: str, ref: str) -> str:
-    """Return a commit link for GitHub/GitLab HTTP(S) remotes, or empty string."""
-    parsed = urlparse(url)
-    if parsed.scheme not in {"https", "http"}:
-        return ""
-    host = (parsed.hostname or "").lower()
-    base = repo_web_url(url).rstrip("/")
-    if host == "github.com" or host.endswith(".github.com"):
-        return f"{base}/commit/{ref}"
-    if host == "gitlab.com" or host.startswith("gitlab.") or host.endswith(".gitlab.com"):
-        return f"{base}/-/commit/{ref}"
-    return ""

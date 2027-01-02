@@ -9,10 +9,10 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from skills.scripts.generate_skill_index import parse_frontmatter
-from skills.scripts.skills_sync_lib.fetcher import sparse_checkout_repo, temp_workspace
+from skills.scripts.skills_sync_lib.fetcher import FULL_SHA_RE, sparse_checkout_repo, temp_workspace
 from skills.scripts.skills_sync_lib.sources import SourceSpec
 
-CATALOG_SCHEMA_VERSION = 1
+CATALOG_SCHEMA_VERSION = 2
 
 
 def _normalize_desc(desc: Optional[str]) -> str:
@@ -27,12 +27,12 @@ def _catalog_patterns(spec: SourceSpec) -> List[str]:
     return [f"/{spec.skill_root}/*/SKILL.md"]
 
 
-def _extract_source_skills(spec: SourceSpec, checkout_dir: Path) -> List[Dict[str, str]]:
+def _extract_source_skills(spec: SourceSpec, checkout_dir: Path, commit: str) -> List[Dict[str, str]]:
     entries: List[Dict[str, str]] = []
     if spec.skill_root == ".":
         skill_md = checkout_dir / "SKILL.md"
         if not skill_md.is_file():
-            raise FileNotFoundError(f"Root SKILL.md not found in '{spec.source_id}' at {spec.ref}.")
+            raise FileNotFoundError(f"Root SKILL.md not found in '{spec.source_id}' at {commit}.")
         text = skill_md.read_text(encoding="utf-8", errors="replace")
         yaml_name, desc = parse_frontmatter(text)
         entries.append(
@@ -49,7 +49,7 @@ def _extract_source_skills(spec: SourceSpec, checkout_dir: Path) -> List[Dict[st
     root_dir = checkout_dir / spec.skill_root
     if not root_dir.is_dir():
         raise FileNotFoundError(
-            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {spec.ref}."
+            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {commit}."
         )
     for child in sorted(root_dir.iterdir()):
         if not child.is_dir():
@@ -94,6 +94,30 @@ def load_catalog(cache_path: Path) -> Dict[str, Any]:
         raise ValueError(
             f"Invalid catalog cache schema in {cache_path}. Re-run 'python skills/scripts/skills_sync.py catalog'."
         )
+    for source_id, info in data["sources"].items():
+        if not isinstance(info, dict):
+            raise ValueError(
+                f"Invalid source entry '{source_id}' in {cache_path}. Re-run 'python skills/scripts/skills_sync.py catalog'."
+            )
+        commit = info.get("commit")
+        if not isinstance(commit, str) or not FULL_SHA_RE.fullmatch(commit):
+            raise ValueError(
+                f"Invalid 'commit' for source '{source_id}' in {cache_path}. "
+                "Re-run 'python skills/scripts/skills_sync.py catalog'."
+            )
+        skill_root = info.get("skill_root")
+        skill_count = info.get("skill_count")
+        if (
+            not isinstance(skill_root, str)
+            or not skill_root
+            or isinstance(skill_count, bool)
+            or not isinstance(skill_count, int)
+            or skill_count < 0
+        ):
+            raise ValueError(
+                f"Invalid metadata for source '{source_id}' in {cache_path}. "
+                "Re-run 'python skills/scripts/skills_sync.py catalog'."
+            )
     return data
 
 
@@ -104,11 +128,27 @@ def _write_catalog_atomic(cache_path: Path, payload: Dict[str, Any]) -> None:
     os.replace(tmp_path, cache_path)
 
 
+def needs_catalog_refresh(cache_path: Path, installed_commits: Dict[str, str]) -> List[str]:
+    """Return sorted source IDs whose cached commit is missing or differs from installed_commits."""
+    if not installed_commits:
+        return []
+    if not cache_path.is_file():
+        return sorted(installed_commits.keys())
+    data = load_catalog(cache_path)
+    existing_sources = data["sources"]
+    return [
+        source_id
+        for source_id in sorted(installed_commits.keys())
+        if source_id not in existing_sources or existing_sources[source_id]["commit"] != installed_commits[source_id]
+    ]
+
+
 def build_catalog(
     sources: Dict[str, SourceSpec],
     cache_path: Path,
     selected_sources: Optional[Sequence[str]] = None,
     on_progress: Optional[Callable[[str], None]] = None,
+    commit_overrides: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """Refresh catalog entries for all or selected sources and save cache_path atomically."""
     if selected_sources:
@@ -122,19 +162,15 @@ def build_catalog(
     existing_sources: Dict[str, Dict[str, Any]] = {}
     existing_skills: List[Dict[str, str]] = []
     if selected_sources and cache_path.is_file():
-        try:
-            old = load_catalog(cache_path)
-            existing_sources = {
-                k: v for k, v in old.get("sources", {}).items() if k in sources and k not in targets
-            }
-            existing_skills = [
-                item
-                for item in old.get("skills", [])
-                if isinstance(item, dict) and item.get("source") in sources and item.get("source") not in targets
-            ]
-        except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            existing_sources = {}
-            existing_skills = []
+        old = load_catalog(cache_path)
+        existing_sources = {
+            k: v for k, v in old.get("sources", {}).items() if k in sources and k not in targets
+        }
+        existing_skills = [
+            item
+            for item in old.get("skills", [])
+            if isinstance(item, dict) and item.get("source") in sources and item.get("source") not in targets
+        ]
 
     merged_sources = dict(existing_sources)
     merged_skills = list(existing_skills)
@@ -142,18 +178,20 @@ def build_catalog(
     total_targets = len(targets)
     for idx, source_id in enumerate(targets, 1):
         spec = sources[source_id]
+        target_ref = (commit_overrides or {}).get(source_id, "HEAD")
         if on_progress:
-            on_progress(f"[{idx}/{total_targets}] Fetching {source_id} @ {spec.ref[:7]}...")
+            label = "HEAD" if target_ref == "HEAD" else target_ref[:7]
+            on_progress(f"[{idx}/{total_targets}] Fetching {source_id} ({label})...")
         t0 = time.monotonic()
         with temp_workspace(f"skills-catalog-{source_id}-") as tmp_dir:
-            sparse_checkout_repo(spec.url, spec.ref, _catalog_patterns(spec), tmp_dir)
-            extracted = _extract_source_skills(spec, tmp_dir)
+            commit = sparse_checkout_repo(spec.url, _catalog_patterns(spec), tmp_dir, ref=target_ref)
+            extracted = _extract_source_skills(spec, tmp_dir, commit)
         elapsed = time.monotonic() - t0
         if on_progress:
             unit = "skill" if len(extracted) == 1 else "skills"
-            on_progress(f"[{idx}/{total_targets}] Done {source_id}: {len(extracted)} {unit} ({elapsed:.1f}s)")
+            on_progress(f"[{idx}/{total_targets}] Done {source_id} @ {commit[:7]}: {len(extracted)} {unit} ({elapsed:.1f}s)")
         merged_sources[source_id] = {
-            "ref": spec.ref,
+            "commit": commit,
             "skill_root": spec.skill_root,
             "skill_count": len(extracted),
         }
