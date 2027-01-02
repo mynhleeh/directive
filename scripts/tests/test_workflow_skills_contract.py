@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import pytest
 
-from scripts.generate_skill_index import parse_domain, parse_frontmatter
+from skills.scripts.generate_skill_index import parse_domain, parse_frontmatter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS_OWNED = REPO_ROOT / "skills" / "owned"

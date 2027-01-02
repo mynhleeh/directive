@@ -24,5 +24,5 @@ Strip unintended URLs, hardcoded library/workstation/mount/harness paths, bare f
 Never skip checks for "only Markdown" edits. After editing governed files, run and report:
 
 1. `python -B .agents/skills/md-audit-rewrite/scripts/check_md.py <edited-non-generated-md-files>` (run `--check-links` as a separate command when links are added or changed; modes are mutually exclusive)
-2. `python -B scripts/generate_skill_index.py --check` (run `--write` first if skill metadata changed)
+2. `python -B skills/scripts/generate_skill_index.py --check` (run `--write` first if skill metadata changed)
 3. `python -m pytest -q` (governance plus all `pytest.ini` skill suites; run via `uv run --no-project --with pytest python -m pytest -q` if default `python` lacks `pytest`)

@@ -13,76 +13,31 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if __package__ in (None, ""):
+    sys.path.insert(0, str(REPO_ROOT))
+
+from skills.scripts.skills_sync_lib.sources import (
+    DEFAULT_MANIFEST_PATH,
+    SourceSpec,
+    commit_web_url,
+    load_sources,
+    repo_web_url,
+)
 
 OWNED_PATH = REPO_ROOT / "skills" / "owned"
 EXTERNAL_PATH = REPO_ROOT / "skills" / "external"
 SKILLS_DIR = REPO_ROOT / "skills"
+EXTERNAL_SOURCES_PATH = DEFAULT_MANIFEST_PATH
 DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
 
 SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
-    "anthropics": {
-        "focus": "Official Claude skills, skill creation, and document formats",
-        "tier": 2,
-        "origin": "Git Submodule",
-        "license": "Apache-2.0 (most); `docx`/`pdf`/`pptx`/`xlsx` proprietary",
-        "notes": "4 document skills source-available only",
-        "rel_path": "external/anthropics/",
-    },
-    "humanizer": {
-        "focus": "Prose revision removing stock AI writing tells",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "Standalone skill",
-        "rel_path": "external/humanizer/",
-    },
-    "ppt-master": {
-        "focus": "Native editable PPTX generation, templates, and SVG-to-DrawingML workflows",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT (optional `PyMuPDF` dependency is AGPL-3.0)",
-        "notes": "Standalone skill under `skills/ppt-master/`; optional `PyMuPDF` is AGPL-3.0",
-        "rel_path": "external/ppt-master/",
-    },
-    "scientific-agent-skills": {
-        "focus": "Scientific computing, bioinformatics, chemistry, quantum",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "Canonical skills under `skills/`",
-        "rel_path": "external/scientific-agent-skills/",
-    },
-    "superpowers": {
-        "focus": "Structured brainstorming, TDD, planning, verification",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "Canonical skills under `skills/`",
-        "rel_path": "external/superpowers/",
-    },
-    "ui-ux-pro-max-skill": {
-        "focus": "UI/UX design intelligence, design systems, and slides",
-        "tier": 3,
-        "origin": "Git Submodule",
-        "license": "MIT",
-        "notes": "`.claude/skills` deduplicates `cli/assets`",
-        "rel_path": "external/ui-ux-pro-max-skill/",
-    },
-    "andrej-karpathy": {
-        "focus": "Behavioral coding heuristics adapted from Karpathy notes",
-        "tier": 4,
-        "origin": "Git Submodule",
-        "license": "MIT (in skill)",
-        "notes": "Third-party self-authored adaptation; candidate heuristics",
-        "rel_path": "external/andrej-karpathy/",
-    },
     "deeptutor-eduhub": {
         "focus": "Education, tutoring, study, and cognitive model skills",
         "tier": 4,
         "origin": "Vendored Dir",
         "license": "Per-skill MIT / MIT-0; some missing",
-        "notes": "EduHub registry (`.hub-lock.json`); absent from `.gitmodules`",
+        "notes": "EduHub registry (`.hub-lock.json`); absent from remote manifest",
         "rel_path": "external/deeptutor-eduhub/",
     },
     "diagram-skills-package": {
@@ -333,6 +288,41 @@ def _render_external_skills(
     return section
 
 
+def _render_remote_sources(remote_sources: Dict[str, SourceSpec]) -> List[str]:
+    """Render remote Git skill sources declared in skills/external-sources.json."""
+    section = [
+        "",
+        "## Remote Skill Sources",
+        "",
+        "Declared in [external-sources.json](external-sources.json) and pinned by full 40-character commit SHA. "
+        "Run `python skills/scripts/skills_sync.py catalog` to refresh the gitignored `.cache/external-catalog.json` index, "
+        "`search <query>` to find skills, and `install <source/skill | source>` to fetch into `.agents/skills/`.",
+        "",
+        "| Source | Used for | Tier | Pinned Ref | Skill Root | License & Notes |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    if not remote_sources:
+        return section
+    for spec in sorted(remote_sources.values(), key=lambda s: (s.tier, s.source_id.lower())):
+        web_url = repo_web_url(spec.url)
+        source_cell = f"[{spec.source_id}]({web_url})" if web_url.startswith(("http://", "https://")) else spec.source_id
+        short_ref = spec.ref[:7]
+        commit_url = commit_web_url(spec.url, spec.ref)
+        ref_cell = f"[`{short_ref}`]({commit_url})" if commit_url else f"`{short_ref}`"
+        focus_cell = clean_description(spec.focus)
+        lic_notes_raw = spec.license
+        if spec.notes:
+            sep = " " if lic_notes_raw.endswith(".") else ". "
+            lic_notes_raw = f"{lic_notes_raw}{sep}{spec.notes}"
+        if lic_notes_raw and not lic_notes_raw.endswith("."):
+            lic_notes_raw += "."
+        lic_notes_cell = clean_description(lic_notes_raw)
+        section.append(
+            f"| {source_cell} | {focus_cell} | {spec.tier} | {ref_cell} | `{spec.skill_root}` | {lic_notes_cell} |"
+        )
+    return section
+
+
 def _slice_section(content: str, start_heading: str, end_heading: Optional[str] = None) -> str:
     """Return text between start_heading and end_heading, or empty string if absent."""
     if start_heading not in content:
@@ -347,21 +337,44 @@ def _format_write_summary(output_path: Path, content: str) -> str:
     """Build the single-line stdout summary reported after writing INDEX.md."""
     choose_block = _slice_section(content, "## Choose a Source", "## Owned Skills")
     owned_block = _slice_section(content, "## Owned Skills", "## External Skills")
-    external_block = _slice_section(content, "## External Skills")
+    external_block = _slice_section(content, "## External Skills", "## Remote Skill Sources")
+    if not external_block:
+        external_block = _slice_section(content, "## External Skills")
+    remote_block = _slice_section(content, "## Remote Skill Sources")
     owned_lines = owned_block.splitlines()
-    skill_count = sum(1 for line in content.splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
+    skill_count = sum(1 for line in (owned_block + "\n" + external_block).splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
     source_count = sum(1 for line in choose_block.splitlines() if re.match(r"^\|\s*\[", line))
     owned_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|", line))
     domain_count = sum(1 for line in owned_lines if line.startswith("### "))
     ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
+    remote_count = 0
+    in_remote_rows = False
+    for line in remote_block.splitlines():
+        if re.match(r"^\|\s*---\s*\|", line):
+            in_remote_rows = True
+            continue
+        if in_remote_rows:
+            if line.startswith("|"):
+                remote_count += 1
+            elif line.strip():
+                break
     return (
-        f"SUCCESS: Generated {output_path} ({skill_count} canonical skills across {source_count} sources: "
-        f"{owned_count} owned across {domain_count} domains, {ext_source_count} external sources)."
+        f"SUCCESS: Generated {output_path} ({skill_count} canonical local skills across {source_count} local sources: "
+        f"{owned_count} owned across {domain_count} domains, {ext_source_count} vendored external sources; "
+        f"{remote_count} remote sources)."
     )
 
 
-def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Path) -> str:
+def generate_index_content(
+    owned_dir: Path,
+    external_dir: Path,
+    skills_root: Path,
+    remote_sources: Optional[Dict[str, SourceSpec]] = None,
+) -> str:
     """Generate the full content of skills/INDEX.md."""
+    if remote_sources is None:
+        manifest_candidate = skills_root / "external-sources.json"
+        remote_sources = load_sources(manifest_candidate) if manifest_candidate.is_file() else {}
     skills = find_all_skills(owned_dir, external_dir)
     discovered_sources: Set[str] = set(s[0] for s in skills)
 
@@ -425,17 +438,17 @@ def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Pat
     lines: List[str] = [
         "---",
         "name: skills-index",
-        'description: "Catalog of owned and external skills under skills/, grouped by domain topic and source. Read to find a skill by name, domain, and description."',
-        "version: 3.1.0",
+        'description: "Catalog of local owned/vendored skills and remote external skill sources under skills/. Read to find a skill by name, domain, or source."',
+        "version: 4.0.0",
         "tags: [skills, index, tiers, domains, catalog, capabilities]",
         "metadata:",
         '  author: "directive"',
-        '  scope: "All owned and external skills under skills/"',
+        '  scope: "Local skills and declared remote external sources under skills/"',
         "---",
         "",
         "# Skill Index",
         "",
-        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers `owned/` and `external/` under `skills/`; owned skills are grouped by domain topic. The [repository README](../README.md) defines source-trust tiers.",
+        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers local skills under `owned/` and `external/`, plus remote external Git sources declared in [external-sources.json](external-sources.json). The [repository README](../README.md) defines source-trust tiers.",
         "",
         "## Choose a Source",
         "",
@@ -458,6 +471,8 @@ def generate_index_content(owned_dir: Path, external_dir: Path, skills_root: Pat
 
     lines.extend(_render_external_skills(sorted_sources, skills_by_source))
 
+    lines.extend(_render_remote_sources(remote_sources))
+
     lines.append("")
     return "\n".join(lines)
 
@@ -473,7 +488,8 @@ def main() -> int:
         args.write = True
 
     output_path = args.output if args.output else DEFAULT_OUTPUT
-    content = generate_index_content(OWNED_PATH, EXTERNAL_PATH, SKILLS_DIR)
+    remote_sources = load_sources(EXTERNAL_SOURCES_PATH)
+    content = generate_index_content(OWNED_PATH, EXTERNAL_PATH, SKILLS_DIR, remote_sources=remote_sources)
 
     if args.check:
         if not output_path.exists():

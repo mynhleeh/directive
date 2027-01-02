@@ -1,4 +1,4 @@
-"""Unit tests for scripts/generate_skill_index.py."""
+"""Unit tests for skills/scripts/generate_skill_index.py."""
 
 import io
 from pathlib import Path
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import scripts.generate_skill_index as gsi
+import skills.scripts.generate_skill_index as gsi
 
 
 class TestParseFrontmatter(unittest.TestCase):
@@ -167,7 +167,7 @@ class TestCheckDriftDetection(unittest.TestCase):
             out_file = tmp_path / "SKILL_INDEX.md"
 
             # Mock generate_index_content to return fixed text
-            with patch("scripts.generate_skill_index.generate_index_content", return_value="EXPECTED\n"):
+            with patch("skills.scripts.generate_skill_index.generate_index_content", return_value="EXPECTED\n"):
                 out_file.write_text("EXPECTED\n", encoding="utf-8", newline="\n")
                 with patch("sys.argv", ["generate_skill_index.py", "--check", "--output", str(out_file)]):
                     with patch("sys.stdout", new_callable=io.StringIO):
@@ -179,7 +179,7 @@ class TestCheckDriftDetection(unittest.TestCase):
             tmp_path = Path(tmp_dir)
             out_file = tmp_path / "SKILL_INDEX.md"
 
-            with patch("scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
+            with patch("skills.scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
                 out_file.write_text("OLD\n", encoding="utf-8")
                 with patch("sys.argv", ["generate_skill_index.py", "--check", "--output", str(out_file)]):
                     with patch("sys.stdout", new_callable=io.StringIO):
@@ -191,7 +191,7 @@ class TestCheckDriftDetection(unittest.TestCase):
             tmp_path = Path(tmp_dir)
             out_file = tmp_path / "NON_EXISTENT.md"
 
-            with patch("scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
+            with patch("skills.scripts.generate_skill_index.generate_index_content", return_value="NEW\n"):
                 with patch("sys.argv", ["generate_skill_index.py", "--check", "--output", str(out_file)]):
                     with patch("sys.stdout", new_callable=io.StringIO):
                         rc = gsi.main()
@@ -205,24 +205,30 @@ class TestCheckDriftDetection(unittest.TestCase):
                 "| Source | Used for | Tier | Origin | Skills | Notes |\n"
                 "| --- | --- | --- | --- | --- | --- |\n"
                 "| [owned](owned/) | x | 5 | In-house | 2 | n |\n"
-                "| [superpowers](external/superpowers/) | x | 3 | Git | 1 | n |\n\n"
+                "| [diagram-skills-package](external/diagram-skills-package/) | x | 4 | Vendored Dir | 1 | n |\n\n"
                 "## Owned Skills\n\n### documentation\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
                 "| 1 | [a](owned/a/SKILL.md) | d |\n\n"
                 "### engineering\n\n| # | Skill | Description |\n| --- | --- | --- |\n"
                 "| 2 | [b](owned/b/SKILL.md) | d |\n\n"
-                "## External Skills\n\n### superpowers\n\n"
-                "| # | Skill | Description |\n| --- | --- | --- |\n| 1 | s | d |\n"
+                "## External Skills\n\n### diagram-skills-package\n\n"
+                "| # | Skill | Description |\n| --- | --- | --- |\n| 1 | s | d |\n\n"
+                "## Remote Skill Sources\n\n"
+                "| Source | Used for | Tier | Pinned Ref | Skill Root | License & Notes |\n"
+                "| --- | --- | --- | --- | --- | --- |\n"
+                "| [superpowers](https://github.com/obra/superpowers) | x | 3 | [`22f0b46`](https://github.com/obra/superpowers/commit/22f0b463e7a5e579904dd6211a520321035526f7) | `skills` | MIT. |\n"
+                "| local-file-src | y | 4 | `aaaaaaa` | `skills` | MIT. |\n"
             )
-            with patch("scripts.generate_skill_index.generate_index_content", return_value=sample):
+            with patch("skills.scripts.generate_skill_index.generate_index_content", return_value=sample):
                 with patch("sys.argv", ["generate_skill_index.py", "--write", "--output", str(out_file)]):
                     buf = io.StringIO()
                     with patch("sys.stdout", buf):
                         rc = gsi.main()
             self.assertEqual(rc, 0)
-            self.assertIn("3 canonical skills across 2 sources", buf.getvalue())
+            self.assertIn("3 canonical local skills across 2 local sources", buf.getvalue())
             self.assertIn("2 owned across 2 domains", buf.getvalue())
-            self.assertIn("1 external sources", buf.getvalue())
+            self.assertIn("1 vendored external sources", buf.getvalue())
+            self.assertIn("2 remote sources", buf.getvalue())
 
 
 class TestSkillDiscovery(unittest.TestCase):
@@ -306,7 +312,7 @@ class TestGeneratedFormat(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             owned = root / "owned" / "local-skill"
-            external = root / "external" / "humanizer" / "external-skill"
+            external = root / "external" / "diagram-skills-package" / "external-skill"
             owned.mkdir(parents=True)
             external.mkdir(parents=True)
             (owned / "SKILL.md").write_text(
@@ -317,13 +323,13 @@ class TestGeneratedFormat(unittest.TestCase):
             )
             output = gsi.generate_index_content(root / "owned", root / "external", root)
             overview = output.split("## Choose a Source\n", 1)[1].split("## Owned Skills\n", 1)[0]
-            self.assertLess(overview.index("[owned]"), overview.index("[humanizer]"))
+            self.assertLess(overview.index("[owned]"), overview.index("[diagram-skills-package]"))
             self.assertNotIn("[`", overview)
             self.assertIn("| 5 | In-house |", overview)
-            self.assertIn("| 3 | Git Submodule |", overview)
+            self.assertIn("| 4 | Vendored Dir |", overview)
             self.assertNotIn("`Tier ", overview)
             self.assertNotIn("| Tier 5 |", overview)
-            self.assertNotIn("| Tier 3 |", overview)
+            self.assertNotIn("| Tier 4 |", overview)
             self.assertLess(output.index("## Owned Skills"), output.index("## External Skills"))
             self.assertIn("[local-skill](owned/local-skill/SKILL.md)", output)
 
@@ -364,9 +370,9 @@ class TestGeneratedFormat(unittest.TestCase):
             skills_root = Path(tmp_dir)
             external_dir = skills_root / "external"
             for rel, name, desc in (
-                ("humanizer", "humanizer", "Single skill"),
-                ("superpowers/skills/alpha", "alpha", "First"),
-                ("superpowers/skills/beta", "beta", "Second"),
+                ("deeptutor-eduhub/single", "single", "Single skill"),
+                ("diagram-skills-package/skills/alpha", "alpha", "First"),
+                ("diagram-skills-package/skills/beta", "beta", "Second"),
             ):
                 skill_dir = external_dir / rel
                 skill_dir.mkdir(parents=True)
@@ -376,28 +382,77 @@ class TestGeneratedFormat(unittest.TestCase):
                 )
 
             output = gsi.generate_index_content(skills_root / "owned", external_dir, skills_root)
-            external_section = output.split("## External Skills\n", 1)[1]
+            external_section = output.split("## External Skills\n", 1)[1].split("## Remote Skill Sources\n", 1)[0]
             self.assertNotIn("<details open", external_section)
-            self.assertEqual(external_section.count("<details>"), 9)
-            self.assertEqual(external_section.count("</details>"), 9)
+            self.assertEqual(external_section.count("<details>"), 2)
+            self.assertEqual(external_section.count("</details>"), 2)
             self.assertIn(
-                "### humanizer\n\n<details>\n<summary>Show 1 skill</summary>\n\n"
+                "### deeptutor-eduhub\n\n<details>\n<summary>Show 1 skill</summary>\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
-                "| 1 | [humanizer](external/humanizer/SKILL.md) | Single skill |\n\n</details>",
+                "| 1 | [single](external/deeptutor-eduhub/single/SKILL.md) | Single skill |\n\n</details>",
                 external_section,
             )
             self.assertIn(
-                "### superpowers\n\n<details>\n<summary>Show 2 skills</summary>\n\n"
+                "### diagram-skills-package\n\n<details>\n<summary>Show 2 skills</summary>\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
-                "| 1 | [alpha](external/superpowers/skills/alpha/SKILL.md) | First |\n"
-                "| 2 | [beta](external/superpowers/skills/beta/SKILL.md) | Second |\n\n</details>",
+                "| 1 | [alpha](external/diagram-skills-package/skills/alpha/SKILL.md) | First |\n"
+                "| 2 | [beta](external/diagram-skills-package/skills/beta/SKILL.md) | Second |\n\n</details>",
                 external_section,
             )
+
+    def test_empty_vendored_external_source_renders_zero_skill_toggle(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            skills_root = Path(tmp_dir)
+            output = gsi.generate_index_content(skills_root / "owned", skills_root / "external", skills_root)
+            external_section = output.split("## External Skills\n", 1)[1].split("## Remote Skill Sources\n", 1)[0]
             self.assertIn(
-                "### ppt-master\n\n<details>\n<summary>Show 0 skills</summary>\n\n"
+                "### deeptutor-eduhub\n\n<details>\n<summary>Show 0 skills</summary>\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n\n</details>",
                 external_section,
             )
+
+    def test_remote_skill_sources_rendered_with_commit_links_and_sorted_by_tier(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            sha_a = "a" * 40
+            sha_b = "b" * 40
+            remote = {
+                "zeta-src": gsi.SourceSpec(
+                    source_id="zeta-src",
+                    url="https://github.com/example/zeta.git",
+                    ref=sha_b,
+                    skill_root=".",
+                    tier=3,
+                    focus="Prose | editing",
+                    license="MIT",
+                    notes="Standalone",
+                ),
+                "alpha-src": gsi.SourceSpec(
+                    source_id="alpha-src",
+                    url="https://github.com/example/alpha.git",
+                    ref=sha_a,
+                    skill_root="skills",
+                    tier=2,
+                    focus="Official suite",
+                    license="Apache-2.0",
+                    notes="4 doc skills proprietary",
+                ),
+            }
+            output = gsi.generate_index_content(root / "owned", root / "external", root, remote_sources=remote)
+            remote_section = output.split("## Remote Skill Sources\n", 1)[1]
+            self.assertIn(
+                f"| [alpha-src](https://github.com/example/alpha) | Official suite | 2 | "
+                f"[`{sha_a[:7]}`](https://github.com/example/alpha/commit/{sha_a}) | `skills` | "
+                f"Apache-2.0. 4 doc skills proprietary. |",
+                remote_section,
+            )
+            self.assertIn(
+                f"| [zeta-src](https://github.com/example/zeta) | Prose \\| editing | 3 | "
+                f"[`{sha_b[:7]}`](https://github.com/example/zeta/commit/{sha_b}) | `.` | "
+                f"MIT. Standalone. |",
+                remote_section,
+            )
+            self.assertLess(remote_section.index("[alpha-src]"), remote_section.index("[zeta-src]"))
 
     def test_minimal_catalog_format(self):
         with tempfile.TemporaryDirectory() as tmp_dir:

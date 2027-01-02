@@ -42,7 +42,7 @@ Never silently upgrade `format-only` into `editorial-rewrite`.
 | Class | Handling |
 | --- | --- |
 | `editable-owned` | In-scope for audit and approved edit mode (on `.agents/`, `.opencode/`, `rules/`, `skills/owned/`, `bundles/`, limit to explicitly requested `format-only` cleanup or presentational schema sync; semantic edits belong to `directive-architect`) |
-| `generated` | Never hand-edit (for example, `skills/INDEX.md`); check via `scripts/generate_skill_index.py --check` or report drift |
+| `generated` | Never hand-edit (for example, `skills/INDEX.md`); check via `skills/scripts/generate_skill_index.py --check` or report drift |
 | `external-readonly` | Third-party/vendor docs (`skills/external/`), archives, backups; report issues only |
 | `test-fixture` | Intentional fixture files (including negative lint tests under `skills/owned/md2latex-ptit/tests/fixtures/`); skip |
 

@@ -17,7 +17,8 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 import pytest
 
-from scripts.generate_skill_index import parse_domain, parse_frontmatter
+from skills.scripts.generate_skill_index import parse_domain, parse_frontmatter
+from skills.scripts.skills_sync_lib.sources import load_sources
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _CHECK_MD_PATH = REPO_ROOT / ".agents" / "skills" / "md-audit-rewrite" / "scripts" / "check_md.py"
@@ -328,10 +329,14 @@ def collect_owned_resources(root: Path = REPO_ROOT) -> Dict[str, Set[str]]:
 
 
 def collect_external_top(root: Path = REPO_ROOT) -> Set[str]:
+    names: Set[str] = set()
     ext = root / "skills" / "external"
-    if not ext.is_dir():
-        return set()
-    return {d.name for d in ext.iterdir() if d.is_dir()}
+    if ext.is_dir():
+        names.update(d.name for d in ext.iterdir() if d.is_dir())
+    manifest = root / "skills" / "external-sources.json"
+    if manifest.is_file():
+        names.update(load_sources(manifest).keys())
+    return names
 
 
 def _own_slug_for_path(path: Path) -> str:
@@ -1222,3 +1227,38 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_broken_internal_links(sk_md, "Read [out](../outside.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sib](../demo-out/x.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sibg](../demo-out/*.md).", sk)
+
+
+def test_collect_external_top_includes_local_dirs_and_remote_manifest(tmp_path: Path) -> None:
+    (tmp_path / "skills" / "external" / "local-pack").mkdir(parents=True)
+    (tmp_path / "skills" / "external-sources.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "sources": {
+                    "remote-pack": {
+                        "url": "https://github.com/example/remote.git",
+                        "ref": "a" * 40,
+                        "skill_root": "skills",
+                        "tier": 3,
+                        "focus": "Demo",
+                        "license": "MIT",
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert collect_external_top(tmp_path) == {"local-pack", "remote-pack"}
+    repo_external = collect_external_top(REPO_ROOT)
+    assert {
+        "andrej-karpathy",
+        "anthropics",
+        "humanizer",
+        "ppt-master",
+        "scientific-agent-skills",
+        "superpowers",
+        "ui-ux-pro-max-skill",
+        "deeptutor-eduhub",
+        "diagram-skills-package",
+    }.issubset(repo_external)
