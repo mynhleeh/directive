@@ -50,7 +50,7 @@ Do not assume every target uses `.agents/` verbatim. Confirm the target harness'
 
 After approved writes to an external target:
 
-1. Scan all created/modified text files (including scripts, HTML, JSON, YAML, TOML, Markdown, and `.txt`) for unintended outbound pointers, `file://` URIs, or references back to the source repository, `rules/`, `skills/owned/`, `skills/external/`, or sibling bundles.
+1. Scan all created/modified text files (including scripts, HTML, JSON, YAML, TOML, Markdown, and `.txt`) for unintended outbound pointers, `file://` URIs, or references back to the source repository, `rules/`, `skills/owned/`, `skills/diagram-skills-package/`, `skills/external/`, or sibling bundles.
 2. Check the target directory tree for symlinks or junctions pointing outside the target root.
 3. Confirm every copied third-party skill retains its license and attribution notices.
 4. Confirm zero personal notes, credentials, cache directories (`__pycache__/`), or unapproved state files entered reusable bundle folders or the deployed target's shared configuration directory.

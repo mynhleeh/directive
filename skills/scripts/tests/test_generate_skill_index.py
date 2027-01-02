@@ -95,7 +95,9 @@ class TestOwnedSourceContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             output = gsi.generate_index_content(root / "owned", root / "external", root)
-            self.assertIn("[owned](owned/)", output)
+            remote_section = output.split("## Remote Skill Sources\n", 1)[1].split("## Owned Skills\n", 1)[0]
+            self.assertNotIn("[owned](owned/)", remote_section)
+            self.assertIn("## Owned Skills", output)
             self.assertIn("## External Skills", output)
 
 
@@ -201,17 +203,16 @@ class TestCheckDriftDetection(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             out_file = Path(tmp_dir) / "SKILL_INDEX.md"
             sample = (
-                "## Choose a Source\n\n"
-                "| Source | Description | Tier | Origin | Skills |\n"
-                "| --- | --- | --- | --- | --- |\n"
-                "| [owned](owned/) | x | 5 | In-house | 2 |\n"
-                "| [diagram-skills-package](external/diagram-skills-package/) | Mentions \\| Remote Git \\| text | 4 | Vendored Dir | 1 |\n"
-                "| [superpowers](https://github.com/obra/superpowers) | x | 3 | Remote Git | — |\n"
-                "| local-file-src | y | 4 | Remote Git | — |\n\n"
-                "## Owned Skills\n\n### documentation\n\n"
+                "## Remote Skill Sources\n\n"
+                "| Source | Description | Tier |\n"
+                "| --- | --- | --- |\n"
+                "| [superpowers](https://github.com/obra/superpowers) | x | 3 |\n"
+                "| local-file-src | y | 4 |\n\n"
+                "## Owned Skills\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
-                "| 1 | [a](owned/a/SKILL.md) | d |\n\n"
-                "### engineering\n\n| # | Skill | Description |\n| --- | --- | --- |\n"
+                "| **documentation** |  |  |\n"
+                "| 1 | [a](owned/a/SKILL.md) | d |\n"
+                "| **engineering** |  |  |\n"
                 "| 2 | [b](owned/b/SKILL.md) | d |\n\n"
                 "## External Skills\n\n### diagram-skills-package\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n| 1 | s | d |\n"
@@ -303,36 +304,61 @@ class TestSkillDiscovery(unittest.TestCase):
 
             self.assertEqual(gsi.find_all_skills(owned_dir, external_dir), [])
 
+    def test_find_all_skills_discovers_root_local_pack_and_rejects_duplicates(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            skills_root = Path(tmp_dir)
+            owned_dir = skills_root / "owned"
+            external_dir = skills_root / "external"
+            root_pack = skills_root / "diagram-skills-package" / "skills" / "erd"
+            root_pack.mkdir(parents=True)
+            (root_pack / "SKILL.md").write_text("---\nname: erd\n---\n", encoding="utf-8")
+            scripts_dir = skills_root / "scripts" / "helper"
+            scripts_dir.mkdir(parents=True)
+            (scripts_dir / "SKILL.md").write_text("---\nname: ignored-script\n---\n", encoding="utf-8")
+            cache_dir = skills_root / ".cache" / "cached"
+            cache_dir.mkdir(parents=True)
+            (cache_dir / "SKILL.md").write_text("---\nname: ignored-cache\n---\n", encoding="utf-8")
+
+            found = gsi.find_all_skills(owned_dir, external_dir, skills_root=skills_root)
+            self.assertEqual(found, [("diagram-skills-package", "erd", root_pack)])
+
+            dup_pack = external_dir / "diagram-skills-package" / "skills" / "erd"
+            dup_pack.mkdir(parents=True)
+            (dup_pack / "SKILL.md").write_text("---\nname: erd\n---\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Duplicate skill source 'diagram-skills-package'"):
+                gsi.find_all_skills(owned_dir, external_dir, skills_root=skills_root)
+
 
 class TestGeneratedFormat(unittest.TestCase):
-    def test_owned_source_precedes_external_sources(self):
+    def test_remote_sources_table_excludes_local_sources_and_dropped_columns(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             owned = root / "owned" / "local-skill"
-            external = root / "external" / "diagram-skills-package" / "external-skill"
+            local_pack = root / "diagram-skills-package" / "external-skill"
             owned.mkdir(parents=True)
-            external.mkdir(parents=True)
+            local_pack.mkdir(parents=True)
             (owned / "SKILL.md").write_text(
                 "---\nname: local-skill\ndomain: workflow\ndescription: Example\n---\n", encoding="utf-8"
             )
-            (external / "SKILL.md").write_text(
+            (local_pack / "SKILL.md").write_text(
                 "---\nname: external-skill\ndescription: Example\n---\n", encoding="utf-8"
             )
             output = gsi.generate_index_content(root / "owned", root / "external", root)
-            overview = output.split("## Choose a Source\n", 1)[1].split("## Owned Skills\n", 1)[0]
-            self.assertIn("| Source | Description | Tier | Origin | Skills |", overview)
-            self.assertLess(overview.index("[owned]"), overview.index("[diagram-skills-package]"))
+            self.assertIn("local skills under `owned/` and `diagram-skills-package/`", output)
+            self.assertNotIn("## Choose a Source", output)
+            overview = output.split("## Remote Skill Sources\n", 1)[1].split("## Owned Skills\n", 1)[0]
+            self.assertIn("| Source | Description | Tier |", overview)
+            self.assertNotIn("| Origin |", overview)
+            self.assertNotIn("| Skills |", overview)
+            self.assertNotIn("[owned]", overview)
+            self.assertNotIn("[diagram-skills-package]", overview)
             self.assertNotIn("[`", overview)
-            self.assertIn("| 5 | In-house |", overview)
-            self.assertIn("| 4 | Vendored Dir |", overview)
             self.assertNotIn("`Tier ", overview)
-            self.assertNotIn("| Tier 5 |", overview)
-            self.assertNotIn("| Tier 4 |", overview)
-            self.assertNotIn("## Remote Skill Sources", output)
             self.assertLess(output.index("## Owned Skills"), output.index("## External Skills"))
             self.assertIn("[local-skill](owned/local-skill/SKILL.md)", output)
+            self.assertIn("[external-skill](diagram-skills-package/external-skill/SKILL.md)", output)
 
-    def test_owned_skills_grouped_by_domain_without_status(self):
+    def test_owned_skills_grouped_in_single_table_without_toggles(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             fixtures = (
@@ -349,11 +375,19 @@ class TestGeneratedFormat(unittest.TestCase):
                 )
             output = gsi.generate_index_content(root / "owned", root / "external", root)
             owned_section = output.split("## Owned Skills\n", 1)[1].split("## External Skills\n", 1)[0]
-            headings = [line for line in owned_section.splitlines() if line.startswith("### ")]
-            self.assertEqual(headings, ["### documentation", "### engineering"])
-            self.assertIn("| # | Skill | Description |", owned_section)
-            self.assertIn("| 2 | [format-guide](owned/format-guide/SKILL.md) | Example |", owned_section)
-            self.assertIn("| 3 | [commit-slicer](owned/commit-slicer/SKILL.md) | Example |", owned_section)
+            self.assertNotIn("### ", owned_section)
+            self.assertNotIn("<details>", owned_section)
+            self.assertEqual(owned_section.count("| # | Skill | Description |"), 1)
+            self.assertIn(
+                "| # | Skill | Description |\n"
+                "| --- | --- | --- |\n"
+                "| **documentation** |  |  |\n"
+                "| 1 | [doc-author](owned/doc-author/SKILL.md) | Example |\n"
+                "| 2 | [format-guide](owned/format-guide/SKILL.md) | Example |\n"
+                "| **engineering** |  |  |\n"
+                "| 3 | [commit-slicer](owned/commit-slicer/SKILL.md) | Example |",
+                owned_section,
+            )
 
     def test_owned_skills_empty_renders_no_domain_toggles(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -364,16 +398,16 @@ class TestGeneratedFormat(unittest.TestCase):
             self.assertNotIn("<details>", owned_section)
             self.assertNotIn("| # |", owned_section)
 
-    def test_external_skills_wrapped_in_collapsed_toggles_with_pluralization(self):
+    def test_external_skills_rendered_as_plain_tables_without_toggles(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             skills_root = Path(tmp_dir)
             external_dir = skills_root / "external"
-            for rel, name, desc in (
-                ("solo-ext/single", "single", "Single skill"),
-                ("diagram-skills-package/skills/alpha", "alpha", "First"),
-                ("diagram-skills-package/skills/beta", "beta", "Second"),
+            for base, rel, name, desc in (
+                (external_dir, "solo-ext/single", "single", "Single skill"),
+                (skills_root, "diagram-skills-package/skills/alpha", "alpha", "First"),
+                (skills_root, "diagram-skills-package/skills/beta", "beta", "Second"),
             ):
-                skill_dir = external_dir / rel
+                skill_dir = base / rel
                 skill_dir.mkdir(parents=True)
                 (skill_dir / "SKILL.md").write_text(
                     f"---\nname: {name}\ndescription: {desc}\n---\n",
@@ -383,44 +417,42 @@ class TestGeneratedFormat(unittest.TestCase):
             patched_meta = {
                 **gsi.SOURCE_METADATA,
                 "solo-ext": {
-                    "description": "Synthetic single-skill vendored pack.",
                     "tier": 4,
-                    "origin": "Vendored Dir",
                     "rel_path": "external/solo-ext/",
                 },
             }
             with patch.dict(gsi.SOURCE_METADATA, patched_meta, clear=True):
                 output = gsi.generate_index_content(skills_root / "owned", external_dir, skills_root)
             external_section = output.split("## External Skills\n", 1)[1]
-            self.assertNotIn("<details open", external_section)
-            self.assertEqual(external_section.count("<details>"), 2)
-            self.assertEqual(external_section.count("</details>"), 2)
+            self.assertNotIn("<details", external_section)
+            self.assertNotIn("</details>", external_section)
             self.assertIn(
-                "### solo-ext\n\n<details>\n<summary>Show 1 skill</summary>\n\n"
+                "### solo-ext\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
-                "| 1 | [single](external/solo-ext/single/SKILL.md) | Single skill |\n\n</details>",
+                "| 1 | [single](external/solo-ext/single/SKILL.md) | Single skill |",
                 external_section,
             )
             self.assertIn(
-                "### diagram-skills-package\n\n<details>\n<summary>Show 2 skills</summary>\n\n"
+                "### diagram-skills-package\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
-                "| 1 | [alpha](external/diagram-skills-package/skills/alpha/SKILL.md) | First |\n"
-                "| 2 | [beta](external/diagram-skills-package/skills/beta/SKILL.md) | Second |\n\n</details>",
+                "| 1 | [alpha](diagram-skills-package/skills/alpha/SKILL.md) | First |\n"
+                "| 2 | [beta](diagram-skills-package/skills/beta/SKILL.md) | Second |",
                 external_section,
             )
 
-    def test_empty_vendored_external_source_renders_zero_skill_toggle(self):
+    def test_empty_vendored_external_source_renders_plain_table(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             skills_root = Path(tmp_dir)
             output = gsi.generate_index_content(skills_root / "owned", skills_root / "external", skills_root)
             external_section = output.split("## External Skills\n", 1)[1]
+            self.assertNotIn("<details", external_section)
             self.assertIn(
-                "### diagram-skills-package\n\n<details>\n<summary>Show 0 skills</summary>\n\n"
-                "| # | Skill | Description |\n| --- | --- | --- |\n\n</details>",
+                "### diagram-skills-package\n\n"
+                "| # | Skill | Description |\n| --- | --- | --- |\n",
                 external_section,
             )
 
-    def test_remote_sources_merged_into_choose_a_source_sorted_by_tier_without_commit_or_license(self):
+    def test_remote_sources_sorted_by_tier_without_origin_skills_commit_or_license(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             root = Path(tmp_dir)
             remote = {
@@ -438,22 +470,22 @@ class TestGeneratedFormat(unittest.TestCase):
                 ),
             }
             output = gsi.generate_index_content(root / "owned", root / "external", root, remote_sources=remote)
-            overview = output.split("## Choose a Source\n", 1)[1].split("## Owned Skills\n", 1)[0]
-            self.assertNotIn("## Remote Skill Sources", output)
+            overview = output.split("## Remote Skill Sources\n", 1)[1].split("## Owned Skills\n", 1)[0]
+            self.assertNotIn("## Choose a Source", output)
             self.assertNotIn("Pinned Ref", output)
             self.assertNotIn("License", output)
             self.assertNotIn("/commit/", output)
             self.assertIn(
-                "| [anthropics](https://github.com/anthropics/skills) | Official suite (excludes template/). | 2 | Remote Git | — |",
+                "| [anthropics](https://github.com/anthropics/skills) | Official suite (excludes template/). | 2 |",
                 overview,
             )
             self.assertIn(
-                "| [humanizer](https://github.com/blader/humanizer) | Prose \\| editing | 3 | Remote Git | — |",
+                "| [humanizer](https://github.com/blader/humanizer) | Prose \\| editing | 3 |",
                 overview,
             )
-            self.assertLess(overview.index("[owned]"), overview.index("[anthropics]"))
             self.assertLess(overview.index("[anthropics]"), overview.index("[humanizer]"))
-            self.assertLess(overview.index("[humanizer]"), overview.index("[diagram-skills-package]"))
+            self.assertNotIn("[owned]", overview)
+            self.assertNotIn("[diagram-skills-package]", overview)
 
     def test_unregistered_remote_source_missing_tier_raises_error(self):
         with tempfile.TemporaryDirectory() as tmp_dir:

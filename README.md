@@ -17,7 +17,7 @@ Directive organizes standalone reusable AI instructions, workspace configuration
 | Category | Catalog | Purpose |
 | --- | --- | --- |
 | [Rules](rules/) | [Rules Index](rules/INDEX.md) | Standalone workspace constraints, applicability, and precedence reusable across projects. |
-| [Skills](skills/) | [Skills Index](skills/INDEX.md) | Owned task workflows (`owned/`), local vendored skill packs (`external/`), and remote Git sources ([external-sources.json](skills/external-sources.json)). |
+| [Skills](skills/) | [Skills Index](skills/INDEX.md) | Owned task workflows (`owned/`), local vendored skill packs (`diagram-skills-package/`, optional `external/`), and remote Git sources ([external-sources.json](skills/external-sources.json)). |
 | [Bundles](bundles/) | [Bundles Index](bundles/INDEX.md) | Self-contained, self-isolated agent-configuration bundles packaging an agent, specialized rules, and specialized skills with zero back-links. |
 | [Guides](guides/) | [Guides Index](guides/INDEX.md) | Direct external vendor and specification reference links alongside locally stored guides and syntheses with provenance, intended uses, and individual source-trust tiers. |
 

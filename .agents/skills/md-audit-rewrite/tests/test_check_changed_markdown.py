@@ -67,7 +67,9 @@ def test_excludes_deleted_generated_external_and_fixtures(tmp_path: Path, monkey
     git(repo, "rm", "old.md")
     git(repo, "mv", "move.md", "moved.md")
     for name in (
-        "skills/INDEX.md", "skills/external/vendor/example.md",
+        "skills/INDEX.md",
+        "skills/diagram-skills-package/vendor/example.md",
+        "skills/external/vendor/example.md",
         "skills/owned/md2latex-ptit/tests/fixtures/sample-broken.md",
     ):
         target = repo / name

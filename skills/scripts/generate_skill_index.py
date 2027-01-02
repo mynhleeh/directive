@@ -32,18 +32,11 @@ DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
 
 SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
     "diagram-skills-package": {
-        "description": (
-            "IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML; "
-            "canonical skills under `claude-code/.claude/skills/`)."
-        ),
         "tier": 4,
-        "origin": "Vendored Dir",
-        "rel_path": "external/diagram-skills-package/",
+        "rel_path": "diagram-skills-package/",
     },
     "owned": {
-        "description": "Owned standalone skills grouped by domain topic; verify runtime availability separately.",
         "tier": 5,
-        "origin": "In-house",
         "rel_path": "owned/",
     },
 }
@@ -211,72 +204,76 @@ def find_submodule_skills(sub_dir: Path) -> List[Tuple[str, str, Path]]:
     return skills
 
 
-def find_all_skills(owned_dir: Path, external_dir: Path) -> List[Tuple[str, str, Path]]:
-    """Collect canonical owned and external skills across configured directories."""
+def find_all_skills(
+    owned_dir: Path, external_dir: Path, skills_root: Optional[Path] = None
+) -> List[Tuple[str, str, Path]]:
+    """Collect canonical owned and local external skills across configured directories."""
     skills = find_owned_skills(owned_dir)
+    candidate_dirs: List[Path] = []
+    excluded_resolved: Set[Path] = {owned_dir.resolve(), external_dir.resolve()}
+    if skills_root is not None and skills_root.is_dir():
+        for sub in sorted(skills_root.iterdir()):
+            if (
+                sub.is_dir()
+                and not sub.name.startswith(".")
+                and sub.name not in ("scripts", "__pycache__")
+                and sub.resolve() not in excluded_resolved
+            ):
+                candidate_dirs.append(sub)
     if external_dir.is_dir():
         for sub in sorted(external_dir.iterdir()):
             if sub.is_dir():
-                skills.extend(find_submodule_skills(sub))
+                candidate_dirs.append(sub)
+
+    seen_sources: Dict[str, Path] = {}
+    for sub in sorted(candidate_dirs, key=lambda p: (p.name, p.as_posix())):
+        found = find_submodule_skills(sub)
+        if not found:
+            continue
+        if sub.name in seen_sources:
+            raise ValueError(
+                f"Duplicate skill source '{sub.name}' found under both {seen_sources[sub.name]} and {sub}."
+            )
+        seen_sources[sub.name] = sub
+        skills.extend(found)
     return skills
 
 
-def compute_raw_counts(owned_dir: Path, external_dir: Path) -> Dict[str, int]:
-    """Count raw SKILL.md occurrences per source directory on disk."""
-    raw_counts: Dict[str, int] = {}
-    if owned_dir.is_dir():
-        raw_counts["owned"] = sum(1 for _, _, files in os.walk(owned_dir) if "SKILL.md" in files)
-    if external_dir.is_dir():
-        for sub in external_dir.iterdir():
-            if sub.is_dir():
-                raw_counts[sub.name] = sum(1 for _, _, files in os.walk(sub) if "SKILL.md" in files)
-    return raw_counts
-
-
-def _render_toggle_table(heading: str, header: str, delimiter: str, rows: List[str]) -> List[str]:
-    """Render an H3 subsection wrapping a compact Markdown table inside a collapsed toggle."""
-    label = f"Show {len(rows)} skill" if len(rows) == 1 else f"Show {len(rows)} skills"
-    return [
-        "",
-        f"### {heading}",
-        "",
-        "<details>",
-        f"<summary>{label}</summary>",
-        "",
-        header,
-        delimiter,
-        *rows,
-        "",
-        "</details>",
-    ]
+def _render_plain_table(header: str, delimiter: str, rows: List[str]) -> List[str]:
+    """Render a compact Markdown table without a collapsible toggle wrapper."""
+    return [header, delimiter, *rows]
 
 
 def _render_owned_skills(owned_by_domain: Dict[str, List[Dict[str, str]]]) -> List[str]:
-    """Render owned skills grouped by domain inside collapsed toggles."""
+    """Render owned skills inside a single table with domain group header rows."""
     section = [
         "",
         "## Owned Skills",
         "",
         "Owned skills are grouped alphabetically by domain topic. A listed source is not proof that a runtime loaded the skill.",
     ]
+    rows: List[str] = []
     row_number = 1
     for domain in sorted(owned_by_domain, key=str.lower):
         items = owned_by_domain[domain]
         if not items:
             continue
-        rows = [
-            f"| {row_number + offset} | [{item['display_name']}]({item['rel_path']}) | {item['description']} |"
-            for offset, item in enumerate(items)
-        ]
+        rows.append(f"| **{domain}** |  |  |")
+        for offset, item in enumerate(items):
+            rows.append(
+                f"| {row_number + offset} | [{item['display_name']}]({item['rel_path']}) | {item['description']} |"
+            )
         row_number += len(items)
-        section.extend(_render_toggle_table(domain, "| # | Skill | Description |", "| --- | --- | --- |", rows))
+    if rows:
+        section.append("")
+        section.extend(_render_plain_table("| # | Skill | Description |", "| --- | --- | --- |", rows))
     return section
 
 
 def _render_external_skills(
     sorted_sources: List[str], skills_by_source: Dict[str, List[Dict[str, str]]]
 ) -> List[str]:
-    """Render external skill sources inside collapsed toggles below each H3 heading."""
+    """Render external skill sources as plain Markdown tables below each H3 heading."""
     section = ["", "## External Skills"]
     for source in sorted_sources:
         if source == "owned":
@@ -285,7 +282,8 @@ def _render_external_skills(
             f"| {idx} | [{item['display_name']}]({item['rel_path']}) | {item['description']} |"
             for idx, item in enumerate(skills_by_source[source], 1)
         ]
-        section.extend(_render_toggle_table(source, "| # | Skill | Description |", "| --- | --- | --- |", rows))
+        section.extend(["", f"### {source}", ""])
+        section.extend(_render_plain_table("| # | Skill | Description |", "| --- | --- | --- |", rows))
     return section
 
 
@@ -301,30 +299,26 @@ def _slice_section(content: str, start_heading: str, end_heading: Optional[str] 
 
 def _format_write_summary(output_path: Path, content: str) -> str:
     """Build the single-line stdout summary reported after writing INDEX.md."""
-    choose_block = _slice_section(content, "## Choose a Source", "## Owned Skills")
+    remote_block = _slice_section(content, "## Remote Skill Sources", "## Owned Skills")
     owned_block = _slice_section(content, "## Owned Skills", "## External Skills")
     external_block = _slice_section(content, "## External Skills")
     owned_lines = owned_block.splitlines()
     skill_count = sum(1 for line in (owned_block + "\n" + external_block).splitlines() if re.match(r"^\|\s*\d+\s*\|", line))
-    local_source_count = 0
     remote_count = 0
-    in_choose_rows = False
-    for line in choose_block.splitlines():
+    in_remote_rows = False
+    for line in remote_block.splitlines():
         if re.match(r"^\|\s*---\s*\|", line):
-            in_choose_rows = True
+            in_remote_rows = True
             continue
-        if in_choose_rows:
+        if in_remote_rows:
             if line.startswith("|"):
-                cells = [c.strip() for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
-                if len(cells) >= 5 and cells[-2] == "Remote Git":
-                    remote_count += 1
-                else:
-                    local_source_count += 1
+                remote_count += 1
             elif line.strip():
                 break
     owned_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\d+\s*\|", line))
-    domain_count = sum(1 for line in owned_lines if line.startswith("### "))
+    domain_count = sum(1 for line in owned_lines if re.match(r"^\|\s*\*\*[^|]+\*\*\s*\|\s*\|\s*\|$", line))
     ext_source_count = sum(1 for line in external_block.splitlines() if line.startswith("### "))
+    local_source_count = 1 + ext_source_count
     return (
         f"SUCCESS: Generated {output_path} ({skill_count} canonical local skills across {local_source_count} local sources: "
         f"{owned_count} owned across {domain_count} domains, {ext_source_count} vendored external sources; "
@@ -342,14 +336,14 @@ def generate_index_content(
     if remote_sources is None:
         manifest_candidate = skills_root / "external-sources.json"
         remote_sources = load_sources(manifest_candidate) if manifest_candidate.is_file() else {}
-    skills = find_all_skills(owned_dir, external_dir)
+    skills = find_all_skills(owned_dir, external_dir, skills_root=skills_root)
     discovered_sources: Set[str] = set(s[0] for s in skills)
 
     unknown_sources = discovered_sources - set(SOURCE_METADATA.keys())
     if unknown_sources:
         raise ValueError(
             f"Unregistered skill source(s) discovered: {sorted(unknown_sources)}. "
-            "Update SOURCE_METADATA with tier and provenance metadata before generating index."
+            "Update SOURCE_METADATA with tier and rel_path metadata before generating index."
         )
 
     overlapping_sources = sorted(set(SOURCE_METADATA.keys()) & set(remote_sources.keys()))
@@ -364,8 +358,6 @@ def generate_index_content(
             f"Unregistered remote skill source(s) missing trust tier: {sorted(unknown_remote_sources)}. "
             "Update REMOTE_SOURCE_TIERS before generating index."
         )
-
-    raw_counts = compute_raw_counts(owned_dir, external_dir)
 
     # Show owned first, then external sources by tier and name.
     def _source_sort_key(source: str) -> Tuple[int, int, str]:
@@ -415,25 +407,24 @@ def generate_index_content(
     for dom in owned_by_domain:
         owned_by_domain[dom].sort(key=lambda s: (s["display_name"].lower(), s["rel_path"].lower()))
 
-    table_entries: List[Tuple[Tuple[int, int, str], str]] = []
-    for src in sorted_sources:
-        meta = SOURCE_METADATA[src]
-        canonical_count = len(skills_by_source[src])
-        raw_count = raw_counts.get(src, canonical_count)
-        count_str = f"{canonical_count} ({raw_count} raw)" if raw_count > canonical_count else str(canonical_count)
-        source_link = f"[{src}]({meta['rel_path']})"
-        row = f"| {source_link} | {meta['description']} | {meta['tier']} | {meta['origin']} | {count_str} |"
-        table_entries.append((_source_sort_key(src), row))
-
+    table_entries: List[Tuple[Tuple[int, str], str]] = []
     for source_id, spec in remote_sources.items():
         web_url = repo_web_url(spec.url)
         source_cell = f"[{source_id}]({web_url})" if web_url.startswith(("http://", "https://")) else source_id
         tier = REMOTE_SOURCE_TIERS[source_id]
         desc_cell = clean_description(spec.description)
-        row = f"| {source_cell} | {desc_cell} | {tier} | Remote Git | — |"
-        table_entries.append(((1, tier, source_id.lower()), row))
+        row = f"| {source_cell} | {desc_cell} | {tier} |"
+        table_entries.append(((tier, source_id.lower()), row))
 
     table_entries.sort(key=lambda pair: pair[0])
+
+    local_paths = [f"`{SOURCE_METADATA[src]['rel_path']}`" for src in sorted_sources]
+    if len(local_paths) == 1:
+        local_scope = local_paths[0]
+    elif len(local_paths) == 2:
+        local_scope = f"{local_paths[0]} and {local_paths[1]}"
+    else:
+        local_scope = ", ".join(local_paths[:-1]) + f", and {local_paths[-1]}"
 
     lines: List[str] = [
         "---",
@@ -448,12 +439,12 @@ def generate_index_content(
         "",
         "# Skill Index",
         "",
-        "Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers local skills under `owned/` and `external/`, plus remote external Git sources declared in [external-sources.json](external-sources.json). The [repository README](../README.md) defines source-trust tiers.",
+        f"Find a skill by its purpose, then read its full `SKILL.md` before using it. This catalog covers local skills under {local_scope}, plus remote external Git sources declared in [external-sources.json](external-sources.json). The [repository README](../README.md) defines source-trust tiers.",
         "",
-        "## Choose a Source",
+        "## Remote Skill Sources",
         "",
-        "| Source | Description | Tier | Origin | Skills |",
-        "| --- | --- | --- | --- | --- |",
+        "| Source | Description | Tier |",
+        "| --- | --- | --- |",
         *[row for _, row in table_entries],
         "",
         "Remote Git sources are declared in [external-sources.json](external-sources.json) and track upstream HEAD. "
