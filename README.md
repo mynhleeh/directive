@@ -19,7 +19,7 @@ Directive organizes standalone reusable AI instructions, workspace configuration
 | [Rules](rules/) | [Rules Index](rules/INDEX.md) | Standalone workspace constraints, applicability, and precedence reusable across projects. |
 | [Skills](skills/) | [Skills Index](skills/INDEX.md) | Owned task workflows (`owned/`), third-party submodules, and vendored skill packs (`external/`). |
 | [Bundles](bundles/) | [Bundles Index](bundles/INDEX.md) | Self-contained, self-isolated agent-configuration bundles packaging an agent, specialized rules, and specialized skills with zero back-links. |
-| [Guides](guides/) | [Guides Index](guides/INDEX.md) | Vendor documentation indexes, tool references, and practitioner guides with sources, update dates, intended uses, and individual source-trust tiers. |
+| [Guides](guides/) | [Guides Index](guides/INDEX.md) | Direct external vendor and specification reference links alongside locally stored guides and syntheses with provenance, intended uses, and individual source-trust tiers. |
 
 - When a user supplies a Markdown workspace-reference list with a request, treat it as an optional per-request locator (not a repository registry or instruction source) and read the selected source's native entry documents and configuration there; otherwise inspect the target workspace and Directive's shared library, then verify external references when needed.
 - Workspace-specific sources outside Directive keep their own native layout and authority. A catalog entry, stored bundle, or reference-list entry does not establish what a runtime loaded or executed; read the full definition and verify claims against the relevant source.
