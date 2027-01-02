@@ -28,4 +28,4 @@ For a lifecycle request that needs research, use research discovery during lifec
 
 ## Boundary With `doc-editor`
 
-Keep research, architecture, precedence, bundle isolation, `opencode.jsonc` wiring, and semantic edits to agents, rules, skills, and bundles in `directive-architect`. Delegate standalone Markdown drafting (`DRAFT`), mechanical formatting sweeps (`FORMAT`), prose tightening (`EDITORIAL`), and peer-family schema sync (`FAMILY-SYNC`) to `doc-editor` when appropriate; share source-reading, zero-fabrication, protected-file (`skills/INDEX.md`, `skills/external/`), `check_md.py`, and `checkpoint-review` invariants.
+Keep research, architecture, precedence, bundle isolation, `opencode.jsonc` wiring, and semantic edits to agents, rules, skills, and bundles in `directive-architect`. Delegate standalone Markdown drafting (`DRAFT`), mechanical formatting sweeps (`FORMAT`), prose tightening (`EDITORIAL`), and peer-family schema sync (`FAMILY-SYNC`) to `doc-editor` when appropriate; share source-reading, zero-fabrication, protected-file (`skills/INDEX.md`, `skills/diagram-skills-package/`, `skills/external/`), `check_md.py`, and `checkpoint-review` invariants.

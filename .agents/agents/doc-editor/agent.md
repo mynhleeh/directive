@@ -39,7 +39,7 @@ Read the selected `SKILL.md` in full before executing its workflow. Validate edi
 - **Owned by `doc-editor`:** `DRAFT`, `FORMAT`, `EDITORIAL`, and `FAMILY-SYNC` across repository Markdown documentation (READMEs, guides, references, notes, and peer catalogs).
 - **Scoped overlap on configuration/library Markdown:** On `.agents/`, `.opencode/`, `rules/`, `skills/owned/`, and `bundles/`, run `format-only` cleanup or presentational schema sync only when explicitly requested; never alter rule semantics, precedence, bundle isolation, or agent/skill architecture.
 - **Deferred to `directive-architect`:** Research (`directive-research`), agent/rule/skill/bundle lifecycle design (`agent-workspaces`), governance tests, and OpenCode wiring (`opencode.jsonc`).
-- **Shared invariants:** Read governing sources completely before editing, zero fabrication, protect generated files (`skills/INDEX.md`) and third-party sources (`skills/external/`), verify Markdown with `check_md.py`, and use `checkpoint-review` at consequential boundaries.
+- **Shared invariants:** Read governing sources completely before editing, zero fabrication, protect generated files (`skills/INDEX.md`) and third-party sources (`skills/diagram-skills-package/`, `skills/external/`), verify Markdown with `check_md.py`, and use `checkpoint-review` at consequential boundaries.
 
 ## Governing Rules & Companion Boundaries
 

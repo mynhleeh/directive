@@ -17,7 +17,8 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 import pytest
 
-from scripts.generate_skill_index import parse_domain, parse_frontmatter
+from skills.scripts.generate_skill_index import parse_domain, parse_frontmatter
+from skills.scripts.skills_sync_lib.sources import load_sources
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 _CHECK_MD_PATH = REPO_ROOT / ".agents" / "skills" / "md-audit-rewrite" / "scripts" / "check_md.py"
@@ -29,7 +30,6 @@ _CHECK_MD_SPEC.loader.exec_module(_CHECK_MD_MOD)
 scan_inline_spans = _CHECK_MD_MOD.scan_inline_spans
 RULES_DIR = REPO_ROOT / "rules"
 SKILLS_OWNED = REPO_ROOT / "skills" / "owned"
-EXTERNAL_DIR = REPO_ROOT / "skills" / "external"
 RUNTIME_RULES_DIR = REPO_ROOT / ".agents" / "rules"
 OPENCODE_CONFIG = REPO_ROOT / "opencode.jsonc"
 
@@ -150,7 +150,7 @@ HARNESS_FILE_RE = re.compile(r"\b(?:AGENTS|CLAUDE|GEMINI)\.md\b")
 TASK_MD_RE = re.compile(r"(?<![A-Za-z0-9_.-])task\.md\b")
 DOCS_SUB_RE = re.compile(r"(?<![<A-Za-z0-9_.-])docs/(?:exports|reference|chapters)\b")
 LIBRARY_PATH_RE = re.compile(
-    r"(?<![/<A-Za-z0-9_.-])(?:instructions/(?:agents|rules|skills)/|rules/|skills/(?:owned|external)/|skills/INDEX\.md|guides/INDEX\.md)"
+    r"(?<![/<A-Za-z0-9_.-])(?:instructions/(?:agents|rules|skills)/|rules/|skills/(?:owned|external|diagram-skills-package)/|skills/INDEX\.md|guides/INDEX\.md)"
 )
 BARE_PATH_RE = re.compile(
     r"(?:(?<=^)|(?<=[\s`(,]))(policies|standards|academic|knowledge|reference|figures|build)/"
@@ -328,10 +328,23 @@ def collect_owned_resources(root: Path = REPO_ROOT) -> Dict[str, Set[str]]:
 
 
 def collect_external_top(root: Path = REPO_ROOT) -> Set[str]:
-    ext = root / "skills" / "external"
-    if not ext.is_dir():
-        return set()
-    return {d.name for d in ext.iterdir() if d.is_dir()}
+    names: Set[str] = set()
+    skills_dir = root / "skills"
+    if skills_dir.is_dir():
+        for d in skills_dir.iterdir():
+            if (
+                d.is_dir()
+                and not d.name.startswith(".")
+                and d.name not in ("owned", "scripts", "external", "__pycache__")
+            ):
+                names.add(d.name)
+    ext = skills_dir / "external"
+    if ext.is_dir():
+        names.update(d.name for d in ext.iterdir() if d.is_dir())
+    manifest = skills_dir / "external-sources.json"
+    if manifest.is_file():
+        names.update(load_sources(manifest).keys())
+    return names
 
 
 def _own_slug_for_path(path: Path) -> str:
@@ -810,7 +823,7 @@ def find_bundle_isolation_violations(bundle_root: Path) -> List[str]:
         ("directive-architect reference", re.compile(r"\bdirective-architect\b", re.IGNORECASE)),
         ("library index path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules|skills|bundles|templates|guides)/INDEX\.md")),
         ("legacy workspaces path", re.compile(r"(?<![A-Za-z0-9_.-])workspaces/")),
-        ("library root path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules/|skills/(?:owned|external)/)")),
+        ("library root path", re.compile(r"(?<![A-Za-z0-9_./-])(?:rules/|skills/(?:owned|external|diagram-skills-package)/)")),
     ]
     md_inline_link_re = re.compile(r"\[[^\]]*\]\((<[^>]+>|[^)]+)\)")
     md_ref_def_re = re.compile(r"^\s*\[[^\]]+\]:\s*(<[^>]+>|\S+)")
@@ -1026,7 +1039,7 @@ def test_bundle_isolation_detector_catches_backlinks_and_allows_generic_word(
     assert any("legacy workspaces path" in h for h in hits)
     assert any("library root path" in h for h in hits)
 
-    for token in ("skills/owned/", "skills/external/"):
+    for token in ("skills/owned/", "skills/external/", "skills/diagram-skills-package/"):
         single = tmp_path / f"single_{token.strip('/').replace('/', '_')}"
         single.mkdir()
         (single / "t.md").write_text(f"Read {token} now.\n", encoding="utf-8")
@@ -1185,6 +1198,7 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_hardcoded_urls_or_paths(dummy, "See skills/INDEX.md for catalog.")
     assert find_hardcoded_urls_or_paths(dummy, "See guides/INDEX.md for catalog.")
     assert find_hardcoded_urls_or_paths(dummy, "See skills/owned/demo/SKILL.md for details.")
+    assert find_hardcoded_urls_or_paths(dummy, "See skills/diagram-skills-package/README.md for details.")
     assert find_hardcoded_urls_or_paths(dummy, "Read rules/foo.rule.md.")
     assert find_hardcoded_urls_or_paths(dummy, "See instructions/skills/INDEX.md for catalog.")
     assert find_hardcoded_urls_or_paths(dummy, "Read instructions/rules/foo.rule.md.")
@@ -1222,3 +1236,39 @@ def test_governance_helpers_reject_leaks_and_allow_homonyms(tmp_path: Path) -> N
     assert find_broken_internal_links(sk_md, "Read [out](../outside.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sib](../demo-out/x.md).", sk)
     assert find_broken_internal_links(sk_md, "Read [sibg](../demo-out/*.md).", sk)
+
+
+def test_collect_external_top_includes_local_dirs_and_remote_manifest(tmp_path: Path) -> None:
+    (tmp_path / "skills" / "owned").mkdir(parents=True)
+    (tmp_path / "skills" / "scripts").mkdir(parents=True)
+    (tmp_path / "skills" / ".cache").mkdir(parents=True)
+    (tmp_path / "skills" / "root-pack").mkdir(parents=True)
+    (tmp_path / "skills" / "external" / "local-pack").mkdir(parents=True)
+    (tmp_path / "skills" / "external-sources.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "sources": {
+                    "remote-pack": {
+                        "url": "https://github.com/example/remote.git",
+                        "skill_root": "skills",
+                        "description": "Demo",
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert collect_external_top(tmp_path) == {"root-pack", "local-pack", "remote-pack"}
+    repo_external = collect_external_top(REPO_ROOT)
+    assert {
+        "andrej-karpathy",
+        "anthropics",
+        "humanizer",
+        "ppt-master",
+        "scientific-agent-skills",
+        "superpowers",
+        "ui-ux-pro-max-skill",
+        "deeptutor-eduhub",
+        "diagram-skills-package",
+    }.issubset(repo_external)

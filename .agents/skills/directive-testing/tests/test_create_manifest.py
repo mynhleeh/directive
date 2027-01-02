@@ -48,7 +48,12 @@ def _init_repo(root: Path) -> str:
     for relative in _SUITE_FILES:
         support = root / relative
         support.parent.mkdir(parents=True, exist_ok=True)
-        support.write_text("[pytest]\n" if relative == "pytest.ini" else "support\n", encoding="utf-8")
+        support.write_text(
+            "[pytest]\n"
+            if relative == "pytest.ini"
+            else ("# support\n" if relative.endswith(".py") else "support\n"),
+            encoding="utf-8",
+        )
     (root / "test_snapshot_probe.py").write_text(
         "from pathlib import Path\n\ndef test_snapshot_contains_commit_resource():\n    assert Path('.agents/agents/example/agent.md').read_text(encoding='utf-8').strip() == 'agent resource'\n",
         encoding="utf-8",

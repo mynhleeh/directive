@@ -42,7 +42,7 @@ _SUITE_FILES = (
     ".agents/skills/directive-testing/tests/test_report.py",
     ".agents/skills/directive-testing/tests/test_pre_push.py",
     ".agents/skills/directive-testing/tests/test_create_manifest.py",
-    ".agents/skills/directive-testing/tests/test_generate_skill_index.py",
+    "skills/scripts/tests/test_generate_skill_index.py",
     ".agents/skills/directive-testing/tests/test_instruction_library_governance.py",
     ".agents/skills/directive-testing/tests/test_workflow_skills_contract.py",
     ".agents/skills/directive-testing/tests/test_package_api.py",

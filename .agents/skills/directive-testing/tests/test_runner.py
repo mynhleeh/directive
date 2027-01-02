@@ -125,7 +125,7 @@ def test_graph_covers_all_approved_casebook_resource_nodes() -> None:
     graph = build_dependency_graph(resource_ids)
 
     assert set(resource_ids).issubset(graph)
-    assert len(resource_ids) == 52
+    assert len(resource_ids) == 53
     assert all(
         ".agents/skills/directive-testing/tests/test_instruction_library_governance.py"
         in graph[resource_id]

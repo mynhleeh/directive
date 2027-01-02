@@ -19,7 +19,7 @@ Manages the full lifecycle of native agent configurations through one shared wor
 | References | Detailed lookup sources and evidence |
 | Helpers | Deterministic checks and repeatable transformations |
 
-Discover canonical sources and owning indexes from repository entry documentation: reusable definitions live in `rules/`, `skills/owned/`, and read-only `skills/external/`; self-isolated bundles are cataloged in `bundles/INDEX.md`; this repository's runtime lives in `.agents/` (skills unified under `.agents/skills/`) and `.opencode/agents/`. File presence or a catalog entry never proves runtime activation.
+Discover canonical sources and owning indexes from repository entry documentation: reusable definitions live in `rules/`, `skills/owned/`, local read-only vendored packs in `skills/diagram-skills-package/` (or `skills/external/`), and remote Git sources declared in `skills/external-sources.json`; self-isolated bundles are cataloged in `bundles/INDEX.md`; this repository's runtime lives in `.agents/` (skills unified under `.agents/skills/`) and `.opencode/agents/`. File presence or a catalog entry never proves runtime activation.
 
 ## Target-Specific Deltas
 

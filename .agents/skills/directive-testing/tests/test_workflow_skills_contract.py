@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import pytest
 
-from scripts.generate_skill_index import parse_domain, parse_frontmatter
+from skills.scripts.generate_skill_index import parse_domain, parse_frontmatter
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SKILLS_OWNED = REPO_ROOT / "skills" / "owned"
@@ -431,15 +431,18 @@ def test_academy_mentor_separates_project_review_from_study_coaching() -> None:
 
 def test_index_lists_checkpoint_review_and_skill_router_without_review_fix_loop() -> None:
     text = INDEX_PATH.read_text(encoding="utf-8")
-    m = re.search(r"(?ms)^### workflow\n(.*?)(?=^#{2,3} |\Z)", text)
-    assert m is not None, "Missing '### workflow' section in INDEX.md"
+    m = re.search(
+        r"(?ms)^\| \*\*workflow\*\* \|  \|  \|\n(.*?)(?=^\| \*\*|\n#{2,3} |\Z)",
+        text,
+    )
+    assert m is not None, "Missing '**workflow**' group in INDEX.md"
     workflow_section = m.group(1)
     for slug in ("checkpoint-review", "skill-router"):
         assert re.search(
             rf"^\|[^\n]*owned/{slug}/SKILL\.md[^\n]*\|",
             workflow_section,
             re.MULTILINE,
-        ), f"Missing INDEX.md row for {slug} under ### workflow"
+        ), f"Missing INDEX.md row for {slug} under **workflow**"
     assert "review-fix-loop" not in text, (
         "Stale review-fix-loop mention still present in INDEX.md"
     )

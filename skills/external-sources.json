@@ -1,0 +1,61 @@
+{
+  "schema_version": 2,
+  "sources": {
+    "andrej-karpathy": {
+      "url": "https://github.com/multica-ai/andrej-karpathy-skills.git",
+      "skill_root": "skills",
+      "description": "Behavioral coding heuristics adapted from Karpathy notes (third-party candidate adaptation)."
+    },
+    "anthropics": {
+      "url": "https://github.com/anthropics/skills.git",
+      "skill_root": "skills",
+      "description": "Official Claude skills, skill creation, and document formats (excludes template/)."
+    },
+    "deeptutor-eduhub": {
+      "url": "https://github.com/HKUDS/DeepTutor.git",
+      "skill_root": "eduhub/skills",
+      "skill_depth": 2,
+      "install_exclude": [
+        "eduhub/skills/registry.official.deeptutor/kdense-scientific-critical-thinking",
+        "eduhub/skills/registry.official.deeptutor/kdense-scientific-writing",
+        "eduhub/skills/registry.official.deeptutor/superpowers-verification-before-completion",
+        "eduhub/skills/registry.official.deeptutor/superpowers-writing-plans"
+      ],
+      "description": "Education, tutoring, study, and cognitive model playbooks from HKUDS/DeepTutor EduHub (excludes kdense-* and superpowers-* duplicates)."
+    },
+    "humanizer": {
+      "url": "https://github.com/blader/humanizer.git",
+      "skill_root": ".",
+      "install_exclude": [
+        ".git",
+        ".github",
+        ".claude-plugin",
+        ".cursor-plugin",
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "package.json"
+      ],
+      "description": "Prose revision removing stock AI writing tells."
+    },
+    "ppt-master": {
+      "url": "https://github.com/hugohe3/ppt-master.git",
+      "skill_root": "skills",
+      "description": "Native editable PPTX generation, templates, and SVG-to-DrawingML workflows."
+    },
+    "scientific-agent-skills": {
+      "url": "https://github.com/K-Dense-AI/scientific-agent-skills.git",
+      "skill_root": "skills",
+      "description": "Scientific computing, bioinformatics, chemistry, and quantum (skips docs/)."
+    },
+    "superpowers": {
+      "url": "https://github.com/obra/superpowers.git",
+      "skill_root": "skills",
+      "description": "Structured brainstorming, TDD, planning, and verification."
+    },
+    "ui-ux-pro-max-skill": {
+      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+      "skill_root": ".claude/skills",
+      "description": "UI/UX design intelligence, design systems, and slides (.claude/skills deduplicates cli/assets/skills/)."
+    }
+  }
+}

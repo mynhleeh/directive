@@ -209,12 +209,12 @@ DEPENDENCY_EDGES: dict[str, tuple[str, ...]] = {
         DIRECTIVE_TESTING,
         TEST_WORKFLOW,
     ),
-    "scripts/generate_skill_index.py": (
+    "skills/scripts/generate_skill_index.py": (
         "skills/INDEX.md",
-        ".agents/skills/directive-testing/tests/test_generate_skill_index.py",
+        "skills/scripts/tests/test_generate_skill_index.py",
     ),
     "skills/INDEX.md": (
-        "scripts/generate_skill_index.py",
+        "skills/scripts/generate_skill_index.py",
         "README.md",
     ),
     "bundles/INDEX.md": (
@@ -232,7 +232,6 @@ DEPENDENCY_EDGES["opencode.jsonc"] = (
     OPENCODE_DIRECTIVE_AGENT,
 )
 DEPENDENCY_EDGES["rules/INDEX.md"] = ("README.md",)
-DEPENDENCY_EDGES["skills/INDEX.md"] = ("README.md",)
 
 for _name in _DOC_EDITOR_RULES:
     _source = f".agents/rules/{_name}.rule.md"

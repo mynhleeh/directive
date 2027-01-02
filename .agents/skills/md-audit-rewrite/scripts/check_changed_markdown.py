@@ -26,6 +26,7 @@ check_md = _load_check_md()
 
 MARKDOWN_SUFFIXES = {".md", ".qmd", ".markdown"}
 EXCLUDED_PREFIXES = (
+    "skills/diagram-skills-package/",
     "skills/external/",
     "skills/owned/md2latex-ptit/tests/fixtures/",
 )

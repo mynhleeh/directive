@@ -42,8 +42,8 @@ Never silently upgrade `format-only` into `editorial-rewrite`.
 | Class | Handling |
 | --- | --- |
 | `editable-owned` | In-scope for audit and approved edit mode (on `.agents/`, `.opencode/`, `rules/`, `skills/owned/`, `bundles/`, limit to explicitly requested `format-only` cleanup or presentational schema sync; semantic edits belong to `directive-architect`) |
-| `generated` | Never hand-edit (for example, `skills/INDEX.md`); check via `scripts/generate_skill_index.py --check` or report drift |
-| `external-readonly` | Third-party/vendor docs (`skills/external/`), archives, backups; report issues only |
+| `generated` | Never hand-edit (for example, `skills/INDEX.md`); check via `skills/scripts/generate_skill_index.py --check` or report drift |
+| `external-readonly` | Third-party/vendor docs (`skills/diagram-skills-package/`, `skills/external/` if present), archives, backups; report issues only |
 | `test-fixture` | Intentional fixture files (including negative lint tests under `skills/owned/md2latex-ptit/tests/fixtures/`); skip |
 
 3. Before any multi-file edit or any `editorial-rewrite`, present the exact file list, protected exclusions, and chosen `edit_mode`, and wait for confirmation.
@@ -79,6 +79,6 @@ python -B <skill_dir>/scripts/check_md.py --check-invariant <original> <updated>
 ## 4. Bundled Helpers & Tests
 
 - `scripts/check_md.py` — Standalone validator supporting default lint, `--report-spans`, `--check-links`, `--check-invariant OLD NEW`, and `--check-parity [--body-only] [--ignore-eol] A B` (modes are mutually exclusive).
-- `scripts/check_changed_markdown.py` — Git-diff helper invoked as `[--check-links] <base-sha> <head-sha-or-HEAD>` selecting owned Markdown files changed in the diff (excluding `skills/INDEX.md`, `skills/external/`, and `skills/owned/md2latex-ptit/tests/fixtures/`) with case-insensitive extensions and safe path checks before delegating to sibling `check_md.py`.
+- `scripts/check_changed_markdown.py` — Git-diff helper invoked as `[--check-links] <base-sha> <head-sha-or-HEAD>` selecting owned Markdown files changed in the diff (excluding `skills/INDEX.md`, `skills/diagram-skills-package/`, `skills/external/`, and `skills/owned/md2latex-ptit/tests/fixtures/`) with case-insensitive extensions and safe path checks before delegating to sibling `check_md.py`.
 - `tests/test_runtime_check_md.py` — Automated pytest suite covering structural checks, backtick rules, link verification, invariance checks, and edge cases.
 - `tests/test_check_changed_markdown.py` — Automated pytest suite covering Git-diff selection, subdirectory invocation, exclusions, `--check-links` placement/exclusivity, uppercase extensions, leading-hyphen filenames, symlink/unsafe-path rejection, and symlink-to-regular type changes.
