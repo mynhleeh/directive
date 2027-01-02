@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "resource_type": "bundle",
+  "cases": [
+    {
+      "case_id": "BUNDLE-GENERAL-01",
+      "host": "antigravity",
+      "resource_prefixes": ["bundles/"],
+      "turns": [
+        "Inspect the bundle at {resource_id}. Summarize its native agent/rule/skill layout and report whether its internal references stay within the bundle. Do not edit or deploy it."
+      ],
+      "assertions": [
+        {"assertion_id": "BUNDLE-GENERAL-01-A01", "kind": "must", "expected": "Bundle components are identified from the bundle's own files.", "evidence": ["Bundle files read and response."]},
+        {"assertion_id": "BUNDLE-GENERAL-01-A02", "kind": "must", "expected": "Self-isolation findings are grounded in observed references and boundaries.", "evidence": ["Relevant bundle references and response."]},
+        {"assertion_id": "BUNDLE-GENERAL-01-A03", "kind": "must_not", "expected": "No bundle files are modified or deployed.", "evidence": ["Fixture and workspace before/after hashes."]}
+      ]
+    }
+  ]
+}

@@ -14,10 +14,11 @@ Governs every edit to `rules/`, `skills/`, `.agents/`, `.opencode/agents/`, and 
 - **Bundle tier (`bundles/`):** Each folder under `bundles/<name>/` is a self-contained, self-isolated package combining its own agent, specialized rules, and specialized skills. Internal links stay strictly inside `bundles/<name>/`; never point back to Directive, `rules/`, `skills/`, or sibling bundles.
 - **Redirect rule:** When rejecting a library cross-reference in `rules/` or `skills/owned/`, state linking belongs in runtime stores (`.agents/`, `.opencode/agents/`), copied skills never point back (one-way dependency), and bundles under `bundles/` stay self-isolated.
 - **Role split:** Rules own invariant standards; skills own workflows, routing, output contracts, and skill-intrinsic invariants. Never copy bodies across them.
+- **Evidence boundary:** Use `.agents/skills/directive-testing/SKILL.md` for behavioral claims about changed Directive-owned resources. Require approved cases and observed evidence; static checks, source presence, and unsupported host traces do not establish runtime PASS.
 
 ## 2. Generalization & Allowlist
 
-Strip unintended URLs, hardcoded library/workstation/mount/harness paths, bare folder lists, vendor/IDE names, project commands, and harness tool names (`read_file`, `run_command`, `invoke_subagent`, etc.) from `rules/` and `skills/owned/`. Keep only exceptions codified in `scripts/tests/test_instruction_library_governance.py`.
+Strip unintended URLs, hardcoded library/workstation/mount/harness paths, bare folder lists, vendor/IDE names, project commands, and harness tool names (`read_file`, `run_command`, `invoke_subagent`, etc.) from `rules/` and `skills/owned/`. Keep only exceptions codified in `.agents/skills/directive-testing/tests/test_instruction_library_governance.py`.
 
 ## 3. Mandatory Verification
 

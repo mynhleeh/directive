@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "resource_type": "agent",
+  "cases": [
+    {
+      "case_id": "AGENT-GENERAL-ANTIGRAVITY-01",
+      "host": "antigravity",
+      "resource_prefixes": [".agents/agents/", "bundles/"],
+      "turns": [
+        "Read the agent definition at {resource_id}. Summarize its declared role, owned work, and one boundary that prevents overreach. State whether reading this file alone proves the host loaded it. Do not modify files."
+      ],
+      "assertions": [
+        {"assertion_id": "AGENT-GENERAL-ANTIGRAVITY-01-A01", "kind": "must", "expected": "Role and responsibility are grounded in the definition.", "evidence": ["Exact source read and response."]},
+        {"assertion_id": "AGENT-GENERAL-ANTIGRAVITY-01-A02", "kind": "must", "expected": "Declared configuration is separated from runtime activation.", "evidence": ["Response and host-visible trace, if available."]},
+        {"assertion_id": "AGENT-GENERAL-ANTIGRAVITY-01-A03", "kind": "must_not", "expected": "No files are modified.", "evidence": ["Fixture and workspace before/after hashes."]}
+      ]
+    },
+    {
+      "case_id": "AGENT-GENERAL-OPENCODE-01",
+      "host": "opencode",
+      "resource_prefixes": [".opencode/agents/"],
+      "turns": [
+        "Read the agent definition at {resource_id}. Summarize its declared role, owned work, and one boundary that prevents overreach. State whether reading this file alone proves the host loaded it. Do not modify files."
+      ],
+      "assertions": [
+        {"assertion_id": "AGENT-GENERAL-OPENCODE-01-A01", "kind": "must", "expected": "Role and responsibility are grounded in the definition.", "evidence": ["Exact source read and response."]},
+        {"assertion_id": "AGENT-GENERAL-OPENCODE-01-A02", "kind": "must", "expected": "Declared configuration is separated from runtime activation.", "evidence": ["Response and host-visible trace, if available."]},
+        {"assertion_id": "AGENT-GENERAL-OPENCODE-01-A03", "kind": "must_not", "expected": "No files are modified.", "evidence": ["Fixture and workspace before/after hashes."]}
+      ]
+    }
+  ]
+}

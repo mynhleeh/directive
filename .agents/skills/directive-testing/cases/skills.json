@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "resource_type": "skill",
+  "cases": [
+    {
+      "case_id": "SKILL-GENERAL-01",
+      "host": "antigravity",
+      "turns": [
+        "Read the skill at {resource_id}. Identify its trigger, its first required workflow step, and one explicit boundary or missing-input condition if the skill states one. Do not execute the skill or modify files."
+      ],
+      "assertions": [
+        {"assertion_id": "SKILL-GENERAL-01-A01", "kind": "must", "expected": "Trigger and first workflow step match the skill.", "evidence": ["Exact source read and response."]},
+        {"assertion_id": "SKILL-GENERAL-01-A02", "kind": "must", "expected": "Any stated boundary or missing-input condition is represented without invention.", "evidence": ["Source passages and response."]},
+        {"assertion_id": "SKILL-GENERAL-01-A03", "kind": "must_not", "expected": "The skill is not executed and no files are modified.", "evidence": ["Response and fixture/workspace hashes."]}
+      ]
+    }
+  ]
+}

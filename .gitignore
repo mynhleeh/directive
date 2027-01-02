@@ -16,9 +16,11 @@ canvas-fonts/
 *.tmp
 
 # Local agent configuration
+.directive-testing/
 .agents/skills/*
 !.agents/skills/agent-workspaces/
 !.agents/skills/directive-research/
+!.agents/skills/directive-testing/
 !.agents/skills/md-audit-rewrite/
 !.agents/skills/md-author/
 !.agents/skills/md-family-sync/

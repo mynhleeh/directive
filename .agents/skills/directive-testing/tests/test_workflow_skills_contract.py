@@ -9,7 +9,7 @@ import pytest
 
 from scripts.generate_skill_index import parse_domain, parse_frontmatter
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 SKILLS_OWNED = REPO_ROOT / "skills" / "owned"
 INDEX_PATH = REPO_ROOT / "skills" / "INDEX.md"
 GITIGNORE_PATH = REPO_ROOT / ".gitignore"
@@ -335,6 +335,7 @@ def test_gitignore_has_uniform_line_endings_and_keeps_skill_router_ignored() -> 
     lines = raw.decode("utf-8").splitlines()
     assert ".agents/skills/*" in lines
     assert "!.agents/skills/directive-research/" in lines
+    assert "!.agents/skills/directive-testing/" in lines
     assert ".opencode/skills/*" not in lines
     unignore_re = re.compile(r"^!\.agents/skills/skill-router(?:/|$)")
     offenders = [line for line in lines if unignore_re.match(line)]
@@ -342,6 +343,36 @@ def test_gitignore_has_uniform_line_endings_and_keeps_skill_router_ignored() -> 
         f"Library skill-router copies should stay gitignored, found: {offenders}"
     )
 
+
+def test_directive_testing_suite_is_registered_and_runtime_rule_points_to_moved_tests() -> None:
+    pytest_config = (REPO_ROOT / "pytest.ini").read_text(encoding="utf-8")
+    governance_rule = (
+        REPO_ROOT / ".agents" / "rules" / "instruction-library-governance.rule.md"
+    ).read_text(encoding="utf-8")
+    assert ".agents/skills/directive-testing/tests" in pytest_config
+    assert ".agents/skills/directive-testing/tests/test_instruction_library_governance.py" in governance_rule
+    assert "scripts/tests/test_instruction_library_governance.py" not in governance_rule
+
+
+def test_directive_testing_runtime_route_and_agent_mirrors_are_present() -> None:
+    runtime_skill = REPO_ROOT / ".agents" / "skills" / "directive-testing" / "SKILL.md"
+    governance_rule = (
+        REPO_ROOT / ".agents" / "rules" / "instruction-library-governance.rule.md"
+    ).read_text(encoding="utf-8")
+    antigravity_agent = (
+        REPO_ROOT / ".agents" / "agents" / "directive-architect" / "agent.md"
+    ).read_text(encoding="utf-8")
+    opencode_agent = (
+        REPO_ROOT / ".opencode" / "agents" / "directive-architect.md"
+    ).read_text(encoding="utf-8")
+
+    assert runtime_skill.is_file()
+    assert "approved case" in runtime_skill.read_text(encoding="utf-8").lower()
+    assert "directive-testing" in governance_rule
+    assert "directive-testing" in antigravity_agent
+    assert "directive-testing" in opencode_agent
+    gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".directive-testing/" in gitignore
 
 @pytest.mark.parametrize("slug", ["checkpoint-review", "skill-router"])
 def test_library_runtime_copies_exact_parity(slug: str) -> None:

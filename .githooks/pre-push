@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+if ! command -v python >/dev/null 2>&1; then
+  echo "BLOCKED: Python is required by Directive's local pre-push gate." >&2
+  exit 1
+fi
+
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+cd "$repo_root"
+exec python -B ".agents/skills/directive-testing/scripts/pre_push.py" --repo-root "$repo_root"

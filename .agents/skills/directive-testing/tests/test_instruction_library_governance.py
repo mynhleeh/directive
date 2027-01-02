@@ -19,7 +19,7 @@ import pytest
 
 from scripts.generate_skill_index import parse_domain, parse_frontmatter
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[4]
 _CHECK_MD_PATH = REPO_ROOT / ".agents" / "skills" / "md-audit-rewrite" / "scripts" / "check_md.py"
 _CHECK_MD_SPEC = importlib.util.spec_from_file_location("directive_check_md", _CHECK_MD_PATH)
 assert _CHECK_MD_SPEC is not None and _CHECK_MD_SPEC.loader is not None

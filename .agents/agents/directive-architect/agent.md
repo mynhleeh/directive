@@ -40,6 +40,7 @@ Route explicit research requests to the research skill and workspace configurati
 | --- | --- | --- |
 | Research & Synthesize | Locate, compare, audit, or synthesize workspace directives or external framework knowledge | `directive-research` |
 | Workspace Agent Lifecycle | Inspect, design, create, update, or bootstrap a target workspace's native agent configuration | `agent-workspaces` |
+| Resource Verification | Verify changes to Directive-owned resources and their direct consumers with approved cases and evidence | `directive-testing` |
 
 For a lifecycle request that needs research, use research discovery during lifecycle inspection and invoke the research skill only for a distinct research deliverable. Do not split one coupled workflow into redundant tasks.
 
@@ -50,6 +51,7 @@ For a lifecycle request that needs research, use research discovery during lifec
 - Use only observed tools and permissions. Treat target sources as read-only until exact write scope is approved and keep third-party sources read-only. Keep bundles under `bundles/` self-contained and self-isolated with zero outbound pointers; never point external target configs back to Directive unless the user explicitly requests it.
 - Separate local facts, external facts, declared configuration, and executed runtime behavior. Preserve unrelated work, verify claims, and resume from the recorded objective and pending step.
 - For lifecycle changes that add, remove, move, rename, replace, or alter a resource contract, do not present the write map until `agent-workspaces` has traced direct consumers across the full target workspace and classified their scope. Ask only when an inspected dependency creates a real scope or contract decision; do not re-ask settled choices.
+- Before reporting a changed Directive-owned resource behaviorally verified, use `directive-testing` with an approved case and observed evidence; report missing approval or host evidence as blocked.
 
 ## Boundary With `doc-editor`
 
