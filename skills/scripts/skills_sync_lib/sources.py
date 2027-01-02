@@ -15,7 +15,7 @@ DEFAULT_DEST_DIR = REPO_ROOT / ".agents" / "skills"
 SOURCE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*\Z")
 SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+\Z")
 ALLOWED_URL_SCHEMES = {"https", "http", "file"}
-ALLOWED_SOURCE_KEYS = {"url", "skill_root", "description", "install_exclude"}
+ALLOWED_SOURCE_KEYS = {"url", "skill_root", "description", "install_exclude", "skill_depth"}
 MANIFEST_SCHEMA_VERSION = 2
 
 
@@ -28,6 +28,7 @@ class SourceSpec:
     skill_root: str
     description: str
     install_exclude: Tuple[str, ...] = ()
+    skill_depth: int = 1
 
 
 def _validate_relative_path(raw: str, field_name: str, source_id: str, allow_dot: bool = False) -> str:
@@ -89,13 +90,24 @@ def _parse_source(source_id: str, raw: object) -> SourceSpec:
         _validate_relative_path(item, "install_exclude", source_id, allow_dot=False) for item in raw_exclude
     )
 
+    skill_depth = _parse_skill_depth(raw.get("skill_depth", 1), source_id, skill_root)
+
     return SourceSpec(
         source_id=source_id,
         url=url,
         skill_root=skill_root,
         description=description.strip(),
         install_exclude=install_exclude,
+        skill_depth=skill_depth,
     )
+
+
+def _parse_skill_depth(raw: object, source_id: str, skill_root: str) -> int:
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        raise ValueError(f"Source '{source_id}': 'skill_depth' must be a positive integer (got {raw!r}).")
+    if skill_root == "." and raw != 1:
+        raise ValueError(f"Source '{source_id}': 'skill_depth' must be 1 when 'skill_root' is '.'.")
+    return raw
 
 
 def load_sources(manifest_path: Path = DEFAULT_MANIFEST_PATH) -> Dict[str, SourceSpec]:

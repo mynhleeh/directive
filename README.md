@@ -56,10 +56,10 @@ Remote skill repositories (tracking upstream HEAD) are declared in [external-sou
 ```bash
 python skills/scripts/skills_sync.py catalog
 python skills/scripts/skills_sync.py search <query>
-python skills/scripts/skills_sync.py install <source/skill | source>
+python skills/scripts/skills_sync.py install <source/skill-path | source>
 ```
 
-`catalog` writes a gitignored searchable cache to `.cache/external-catalog.json` via sparse `SKILL.md` fetch of upstream HEAD; `install` fetches upstream HEAD into `.agents/skills/` without overwriting existing directories unless `--force` is passed (use `--dry-run` to preview), and updates `.cache/external-catalog.json` with the installed `commit` SHA and refreshed source metadata when skills are installed and upstream HEAD differs from or is absent in the cache.
+`catalog` writes a gitignored searchable cache to `.cache/external-catalog.json` via sparse `SKILL.md` fetch of upstream HEAD (honoring optional positive-integer `skill_depth`, default 1, for nested multi-level skill trees); `install` fetches upstream HEAD into `.agents/skills/` (using the leaf directory name for nested paths) without overwriting existing directories unless `--force` is passed (use `--dry-run` to preview), and updates `.cache/external-catalog.json` with the installed `commit` SHA and refreshed source metadata when upstream HEAD or source settings (`skill_root`, `skill_depth`, `install_exclude`) differ from or are absent in the cache.
 
 ### Generated Skills Index
 

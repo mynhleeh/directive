@@ -31,15 +31,6 @@ EXTERNAL_SOURCES_PATH = DEFAULT_MANIFEST_PATH
 DEFAULT_OUTPUT = SKILLS_DIR / "INDEX.md"
 
 SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
-    "deeptutor-eduhub": {
-        "description": (
-            "Education, tutoring, study, and cognitive model skills "
-            "(EduHub registry `.hub-lock.json`; absent from remote manifest)."
-        ),
-        "tier": 4,
-        "origin": "Vendored Dir",
-        "rel_path": "external/deeptutor-eduhub/",
-    },
     "diagram-skills-package": {
         "description": (
             "IT Business Analyst diagramming (Mermaid, PlantUML, D2, BPMN, DBML; "
@@ -60,6 +51,7 @@ SOURCE_METADATA: Dict[str, Dict[str, Any]] = {
 REMOTE_SOURCE_TIERS: Dict[str, int] = {
     "andrej-karpathy": 4,
     "anthropics": 2,
+    "deeptutor-eduhub": 4,
     "humanizer": 3,
     "ppt-master": 3,
     "scientific-agent-skills": 3,
@@ -466,9 +458,9 @@ def generate_index_content(
         "",
         "Remote Git sources are declared in [external-sources.json](external-sources.json) and track upstream HEAD. "
         "Run `python skills/scripts/skills_sync.py catalog` to refresh the gitignored `.cache/external-catalog.json` index, "
-        "`search <query>` to find skills, and `install <source/skill | source>` to fetch into `.agents/skills/` "
-        "(updating `.cache/external-catalog.json` with the installed `commit` SHA and metadata when upstream HEAD differs "
-        "from or is absent in the cache).",
+        "`search <query>` to find skills, and `install <source/skill-path | source>` to fetch into `.agents/skills/` "
+        "(updating `.cache/external-catalog.json` with the installed `commit` SHA and metadata when upstream HEAD "
+        "or source settings differ from or are absent in the cache).",
     ]
 
     lines.extend(_render_owned_skills(owned_by_domain))

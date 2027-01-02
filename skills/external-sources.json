@@ -11,6 +11,18 @@
       "skill_root": "skills",
       "description": "Official Claude skills, skill creation, and document formats (excludes template/)."
     },
+    "deeptutor-eduhub": {
+      "url": "https://github.com/HKUDS/DeepTutor.git",
+      "skill_root": "eduhub/skills",
+      "skill_depth": 2,
+      "install_exclude": [
+        "eduhub/skills/registry.official.deeptutor/kdense-scientific-critical-thinking",
+        "eduhub/skills/registry.official.deeptutor/kdense-scientific-writing",
+        "eduhub/skills/registry.official.deeptutor/superpowers-verification-before-completion",
+        "eduhub/skills/registry.official.deeptutor/superpowers-writing-plans"
+      ],
+      "description": "Education, tutoring, study, and cognitive model playbooks from HKUDS/DeepTutor EduHub (excludes kdense-* and superpowers-* duplicates)."
+    },
     "humanizer": {
       "url": "https://github.com/blader/humanizer.git",
       "skill_root": ".",

@@ -56,13 +56,14 @@ def _create_local_git_repo(repo_dir: Path, files: dict[str, str]) -> tuple[str, 
 
 
 class TestSourcesValidation(unittest.TestCase):
-    def test_repo_manifest_is_valid_v2_and_has_seven_sources(self):
+    def test_repo_manifest_is_valid_v2_and_has_eight_sources(self):
         sources = load_sources(DEFAULT_MANIFEST_PATH)
         self.assertEqual(
             sorted(sources.keys()),
             [
                 "andrej-karpathy",
                 "anthropics",
+                "deeptutor-eduhub",
                 "humanizer",
                 "ppt-master",
                 "scientific-agent-skills",
@@ -72,12 +73,24 @@ class TestSourcesValidation(unittest.TestCase):
         )
         for spec in sources.values():
             self.assertTrue(spec.description.strip())
+            self.assertGreaterEqual(spec.skill_depth, 1)
             self.assertFalse(hasattr(spec, "ref"))
             self.assertFalse(hasattr(spec, "tier"))
             self.assertFalse(hasattr(spec, "license"))
             self.assertFalse(hasattr(spec, "focus"))
             self.assertFalse(hasattr(spec, "notes"))
         self.assertIn(".github", sources["humanizer"].install_exclude)
+        self.assertEqual(sources["deeptutor-eduhub"].skill_root, "eduhub/skills")
+        self.assertEqual(sources["deeptutor-eduhub"].skill_depth, 2)
+        self.assertEqual(
+            sources["deeptutor-eduhub"].install_exclude,
+            (
+                "eduhub/skills/registry.official.deeptutor/kdense-scientific-critical-thinking",
+                "eduhub/skills/registry.official.deeptutor/kdense-scientific-writing",
+                "eduhub/skills/registry.official.deeptutor/superpowers-verification-before-completion",
+                "eduhub/skills/registry.official.deeptutor/superpowers-writing-plans",
+            ),
+        )
 
     def test_rejects_v1_schema_deprecated_keys_bad_scheme_and_traversal_paths(self):
         with temp_workspace("test-src-") as root:
@@ -95,6 +108,13 @@ class TestSourcesValidation(unittest.TestCase):
                 ("traversal-exclude", {"url": "https://github.com/a/b.git", "skill_root": ".", "description": "x", "install_exclude": ["../x"]}),
                 ("newline-root", {"url": "https://github.com/a/b.git", "skill_root": "skills\n", "description": "x"}),
                 ("newline-exclude", {"url": "https://github.com/a/b.git", "skill_root": ".", "description": "x", "install_exclude": [".github\n"]}),
+                ("zero-depth", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "skill_depth": 0}),
+                ("neg-depth", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "skill_depth": -1}),
+                ("bool-depth", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "skill_depth": True}),
+                ("str-depth", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "skill_depth": "2"}),
+                ("none-depth", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "skill_depth": None}),
+                ("float-depth", {"url": "https://github.com/a/b.git", "skill_root": "skills", "description": "x", "skill_depth": 1.5}),
+                ("root-depth-2", {"url": "https://github.com/a/b.git", "skill_root": ".", "description": "x", "skill_depth": 2}),
             ]
             for label, entry in cases:
                 manifest = root / f"{label}.json"
@@ -127,6 +147,13 @@ class TestSourcesValidation(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_sources(newline_id_manifest)
 
+            root_depth_one_manifest = root / "root-depth-1.json"
+            root_depth_one_manifest.write_text(
+                json.dumps({"schema_version": 2, "sources": {"solo": {"url": "https://github.com/a/b.git", "skill_root": ".", "skill_depth": 1, "description": "x"}}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(load_sources(root_depth_one_manifest)["solo"].skill_depth, 1)
+
     def test_repo_web_url_helper(self):
         self.assertEqual(repo_web_url("https://github.com/obra/superpowers.git"), "https://github.com/obra/superpowers")
         self.assertEqual(repo_web_url("https://github.com/obra/superpowers"), "https://github.com/obra/superpowers")
@@ -148,6 +175,20 @@ class TestTargetGuards(unittest.TestCase):
                 skill_root=".",
                 description="solo",
             ),
+            "hub": SourceSpec(
+                source_id="hub",
+                url="https://github.com/a/hub.git",
+                skill_root="eduhub/skills",
+                description="two-level hub",
+                skill_depth=2,
+            ),
+            "deep": SourceSpec(
+                source_id="deep",
+                url="https://github.com/a/deep.git",
+                skill_root="skills",
+                description="three-level hub",
+                skill_depth=3,
+            ),
         }
         self.assertEqual(validate_skill_name("my-skill_1.0"), "my-skill_1.0")
         for bad in ("", ".", "..", "../evil", "a/b", "a\\b", "-flag", "alpha\n"):
@@ -158,6 +199,9 @@ class TestTargetGuards(unittest.TestCase):
         self.assertEqual(parse_target("demo/alpha", sources), ("demo", "alpha"))
         self.assertEqual(parse_target("solo", sources), ("solo", None))
         self.assertEqual(parse_target("solo/solo", sources), ("solo", "solo"))
+        self.assertEqual(parse_target("hub", sources), ("hub", None))
+        self.assertEqual(parse_target("hub/HKUDS/deep-study-starter", sources), ("hub", "HKUDS/deep-study-starter"))
+        self.assertEqual(parse_target("deep/org/cat/tool", sources), ("deep", "org/cat/tool"))
         with self.assertRaises(ValueError):
             parse_target("solo/bogus", sources)
         with self.assertRaises(ValueError):
@@ -166,6 +210,16 @@ class TestTargetGuards(unittest.TestCase):
             parse_target("unknown/alpha", sources)
         with self.assertRaises(ValueError):
             parse_target("demo/a/b", sources)
+        with self.assertRaises(ValueError):
+            parse_target("hub/only-one", sources)
+        with self.assertRaises(ValueError):
+            parse_target("hub/a/b/c", sources)
+        with self.assertRaises(ValueError):
+            parse_target("hub/../evil", sources)
+        with self.assertRaises(ValueError):
+            parse_target("hub/owner/-flag", sources)
+        with self.assertRaises(ValueError):
+            parse_target("deep/org/cat", sources)
 
 
 class TestLocalGitSyncEndToEnd(unittest.TestCase):
@@ -215,10 +269,14 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             self.assertTrue(any("Fetching nested (HEAD)" in msg for msg in progress_events))
             self.assertTrue(any(f"Done nested @ {nested_sha[:7]}: 2 skills" in msg for msg in progress_events))
             payload = build_catalog(sources, cache_path, selected_sources=["solo"])
-            self.assertEqual(payload["schema_version"], 2)
+            self.assertEqual(payload["schema_version"], 3)
             self.assertEqual(sorted(payload["sources"].keys()), ["nested", "solo"])
             self.assertEqual(payload["sources"]["nested"]["commit"], nested_sha)
+            self.assertEqual(payload["sources"]["nested"]["skill_depth"], 1)
+            self.assertEqual(payload["sources"]["nested"]["install_exclude"], [])
             self.assertEqual(payload["sources"]["solo"]["commit"], solo_sha)
+            self.assertEqual(payload["sources"]["solo"]["skill_depth"], 1)
+            self.assertEqual(payload["sources"]["solo"]["install_exclude"], [".git", ".github", "AGENTS.md"])
             self.assertNotIn("ref", payload["sources"]["nested"])
             self.assertEqual([s["skill"] for s in payload["skills"]], ["alpha", "beta", "solo"])
             self.assertEqual(len(search_catalog(cache_path, "metabolic")), 1)
@@ -415,7 +473,7 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             self.assertEqual(updated["sources"]["solo"]["commit"], solo_sha)
             self.assertIn("gamma", [s["skill"] for s in updated["skills"]])
 
-            # Install into missing cache builds a valid v2 cache entry for that installed source.
+            # Install into missing cache builds a valid v3 cache entry for that installed source.
             fresh_cache = root / "fresh-cache.json"
             stdout, stderr = io.StringIO(), io.StringIO()
             with patch("sys.stdout", stdout), patch("sys.stderr", stderr):
@@ -424,8 +482,67 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
                 )
             self.assertEqual(rc, 0)
             fresh_data = load_catalog(fresh_cache)
+            self.assertEqual(fresh_data["schema_version"], 3)
             self.assertEqual(fresh_data["sources"]["nested"]["commit"], new_nested_sha)
+            self.assertEqual(fresh_data["sources"]["nested"]["skill_depth"], 1)
+            self.assertEqual(fresh_data["sources"]["nested"]["install_exclude"], [])
             self.assertEqual(fresh_data["sources"]["nested"]["skill_count"], 3)
+
+            # needs_catalog_refresh detects skill_depth, skill_root, and install_exclude changes at unchanged commit.
+            self.assertEqual(needs_catalog_refresh(fresh_cache, {"nested": new_nested_sha}, sources={"nested": sources["nested"]}), [])
+            self.assertEqual(
+                needs_catalog_refresh(
+                    fresh_cache,
+                    {"nested": new_nested_sha},
+                    sources={"nested": SourceSpec("nested", nested_url, "skills", "Nested", skill_depth=2)},
+                ),
+                ["nested"],
+            )
+            self.assertEqual(
+                needs_catalog_refresh(
+                    fresh_cache,
+                    {"nested": new_nested_sha},
+                    sources={"nested": SourceSpec("nested", nested_url, "alt_skills", "Nested")},
+                ),
+                ["nested"],
+            )
+            self.assertEqual(
+                needs_catalog_refresh(
+                    fresh_cache,
+                    {"nested": new_nested_sha},
+                    sources={"nested": SourceSpec("nested", nested_url, "skills", "Nested", install_exclude=("skills/beta",))},
+                ),
+                ["nested"],
+            )
+
+            # CLI install refreshes v3 cache when install_exclude changes even at identical commit SHA.
+            exclude_manifest = root / "exclude-sources.json"
+            exclude_manifest.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 2,
+                        "sources": {
+                            "nested": {
+                                "url": nested_url,
+                                "skill_root": "skills",
+                                "install_exclude": ["skills/beta"],
+                                "description": "Nested",
+                            },
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch("sys.stdout", stdout), patch("sys.stderr", stderr):
+                rc = cli.main(
+                    ["--manifest", str(exclude_manifest), "--cache", str(fresh_cache), "install", "nested/gamma", "--dest", str(root / "fresh-dest"), "--force"]
+                )
+            self.assertEqual(rc, 0)
+            self.assertIn(f"CACHE UPDATED: nested @ {new_nested_sha[:7]}", stdout.getvalue())
+            refreshed = load_catalog(fresh_cache)
+            self.assertEqual(refreshed["sources"]["nested"]["install_exclude"], ["skills/beta"])
+            self.assertEqual(refreshed["sources"]["nested"]["skill_count"], 2)
 
             # Regular file at dest_path replaced cleanly with --force (B1-06).
             file_dest = root / "file-dest"
@@ -443,18 +560,27 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
                 search_catalog(corrupt_cache, "alpha")
             dry_corrupt = install_targets(["nested"], sources, root / "d2", dry_run=True, cache_path=corrupt_cache)
             self.assertEqual(dry_corrupt[0].skill_name, "*")
-            corrupt_cache.write_text('{"schema_version": 2, "sources": [], "skills": 123}', encoding="utf-8")
+            corrupt_cache.write_text('{"schema_version": 3, "sources": [], "skills": 123}', encoding="utf-8")
             with self.assertRaises(ValueError):
                 build_catalog(sources, corrupt_cache, selected_sources=["nested"])
             rebuilt = build_catalog(sources, corrupt_cache)
             self.assertEqual(sorted(rebuilt["sources"].keys()), ["nested", "solo"])
 
-            # v1, boolean schema_version, and invalid commit SHA rejected in load_catalog.
+            # v1, v2, boolean schema_version, missing/invalid skill_depth, invalid install_exclude, and bad commit SHA rejected in load_catalog.
+            valid_sha = "a" * 40
             for label, content in [
                 ("v1", '{"schema_version": 1, "sources": {}, "skills": []}'),
+                ("v2", '{"schema_version": 2, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_count": 0}}, "skills": []}'),
                 ("bool", '{"schema_version": true, "sources": {}, "skills": []}'),
-                ("bad-commit", '{"schema_version": 2, "sources": {"nested": {"commit": "short", "skill_root": "skills", "skill_count": 0}}, "skills": []}'),
-                ("bad-count", '{"schema_version": 2, "sources": {"nested": {"commit": "' + 'a' * 40 + '", "skill_root": "skills", "skill_count": true}}, "skills": []}'),
+                ("bad-commit", '{"schema_version": 3, "sources": {"nested": {"commit": "short", "skill_root": "skills", "skill_depth": 1, "install_exclude": [], "skill_count": 0}}, "skills": []}'),
+                ("missing-depth", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "install_exclude": [], "skill_count": 0}}, "skills": []}'),
+                ("bool-depth", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_depth": true, "install_exclude": [], "skill_count": 0}}, "skills": []}'),
+                ("zero-depth", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_depth": 0, "install_exclude": [], "skill_count": 0}}, "skills": []}'),
+                ("root-depth-2", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": ".", "skill_depth": 2, "install_exclude": [], "skill_count": 0}}, "skills": []}'),
+                ("missing-exclude", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_depth": 1, "skill_count": 0}}, "skills": []}'),
+                ("str-exclude", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_depth": 1, "install_exclude": "docs", "skill_count": 0}}, "skills": []}'),
+                ("non-str-exclude-item", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_depth": 1, "install_exclude": [1], "skill_count": 0}}, "skills": []}'),
+                ("bad-count", '{"schema_version": 3, "sources": {"nested": {"commit": "' + valid_sha + '", "skill_root": "skills", "skill_depth": 1, "install_exclude": [], "skill_count": true}}, "skills": []}'),
             ]:
                 bad_cache = root / f"{label}-cache.json"
                 bad_cache.write_text(content, encoding="utf-8")
@@ -506,8 +632,16 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
             arrow_cache.write_text(
                 json.dumps(
                     {
-                        "schema_version": 2,
-                        "sources": {"nested": {"commit": new_nested_sha, "skill_root": "skills", "skill_count": 1}},
+                        "schema_version": 3,
+                        "sources": {
+                            "nested": {
+                                "commit": new_nested_sha,
+                                "skill_root": "skills",
+                                "skill_depth": 1,
+                                "install_exclude": [],
+                                "skill_count": 1,
+                            }
+                        },
                         "skills": [{"source": "nested", "skill": "arrow", "name": "arrow", "path": "skills/arrow/SKILL.md", "description": "A \u2192 B"}],
                     },
                     ensure_ascii=False,
@@ -523,6 +657,228 @@ class TestLocalGitSyncEndToEnd(unittest.TestCase):
                 capture_output=True,
             )
             self.assertEqual(p_arrow.returncode, 0, p_arrow.stderr.decode("utf-8", errors="replace"))
+
+    def test_multi_level_skill_depth_catalog_install_excludes_and_guards(self):
+        with temp_workspace("test-nested-depth-") as root:
+            hub_url, hub_sha = _create_local_git_repo(
+                root / "hub-repo",
+                {
+                    "eduhub/skills/alice/tutor-one/SKILL.md": "---\nname: tutor-one\ndescription: Alice tutoring guide\n---\n",
+                    "eduhub/skills/alice/tutor-one/references/notes.md": "ref\n",
+                    "eduhub/skills/alice/tutor-one/fixtures/nested/SKILL.md": "---\nname: ignored\ndescription: Too deep\n---\n",
+                    "eduhub/skills/registry.official/stub-only/eduhub.json": "{}\n",
+                    "eduhub/skills/registry.official/kdense-dup/SKILL.md": "---\nname: kdense-dup\ndescription: Excluded dup\n---\n",
+                    "eduhub/skills/registry.official/real-skill/SKILL.md": "---\nname: real-skill\ndescription: Official skill\n---\n",
+                },
+            )
+            deep_url, deep_sha = _create_local_git_repo(
+                root / "deep-repo",
+                {
+                    "skills/org/cat/leaf-tool/SKILL.md": "---\nname: leaf-tool\ndescription: Depth three tool\n---\n",
+                    "skills/org/shallow/SKILL.md": "---\nname: shallow\ndescription: Too shallow\n---\n",
+                },
+            )
+            collide_url, _ = _create_local_git_repo(
+                root / "collide-repo",
+                {
+                    "skills/owner-a/same-leaf/SKILL.md": "---\nname: same-leaf\ndescription: First\n---\n",
+                    "skills/owner-b/same-leaf/SKILL.md": "---\nname: same-leaf\ndescription: Second\n---\n",
+                },
+            )
+            case_collide_url, _ = _create_local_git_repo(
+                root / "case-collide-repo",
+                {
+                    "skills/owner-a/Study-Tool/SKILL.md": "---\nname: Study-Tool\ndescription: Upper\n---\n",
+                    "skills/owner-b/study-tool/SKILL.md": "---\nname: study-tool\ndescription: Lower\n---\n",
+                },
+            )
+            sources = {
+                "hub": SourceSpec(
+                    source_id="hub",
+                    url=hub_url,
+                    skill_root="eduhub/skills",
+                    description="Two-level hub",
+                    install_exclude=("eduhub/skills/registry.official/kdense-dup",),
+                    skill_depth=2,
+                ),
+                "deep": SourceSpec(
+                    source_id="deep",
+                    url=deep_url,
+                    skill_root="skills",
+                    description="Three-level hub",
+                    skill_depth=3,
+                ),
+                "collide": SourceSpec(
+                    source_id="collide",
+                    url=collide_url,
+                    skill_root="skills",
+                    description="Colliding leaf hub",
+                    skill_depth=2,
+                ),
+                "case_collide": SourceSpec(
+                    source_id="case_collide",
+                    url=case_collide_url,
+                    skill_root="skills",
+                    description="Case-insensitive colliding leaf hub",
+                    skill_depth=2,
+                ),
+            }
+            from skills.scripts.skills_sync_lib.catalog import _catalog_patterns
+
+            self.assertEqual(
+                _catalog_patterns(sources["hub"]),
+                [
+                    "/eduhub/skills/*/*/SKILL.md",
+                    "!/eduhub/skills/registry.official/kdense-dup",
+                    "!/eduhub/skills/registry.official/kdense-dup/**",
+                ],
+            )
+            cache_path = root / ".cache" / "external-catalog.json"
+            payload = build_catalog(sources, cache_path, selected_sources=["hub", "deep"])
+            self.assertEqual(payload["sources"]["hub"]["commit"], hub_sha)
+            self.assertEqual(payload["sources"]["hub"]["skill_count"], 2)
+            self.assertEqual(payload["sources"]["deep"]["commit"], deep_sha)
+            self.assertEqual(payload["sources"]["deep"]["skill_count"], 1)
+            self.assertEqual(
+                [item["skill"] for item in payload["skills"]],
+                ["org/cat/leaf-tool", "alice/tutor-one", "registry.official/real-skill"],
+            )
+            self.assertEqual(len(search_catalog(cache_path, "alice/tutor-one")), 1)
+            self.assertEqual(len(search_catalog(cache_path, "depth three")), 1)
+
+            # Dry-run maps nested targets to leaf destination paths.
+            dest_dir = root / "dest"
+            dry = install_targets(["hub"], sources, dest_dir, dry_run=True, cache_path=cache_path)
+            self.assertEqual([r.skill_name for r in dry], ["alice/tutor-one", "registry.official/real-skill"])
+            self.assertEqual([r.dest_path for r in dry], [dest_dir / "tutor-one", dest_dir / "real-skill"])
+
+            # Targeted 2-level install copies into leaf folder and preserves references.
+            res_one = install_targets(["hub/alice/tutor-one"], sources, dest_dir)
+            self.assertEqual(res_one[0].status, "installed")
+            self.assertEqual(res_one[0].dest_path, dest_dir / "tutor-one")
+            self.assertTrue((dest_dir / "tutor-one" / "SKILL.md").is_file())
+            self.assertTrue((dest_dir / "tutor-one" / "references" / "notes.md").is_file())
+
+            # Excluded 2-level target fails consistently in both dry-run and real install without fetching.
+            with self.assertRaisesRegex(FileNotFoundError, "excluded by install_exclude"):
+                install_targets(["hub/registry.official/kdense-dup"], sources, dest_dir, dry_run=True)
+            with patch("skills.scripts.skills_sync_lib.fetcher.sparse_checkout_repo", side_effect=AssertionError("must not fetch")):
+                with self.assertRaisesRegex(FileNotFoundError, "excluded by install_exclude"):
+                    install_targets(["hub/registry.official/kdense-dup"], sources, dest_dir)
+
+            # Whole-source dry-run ignores stale excluded entry from cache.
+            stale_cache = root / "stale-cache.json"
+            stale_payload = json.loads(cache_path.read_text(encoding="utf-8"))
+            stale_payload["skills"].append(
+                {
+                    "source": "hub",
+                    "skill": "registry.official/kdense-dup",
+                    "name": "kdense-dup",
+                    "path": "eduhub/skills/registry.official/kdense-dup/SKILL.md",
+                    "description": "Stale excluded entry",
+                }
+            )
+            stale_cache.write_text(json.dumps(stale_payload), encoding="utf-8")
+            dry_stale = install_targets(["hub"], sources, dest_dir, dry_run=True, cache_path=stale_cache)
+            self.assertEqual([r.skill_name for r in dry_stale], ["alice/tutor-one", "registry.official/real-skill"])
+
+            # Whole-source dry-run falls back to "*" when all cached entries are excluded.
+            all_excluded_cache = root / "all-excluded-cache.json"
+            all_excluded_payload = json.loads(cache_path.read_text(encoding="utf-8"))
+            all_excluded_payload["skills"] = [
+                {
+                    "source": "hub",
+                    "skill": "registry.official/kdense-dup",
+                    "name": "kdense-dup",
+                    "path": "eduhub/skills/registry.official/kdense-dup/SKILL.md",
+                    "description": "Only stale excluded entry",
+                }
+            ]
+            all_excluded_cache.write_text(json.dumps(all_excluded_payload), encoding="utf-8")
+            dry_all_excluded = install_targets(["hub"], sources, dest_dir, dry_run=True, cache_path=all_excluded_cache)
+            self.assertEqual([r.skill_name for r in dry_all_excluded], ["*"])
+            self.assertEqual(dry_all_excluded[0].status, "would-install")
+
+            # Whole-source 2-level install skips stub-only and excluded skills, leaves already-installed intact.
+            res_all = install_targets(["hub"], sources, dest_dir, force=False)
+            statuses = {r.skill_name: r.status for r in res_all}
+            self.assertEqual(
+                statuses,
+                {
+                    "alice/tutor-one": "skipped-exists",
+                    "registry.official/real-skill": "installed",
+                },
+            )
+            self.assertTrue((dest_dir / "real-skill" / "SKILL.md").is_file())
+            self.assertFalse((dest_dir / "kdense-dup").exists())
+
+            # Targeted 3-level install works and installs into leaf folder.
+            res_deep = install_targets(["deep/org/cat/leaf-tool"], sources, dest_dir)
+            self.assertEqual(res_deep[0].status, "installed")
+            self.assertTrue((dest_dir / "leaf-tool" / "SKILL.md").is_file())
+
+            # Duplicate leaf names (exact and case-insensitive) fail loudly before writing.
+            with self.assertRaisesRegex(ValueError, "Destination directory collision"):
+                install_targets(["collide"], sources, root / "collide-dest")
+            with self.assertRaisesRegex(ValueError, "Destination directory collision"):
+                install_targets(["collide/owner-a/same-leaf", "collide/owner-b/same-leaf"], sources, root / "collide-dest")
+            with self.assertRaisesRegex(ValueError, "conflict case-insensitively"):
+                install_targets(["case_collide"], sources, root / "case-collide-dest")
+            with self.assertRaisesRegex(ValueError, "conflict case-insensitively"):
+                install_targets(
+                    ["case_collide/owner-a/Study-Tool", "case_collide/owner-b/study-tool"],
+                    sources,
+                    root / "case-collide-dest",
+                )
+
+            # Symlink guards across parent of skill_root, intermediate owner, leaf dir, non-dir file, SKILL.md, and excluded skip.
+            from skills.scripts.skills_sync_lib.fetcher import _discover_fetched_skills
+
+            fake_checkout = root / "fake-depth-checkout"
+            fake_parent = fake_checkout / "eduhub"
+            fake_owner = fake_parent / "skills" / "alice"
+            fake_leaf = fake_owner / "tutor-one"
+            fake_excluded = fake_parent / "skills" / "registry.official" / "kdense-dup"
+            fake_stray_file = fake_owner / "README.md"
+            fake_leaf.mkdir(parents=True)
+            fake_excluded.mkdir(parents=True)
+            (fake_leaf / "SKILL.md").write_text("---\nname: tutor-one\n---\n", encoding="utf-8")
+            (fake_excluded / "SKILL.md").write_text("---\nname: kdense-dup\n---\n", encoding="utf-8")
+            fake_stray_file.write_text("stray\n", encoding="utf-8")
+            orig_is_symlink = Path.is_symlink
+
+            with patch.object(Path, "is_symlink", lambda self: self == fake_parent):
+                with self.assertRaisesRegex(ValueError, r"symlink skill_root 'eduhub'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, ["alice/tutor-one"], hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_parent):
+                with self.assertRaisesRegex(ValueError, r"symlink skill_root 'eduhub'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, None, hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_owner):
+                with self.assertRaisesRegex(ValueError, r"symlink directory 'alice'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, ["alice/tutor-one"], hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_owner):
+                with self.assertRaisesRegex(ValueError, r"symlink directory 'alice'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, None, hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_leaf):
+                with self.assertRaisesRegex(ValueError, r"symlink skill directory 'alice/tutor-one'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, ["alice/tutor-one"], hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_leaf):
+                with self.assertRaisesRegex(ValueError, r"symlink skill directory 'alice/tutor-one'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, None, hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_stray_file or orig_is_symlink(self)):
+                with self.assertRaisesRegex(ValueError, r"symlink entry 'alice/README\.md'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, None, hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_leaf / "SKILL.md" or orig_is_symlink(self)):
+                with self.assertRaisesRegex(ValueError, r"symlink SKILL\.md 'alice/tutor-one/SKILL\.md'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, ["alice/tutor-one"], hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_leaf / "SKILL.md" or orig_is_symlink(self)):
+                with self.assertRaisesRegex(ValueError, r"symlink SKILL\.md 'alice/tutor-one/SKILL\.md'"):
+                    _discover_fetched_skills(sources["hub"], fake_checkout, None, hub_sha)
+            with patch.object(Path, "is_symlink", lambda self: self == fake_excluded):
+                discovered_ok = _discover_fetched_skills(sources["hub"], fake_checkout, None, hub_sha)
+            self.assertEqual([name for name, _ in discovered_ok], ["alice/tutor-one"])
+            with self.assertRaisesRegex(FileNotFoundError, "excluded by install_exclude"):
+                _discover_fetched_skills(sources["hub"], fake_checkout, ["registry.official/kdense-dup"], hub_sha)
 
 
 if __name__ == "__main__":

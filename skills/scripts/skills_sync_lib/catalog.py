@@ -9,10 +9,17 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from skills.scripts.generate_skill_index import parse_frontmatter
-from skills.scripts.skills_sync_lib.fetcher import FULL_SHA_RE, sparse_checkout_repo, temp_workspace
+from skills.scripts.skills_sync_lib.fetcher import (
+    FULL_SHA_RE,
+    _build_exclude_patterns,
+    discover_skill_dirs,
+    install_leaf_name,
+    sparse_checkout_repo,
+    temp_workspace,
+)
 from skills.scripts.skills_sync_lib.sources import SourceSpec
 
-CATALOG_SCHEMA_VERSION = 2
+CATALOG_SCHEMA_VERSION = 3
 
 
 def _normalize_desc(desc: Optional[str]) -> str:
@@ -24,49 +31,21 @@ def _normalize_desc(desc: Optional[str]) -> str:
 def _catalog_patterns(spec: SourceSpec) -> List[str]:
     if spec.skill_root == ".":
         return ["/SKILL.md"]
-    return [f"/{spec.skill_root}/*/SKILL.md"]
+    return [f"/{spec.skill_root}" + "/*" * spec.skill_depth + "/SKILL.md", *_build_exclude_patterns(spec.install_exclude)]
 
 
 def _extract_source_skills(spec: SourceSpec, checkout_dir: Path, commit: str) -> List[Dict[str, str]]:
     entries: List[Dict[str, str]] = []
-    if spec.skill_root == ".":
-        skill_md = checkout_dir / "SKILL.md"
-        if not skill_md.is_file():
-            raise FileNotFoundError(f"Root SKILL.md not found in '{spec.source_id}' at {commit}.")
+    for skill_rel, skill_dir in discover_skill_dirs(spec, checkout_dir, commit):
+        skill_md = skill_dir / "SKILL.md"
         text = skill_md.read_text(encoding="utf-8", errors="replace")
         yaml_name, desc = parse_frontmatter(text)
+        default_name = spec.source_id if spec.skill_root == "." else install_leaf_name(skill_rel)
         entries.append(
             {
                 "source": spec.source_id,
-                "skill": spec.source_id,
-                "name": yaml_name or spec.source_id,
-                "path": "SKILL.md",
-                "description": _normalize_desc(desc),
-            }
-        )
-        return entries
-
-    root_dir = checkout_dir / spec.skill_root
-    if not root_dir.is_dir():
-        raise FileNotFoundError(
-            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {commit}."
-        )
-    for child in sorted(root_dir.iterdir()):
-        if not child.is_dir():
-            continue
-        skill_md = child / "SKILL.md"
-        if not skill_md.is_file():
-            continue
-        rel_dir = child.relative_to(checkout_dir).as_posix()
-        if any(rel_dir == ex or rel_dir.startswith(ex + "/") for ex in spec.install_exclude):
-            continue
-        text = skill_md.read_text(encoding="utf-8", errors="replace")
-        yaml_name, desc = parse_frontmatter(text)
-        entries.append(
-            {
-                "source": spec.source_id,
-                "skill": child.name,
-                "name": yaml_name or child.name,
+                "skill": skill_rel,
+                "name": yaml_name or default_name,
                 "path": skill_md.relative_to(checkout_dir).as_posix(),
                 "description": _normalize_desc(desc),
             }
@@ -106,10 +85,18 @@ def load_catalog(cache_path: Path) -> Dict[str, Any]:
                 "Re-run 'python skills/scripts/skills_sync.py catalog'."
             )
         skill_root = info.get("skill_root")
+        skill_depth = info.get("skill_depth")
+        install_exclude = info.get("install_exclude")
         skill_count = info.get("skill_count")
         if (
             not isinstance(skill_root, str)
             or not skill_root
+            or isinstance(skill_depth, bool)
+            or not isinstance(skill_depth, int)
+            or skill_depth < 1
+            or (skill_root == "." and skill_depth != 1)
+            or not isinstance(install_exclude, list)
+            or not all(isinstance(item, str) for item in install_exclude)
             or isinstance(skill_count, bool)
             or not isinstance(skill_count, int)
             or skill_count < 0
@@ -128,19 +115,33 @@ def _write_catalog_atomic(cache_path: Path, payload: Dict[str, Any]) -> None:
     os.replace(tmp_path, cache_path)
 
 
-def needs_catalog_refresh(cache_path: Path, installed_commits: Dict[str, str]) -> List[str]:
-    """Return sorted source IDs whose cached commit is missing or differs from installed_commits."""
+def needs_catalog_refresh(
+    cache_path: Path,
+    installed_commits: Dict[str, str],
+    sources: Optional[Dict[str, SourceSpec]] = None,
+) -> List[str]:
+    """Return sorted source IDs whose cached commit or source settings differ from current state."""
     if not installed_commits:
         return []
     if not cache_path.is_file():
         return sorted(installed_commits.keys())
     data = load_catalog(cache_path)
     existing_sources = data["sources"]
-    return [
-        source_id
-        for source_id in sorted(installed_commits.keys())
-        if source_id not in existing_sources or existing_sources[source_id]["commit"] != installed_commits[source_id]
-    ]
+    stale: List[str] = []
+    for source_id in sorted(installed_commits.keys()):
+        entry = existing_sources.get(source_id)
+        if entry is None or entry["commit"] != installed_commits[source_id]:
+            stale.append(source_id)
+            continue
+        if sources and source_id in sources:
+            spec = sources[source_id]
+            if (
+                entry["skill_root"] != spec.skill_root
+                or entry["skill_depth"] != spec.skill_depth
+                or entry["install_exclude"] != list(spec.install_exclude)
+            ):
+                stale.append(source_id)
+    return stale
 
 
 def build_catalog(
@@ -193,6 +194,8 @@ def build_catalog(
         merged_sources[source_id] = {
             "commit": commit,
             "skill_root": spec.skill_root,
+            "skill_depth": spec.skill_depth,
+            "install_exclude": list(spec.install_exclude),
             "skill_count": len(extracted),
         }
         merged_skills.extend(extracted)

@@ -82,28 +82,54 @@ def validate_skill_name(name: str) -> str:
     return name
 
 
+def install_leaf_name(skill_rel: str) -> str:
+    """Return the final directory segment used as destination folder name."""
+    return skill_rel.rsplit("/", 1)[-1]
+
+
+def _ensure_unique_leaves(source_id: str, skill_rels: Sequence[str]) -> None:
+    seen: Dict[str, str] = {}
+    for rel in skill_rels:
+        leaf = install_leaf_name(rel)
+        key = leaf.casefold()
+        if key in seen:
+            prev_rel = seen[key]
+            prev_leaf = install_leaf_name(prev_rel)
+            raise ValueError(
+                f"Destination directory collision in '{source_id}': "
+                f"'{prev_rel}' ('{prev_leaf}') and '{rel}' ('{leaf}') conflict case-insensitively."
+            )
+        seen[key] = rel
+
+
 def parse_target(target: str, sources: Dict[str, SourceSpec]) -> Tuple[str, Optional[str]]:
-    """Parse '<source>' or '<source>/<skill>' against configured sources."""
+    """Parse '<source>' or '<source>/<skill-path>' against configured sources."""
     cleaned = target.strip()
     if not cleaned:
         raise ValueError("Install target cannot be empty.")
     if "\\" in cleaned or cleaned.startswith("/") or cleaned.endswith("/"):
-        raise ValueError(f"Invalid install target '{target}'; use '<source>' or '<source>/<skill>'.")
+        raise ValueError(f"Invalid install target '{target}'; use '<source>' or '<source>/<skill-path>'.")
     parts = cleaned.split("/")
-    if len(parts) > 2:
-        raise ValueError(f"Invalid install target '{target}'; expected '<source>' or '<source>/<skill>'.")
     source_id = parts[0]
     if source_id not in sources:
         raise ValueError(f"Unknown source '{source_id}'. Available: {sorted(sources.keys())}.")
     if len(parts) == 1:
         return source_id, None
-    skill_name = validate_skill_name(parts[1])
+    rel_parts = parts[1:]
     spec = sources[source_id]
-    if spec.skill_root == "." and skill_name != spec.source_id:
+    if spec.skill_root == ".":
+        if len(rel_parts) != 1 or validate_skill_name(rel_parts[0]) != spec.source_id:
+            raise ValueError(
+                f"Source '{spec.source_id}' is a standalone root skill; use '{spec.source_id}' or '{spec.source_id}/{spec.source_id}'."
+            )
+        return source_id, spec.source_id
+    if len(rel_parts) != spec.skill_depth:
         raise ValueError(
-            f"Source '{spec.source_id}' is a standalone root skill; use '{spec.source_id}' or '{spec.source_id}/{spec.source_id}'."
+            f"Invalid install target '{target}'; source '{source_id}' requires "
+            f"{spec.skill_depth} path segment(s) after '<source>/'."
         )
-    return source_id, skill_name
+    validated = [validate_skill_name(seg) for seg in rel_parts]
+    return source_id, "/".join(validated)
 
 
 GIT_TIMEOUT_SECONDS = 180
@@ -265,6 +291,80 @@ def _resolve_checkout_patterns(spec: SourceSpec, skill_names: Optional[Sequence[
     return [f"/{spec.skill_root}/{name}/**" for name in skill_names] + _build_exclude_patterns(spec.install_exclude)
 
 
+def _ensure_no_symlink_skill_root(checkout_dir: Path, spec: SourceSpec) -> Path:
+    current = checkout_dir
+    parts = spec.skill_root.split("/")
+    for idx, part in enumerate(parts):
+        current = current / part
+        if current.is_symlink():
+            prefix = "/".join(parts[: idx + 1])
+            raise ValueError(
+                f"Refusing to traverse symlink skill_root '{prefix}' in '{spec.source_id}'."
+            )
+    return current
+
+
+def _walk_skill_dirs(
+    current_dir: Path,
+    checkout_dir: Path,
+    remaining_depth: int,
+    rel_parts: Tuple[str, ...],
+    spec: SourceSpec,
+    found: List[Tuple[str, Path]],
+) -> None:
+    for child in sorted(current_dir.iterdir()):
+        rel_posix = child.relative_to(checkout_dir).as_posix()
+        if _is_excluded(rel_posix, spec.install_exclude):
+            continue
+        child_parts = (*rel_parts, child.name)
+        child_label = "/".join(child_parts)
+        if child.is_symlink():
+            if child.is_dir():
+                if remaining_depth == 1:
+                    raise ValueError(
+                        f"Refusing to install symlink skill directory '{child_label}' from '{spec.source_id}'."
+                    )
+                raise ValueError(
+                    f"Refusing to traverse symlink directory '{child_label}' in '{spec.source_id}'."
+                )
+            raise ValueError(
+                f"Refusing to traverse symlink entry '{child_label}' in '{spec.source_id}'."
+            )
+        if not child.is_dir():
+            continue
+        if remaining_depth == 1:
+            skill_md = child / "SKILL.md"
+            if skill_md.is_symlink():
+                raise ValueError(f"Refusing to read symlink SKILL.md '{child_label}/SKILL.md' in '{spec.source_id}'.")
+            if skill_md.is_file():
+                rel_key = "/".join(validate_skill_name(seg) for seg in child_parts)
+                found.append((rel_key, child))
+        else:
+            _walk_skill_dirs(child, checkout_dir, remaining_depth - 1, child_parts, spec, found)
+
+
+def discover_skill_dirs(
+    spec: SourceSpec,
+    checkout_dir: Path,
+    commit: str,
+) -> List[Tuple[str, Path]]:
+    """Discover skill directories at exact configured skill_depth under spec.skill_root."""
+    if spec.skill_root == ".":
+        skill_md = checkout_dir / "SKILL.md"
+        if not skill_md.is_file() or skill_md.is_symlink():
+            raise FileNotFoundError(f"Root SKILL.md not found (or is a symlink) in '{spec.source_id}' at {commit}.")
+        return [(spec.source_id, checkout_dir)]
+
+    root_dir = _ensure_no_symlink_skill_root(checkout_dir, spec)
+    if not root_dir.is_dir():
+        raise FileNotFoundError(
+            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {commit}."
+        )
+    found: List[Tuple[str, Path]] = []
+    _walk_skill_dirs(root_dir, checkout_dir, spec.skill_depth, (), spec, found)
+    return found
+
+
 def _discover_fetched_skills(
     spec: SourceSpec,
     checkout_dir: Path,
@@ -272,45 +372,46 @@ def _discover_fetched_skills(
     commit: str,
 ) -> List[Tuple[str, Path]]:
     if spec.skill_root == ".":
-        if not (checkout_dir / "SKILL.md").is_file() or (checkout_dir / "SKILL.md").is_symlink():
-            raise FileNotFoundError(f"Root SKILL.md not found (or is a symlink) in '{spec.source_id}' at {commit}.")
-        return [(spec.source_id, checkout_dir)]
+        return discover_skill_dirs(spec, checkout_dir, commit)
 
-    root_dir = checkout_dir / spec.skill_root
-    if root_dir.is_symlink():
-        raise ValueError(f"Refusing to traverse symlink skill_root '{spec.skill_root}' in '{spec.source_id}'.")
+    root_dir = _ensure_no_symlink_skill_root(checkout_dir, spec)
     if skill_names is not None:
         selected: List[Tuple[str, Path]] = []
-        for skill_name in skill_names:
-            candidate = root_dir / skill_name
-            if candidate.is_symlink():
-                raise ValueError(f"Refusing to install symlink skill directory '{skill_name}' from '{spec.source_id}'.")
-            if not (candidate / "SKILL.md").is_file():
+        for skill_rel in skill_names:
+            if _is_excluded(f"{spec.skill_root}/{skill_rel}", spec.install_exclude):
                 raise FileNotFoundError(
-                    f"Skill '{skill_name}' not found under '{spec.skill_root}' in '{spec.source_id}' at {commit}."
+                    f"Skill '{skill_rel}' in '{spec.source_id}' is excluded by install_exclude."
                 )
-            selected.append((skill_name, candidate))
+            segs = skill_rel.split("/")
+            current = root_dir
+            for idx, seg in enumerate(segs):
+                current = current / seg
+                if current.is_symlink():
+                    prefix = "/".join(segs[: idx + 1])
+                    if idx == len(segs) - 1:
+                        raise ValueError(
+                            f"Refusing to install symlink skill directory '{skill_rel}' from '{spec.source_id}'."
+                        )
+                    raise ValueError(
+                        f"Refusing to traverse symlink directory '{prefix}' in '{spec.source_id}'."
+                    )
+            skill_md = current / "SKILL.md"
+            if skill_md.is_symlink():
+                raise ValueError(f"Refusing to read symlink SKILL.md '{skill_rel}/SKILL.md' in '{spec.source_id}'.")
+            if not skill_md.is_file():
+                raise FileNotFoundError(
+                    f"Skill '{skill_rel}' not found under '{spec.skill_root}' in '{spec.source_id}' at {commit}."
+                )
+            selected.append((skill_rel, current))
+        _ensure_unique_leaves(spec.source_id, [name for name, _ in selected])
         return selected
 
-    if not root_dir.is_dir():
-        raise FileNotFoundError(
-            f"Configured skill_root '{spec.skill_root}' not found in '{spec.source_id}' at {commit}."
-        )
-    found: List[Tuple[str, Path]] = []
-    for child in sorted(root_dir.iterdir()):
-        if child.is_symlink():
-            raise ValueError(f"Refusing to install symlink skill directory '{child.name}' from '{spec.source_id}'.")
-        if not child.is_dir():
-            continue
-        rel_posix = child.relative_to(checkout_dir).as_posix()
-        if _is_excluded(rel_posix, spec.install_exclude):
-            continue
-        if (child / "SKILL.md").is_file():
-            found.append((validate_skill_name(child.name), child))
+    found = discover_skill_dirs(spec, checkout_dir, commit)
     if not found:
         raise FileNotFoundError(
-            f"No skills with SKILL.md found under '{spec.skill_root}' in '{spec.source_id}' at {commit}."
+            f"No skills with SKILL.md found under '{spec.skill_root}' (depth {spec.skill_depth}) in '{spec.source_id}' at {commit}."
         )
+    _ensure_unique_leaves(spec.source_id, [name for name, _ in found])
     return found
 
 
@@ -322,9 +423,9 @@ def install_targets(
     dry_run: bool = False,
     cache_path: Optional[Path] = None,
 ) -> List[InstallResult]:
-    """Install one or more '<source>' or '<source>/<skill>' targets into dest_dir."""
+    """Install one or more '<source>' or '<source>/<skill-path>' targets into dest_dir."""
     if not targets:
-        raise ValueError("Provide at least one install target ('<source>' or '<source>/<skill>').")
+        raise ValueError("Provide at least one install target ('<source>' or '<source>/<skill-path>').")
 
     grouped: Dict[str, List[Optional[str]]] = {}
     for target in targets:
@@ -340,16 +441,31 @@ def install_targets(
         spec = sources[source_id]
         if dry_run:
             if requested_skills == [None]:
-                names = [spec.source_id] if spec.skill_root == "." else _load_cached_skill_names(cache_path, source_id)
+                if spec.skill_root == ".":
+                    names = [spec.source_id]
+                else:
+                    names = [
+                        n
+                        for n in _load_cached_skill_names(cache_path, source_id)
+                        if not _is_excluded(f"{spec.skill_root}/{n}", spec.install_exclude)
+                    ]
                 if not names:
                     names = ["*"]
             else:
                 names = [s for s in requested_skills if s is not None]
+                if spec.skill_root != ".":
+                    for skill_rel in names:
+                        if _is_excluded(f"{spec.skill_root}/{skill_rel}", spec.install_exclude):
+                            raise FileNotFoundError(
+                                f"Skill '{skill_rel}' in '{spec.source_id}' is excluded by install_exclude."
+                            )
+            if names != ["*"]:
+                _ensure_unique_leaves(source_id, names)
             for name in names:
                 if name == "*":
                     results.append(InstallResult(source_id, "*", dest_dir / f"<{source_id}-skills>", "would-install"))
                     continue
-                target_path = dest_dir / name
+                target_path = dest_dir / install_leaf_name(name)
                 present = _path_present(target_path)
                 status = "would-overwrite" if (present and force) else ("skipped-exists" if present else "would-install")
                 results.append(InstallResult(source_id, name, target_path, status))
@@ -365,15 +481,23 @@ def install_targets(
                 discovered = _discover_fetched_skills(spec, tmp_dir, None, commit)
                 excludes = spec.install_exclude if spec.skill_root == "." else ()
                 for name, src_dir in discovered:
-                    status = _atomic_install_dir(src_dir, dest_dir / name, force=force, excludes=excludes)
+                    target_path = dest_dir / install_leaf_name(name)
+                    status = _atomic_install_dir(src_dir, target_path, force=force, excludes=excludes)
                     results.append(
-                        InstallResult(source_id, name, dest_dir / name, status, commit=commit if status == "installed" else None)
+                        InstallResult(source_id, name, target_path, status, commit=commit if status == "installed" else None)
                     )
         else:
+            explicit_skills = [s for s in requested_skills if s is not None]
+            if spec.skill_root != ".":
+                for skill_rel in explicit_skills:
+                    if _is_excluded(f"{spec.skill_root}/{skill_rel}", spec.install_exclude):
+                        raise FileNotFoundError(
+                            f"Skill '{skill_rel}' in '{spec.source_id}' is excluded by install_exclude."
+                        )
+            _ensure_unique_leaves(source_id, explicit_skills)
             pending_skills: List[str] = []
-            for skill_name in requested_skills:
-                assert skill_name is not None
-                target_path = dest_dir / skill_name
+            for skill_name in explicit_skills:
+                target_path = dest_dir / install_leaf_name(skill_name)
                 if _path_present(target_path) and not force:
                     results.append(InstallResult(source_id, skill_name, target_path, "skipped-exists"))
                     continue
@@ -386,8 +510,9 @@ def install_targets(
                 discovered = _discover_fetched_skills(spec, tmp_dir, pending_skills, commit)
                 excludes = spec.install_exclude if spec.skill_root == "." else ()
                 for name, src_dir in discovered:
-                    status = _atomic_install_dir(src_dir, dest_dir / name, force=force, excludes=excludes)
+                    target_path = dest_dir / install_leaf_name(name)
+                    status = _atomic_install_dir(src_dir, target_path, force=force, excludes=excludes)
                     results.append(
-                        InstallResult(source_id, name, dest_dir / name, status, commit=commit if status == "installed" else None)
+                        InstallResult(source_id, name, target_path, status, commit=commit if status == "installed" else None)
                     )
     return results

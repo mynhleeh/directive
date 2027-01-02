@@ -369,7 +369,7 @@ class TestGeneratedFormat(unittest.TestCase):
             skills_root = Path(tmp_dir)
             external_dir = skills_root / "external"
             for rel, name, desc in (
-                ("deeptutor-eduhub/single", "single", "Single skill"),
+                ("solo-ext/single", "single", "Single skill"),
                 ("diagram-skills-package/skills/alpha", "alpha", "First"),
                 ("diagram-skills-package/skills/beta", "beta", "Second"),
             ):
@@ -380,15 +380,25 @@ class TestGeneratedFormat(unittest.TestCase):
                     encoding="utf-8",
                 )
 
-            output = gsi.generate_index_content(skills_root / "owned", external_dir, skills_root)
+            patched_meta = {
+                **gsi.SOURCE_METADATA,
+                "solo-ext": {
+                    "description": "Synthetic single-skill vendored pack.",
+                    "tier": 4,
+                    "origin": "Vendored Dir",
+                    "rel_path": "external/solo-ext/",
+                },
+            }
+            with patch.dict(gsi.SOURCE_METADATA, patched_meta, clear=True):
+                output = gsi.generate_index_content(skills_root / "owned", external_dir, skills_root)
             external_section = output.split("## External Skills\n", 1)[1]
             self.assertNotIn("<details open", external_section)
             self.assertEqual(external_section.count("<details>"), 2)
             self.assertEqual(external_section.count("</details>"), 2)
             self.assertIn(
-                "### deeptutor-eduhub\n\n<details>\n<summary>Show 1 skill</summary>\n\n"
+                "### solo-ext\n\n<details>\n<summary>Show 1 skill</summary>\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n"
-                "| 1 | [single](external/deeptutor-eduhub/single/SKILL.md) | Single skill |\n\n</details>",
+                "| 1 | [single](external/solo-ext/single/SKILL.md) | Single skill |\n\n</details>",
                 external_section,
             )
             self.assertIn(
@@ -405,7 +415,7 @@ class TestGeneratedFormat(unittest.TestCase):
             output = gsi.generate_index_content(skills_root / "owned", skills_root / "external", skills_root)
             external_section = output.split("## External Skills\n", 1)[1]
             self.assertIn(
-                "### deeptutor-eduhub\n\n<details>\n<summary>Show 0 skills</summary>\n\n"
+                "### diagram-skills-package\n\n<details>\n<summary>Show 0 skills</summary>\n\n"
                 "| # | Skill | Description |\n| --- | --- | --- |\n\n</details>",
                 external_section,
             )
@@ -443,7 +453,7 @@ class TestGeneratedFormat(unittest.TestCase):
             )
             self.assertLess(overview.index("[owned]"), overview.index("[anthropics]"))
             self.assertLess(overview.index("[anthropics]"), overview.index("[humanizer]"))
-            self.assertLess(overview.index("[humanizer]"), overview.index("[deeptutor-eduhub]"))
+            self.assertLess(overview.index("[humanizer]"), overview.index("[diagram-skills-package]"))
 
     def test_unregistered_remote_source_missing_tier_raises_error(self):
         with tempfile.TemporaryDirectory() as tmp_dir:

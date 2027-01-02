@@ -38,8 +38,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_search.add_argument("--source", default=None, help="Restrict search to a single source ID.")
     p_search.add_argument("--json", action="store_true", help="Emit JSON output.")
 
-    p_install = sub.add_parser("install", help="Install '<source>/<skill>' or whole '<source>' into destination dir.")
-    p_install.add_argument("targets", nargs="+", help="Targets formatted as '<source>/<skill>' or '<source>'.")
+    p_install = sub.add_parser(
+        "install",
+        help="Install '<source>/<skill-path>' or whole '<source>' into destination dir.",
+    )
+    p_install.add_argument(
+        "targets",
+        nargs="+",
+        help="Targets formatted as '<source>' or '<source>/<skill-path>' (matching configured skill_depth).",
+    )
     p_install.add_argument("--dest", type=Path, default=DEFAULT_DEST_DIR, help="Destination skills directory.")
     p_install.add_argument("--force", action="store_true", help="Overwrite existing skill directories.")
     p_install.add_argument("--dry-run", action="store_true", help="Preview actions without network or file writes.")
@@ -102,7 +109,7 @@ def _cmd_install(args: argparse.Namespace) -> int:
         else:
             print(f"  {res.status.upper()}: {res.source_id}/{res.skill_name} -> {res.dest_path}")
     if installed_commits and not args.dry_run:
-        stale_sources = needs_catalog_refresh(args.cache, installed_commits)
+        stale_sources = needs_catalog_refresh(args.cache, installed_commits, sources=sources)
         if stale_sources:
             build_catalog(
                 sources,
